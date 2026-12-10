@@ -5,18 +5,28 @@ description: "Loads what TARS knows about the current project: config, detected 
 
 # TARS project context
 
-Run both scripts from the user's project folder (their paths are relative to this skill's
-folder). They only read.
+Run both scripts with `--project` set to the absolute path of the user's project folder. The
+script paths are relative to this skill's folder; do not change into that folder to run them.
+They only read.
 
-1. `node ../../scripts/config.mjs` prints the config in effect as JSON.
-2. `node ../../scripts/guidelines.mjs` prints the project root, the TARS version, the detected
-   stacks, and the guideline sources in three layers, with warnings.
+1. `node ../../scripts/config.mjs --project <project>` prints the config in effect as JSON.
+2. `node ../../scripts/guidelines.mjs --project <project>` prints the project root, the TARS
+   version, the detected stacks, and the guideline sources in three layers, with warnings.
 
 ## If a script fails
 
-- **Exit 1** (invalid config): reply `TARS can't use its config:` followed by the script's
-  stderr lines, unchanged, and stop the command.
-- **Exit 2** (the script cannot run): reply `TARS: <first line of stderr>` and stop the command.
+- **Exit 1** (invalid config): stop the command. The whole reply is the line
+  `TARS can't use its config:` and then the script's stderr lines, unchanged, one per line, with
+  no bullets and nothing added:
+
+  ```
+  TARS can't use its config:
+  .tars/config.yml:2: voice.humor: must be an integer from 0 to 100 (got 150)
+  config: 1 problem
+  ```
+
+- **Exit 2** (the script cannot run): stop the command. The whole reply is
+  `TARS: <first line of stderr>`.
 
 Do not guess past a failed script.
 

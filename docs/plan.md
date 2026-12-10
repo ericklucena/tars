@@ -83,14 +83,12 @@ is not, and the options, so it can be picked up cold.
   does not run a command typed with nothing after it (found in 0.5), so help and usage text for
   1.10 and 2.x show the Junie CLI form with text (`/tars status`).
 
-- **Run the shared skills in both tools (from 1.9).** `tars-voice` and `tars-project-context`
-  pass the extension check, but were not run in Claude Code or Junie: the `claude` CLI was not on
-  the shell `PATH`, and a Junie run needs a trusted scratch project and model usage. Expected on
+- **Run the shared skills in Claude Code (from 1.9).** Junie runs are done (extension-format.md
+  E12–E15). Not yet run in Claude Code: the `claude` CLI was not on the shell `PATH`. Expected on
   `evals/repos/mixed`: 7 project, 16 stack and 6 baseline sources in the `guidelines` script's
   order, and the `guidelines.extra: not found: docs/missing.md` warning under `Warnings:`; with
-  `voice.humor: 90`, a reply starting `Humor at 90%. Running at 75.` Also try
-  `user-invocable: false` in Junie: if it is ignored, the two skills can be hidden from Claude
-  Code's menu. Natural moment: the Junie run of 1.10.
+  `voice.humor: 150`, the `TARS can't use its config:` reply; with `voice.humor: 90`, a reply
+  starting `Humor at 90%. Running at 75.` Natural moment: the Claude Code run of 1.10.
 
 ## Open questions
 

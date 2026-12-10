@@ -20,8 +20,9 @@ those carry no humor at all.
 Find the setting `voice.humor` (0 to 100):
 
 1. If the `tars-project-context` skill already loaded the config, use its value.
-2. Otherwise run `node ../../scripts/config.mjs` (the path is relative to this skill's folder)
-   and read `config.voice.humor` from its JSON.
+2. Otherwise run `node ../../scripts/config.mjs --project <project>`, with `<project>` the
+   absolute path of the user's project folder (the script path is relative to this skill's
+   folder; do not change into that folder), and read `config.voice.humor` from its JSON.
 3. If that fails, use 30 and do not mention it.
 
 Only the band matters, not the exact number:

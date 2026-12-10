@@ -94,8 +94,10 @@ node ../../scripts/<name>.mjs <arguments>
 
 Both tools tell the model where the skill is (Junie: "The skill is located in …. All relative
 paths below start from this folder."; Claude Code: the base directory of the skill), and the model
-resolves the path (E6, E6b). It works from any working directory, and the script runs with the
-user's project as its working directory.
+resolves the path (E6, E6b). It works from any working directory, but the working directory is
+not reliably the user's project: Junie sometimes changes into the skill's folder first (E13). A
+script that reads the project therefore takes `--project <dir>`, and the skill passes the
+absolute path of the user's project folder and says not to change into its own folder.
 
 **Do not rely on:**
 - `${CLAUDE_SKILL_DIR}` or `${CLAUDE_PLUGIN_ROOT}` in a skill body. Claude Code replaces them,
@@ -191,7 +193,8 @@ not read personal files or files in subfolders.
    model (E7). Because Junie CLI does not run a command or skill with no text after it, a command
    must do its default job whatever the text says. Docs show the bare command (`/tars`) and
    mention that in Junie CLI any text is needed after it (`/tars status`).
-4. Skills run bundled scripts as `node ../../scripts/<name>.mjs …`, relative to the skill folder.
+4. Skills run bundled scripts as `node ../../scripts/<name>.mjs …`, relative to the skill folder,
+   and pass `--project <absolute project folder>` to any script that reads the project (E13).
 5. Every command, skill and subagent is named `tars` or `tars-<name>` (`/tars-review`,
    `/tars-mr-describe`, the skill `tars-code-review`), and a name is used once across the three.
    Commands cannot then clash with a Junie built-in such as `/review` or with another extension
@@ -204,8 +207,10 @@ not read personal files or files in subfolders.
 10. A skill that another skill or a command uses is named in the user's body ("Use the
     `tars-voice` skill"). No front matter key links skills: only `name` and `description` are
     shared by both tools (Junie's `skill-dependencies` is documented without saying how it loads).
-    Both tools list every skill in their menus; hiding one is not done (Claude Code's
-    `user-invocable: false` has no Junie counterpart).
+    Both tools list every skill in their menus. Claude Code's `user-invocable: false` hides a
+    skill from its menu; Junie ignores the key and still loads and uses the skill (E15), so it
+    may be added to helper skills. Whether Junie's own `/` menu still shows such a skill is not
+    verified.
 
 ## Extension check
 
@@ -259,6 +264,11 @@ command, a subagent, a hook, a guideline, a `bin/` file) and a scratch project.
 | E9 | Executable bits | Junie's copy of a local extension drops them. Claude Code via `--plugin-dir` keeps them. |
 | E10 | Source edits | Junie refreshes its copy on the next start. |
 | E11 | Junie 26.12.1: copy of a local extension that has a `profiles/` folder (step 1.2) | Headless start refreshed the copy in `~/.junie/extensions/<id>/tars/`: every folder of the plugin is copied, `profiles/` included, and `node scripts/stacks.mjs` run from the copy found its profiles at `../profiles/`. |
+| E12 | Junie 26.12.1, `tars-project-context` on a copy of `evals/repos/mixed` (step 1.9) | The 7 project, 16 stack and 6 baseline sources in the script's order, then `Warnings:` with `guidelines.extra: not found: docs/missing.md`. |
+| E13 | Same skill, `voice.humor: 150` in the project config | Two runs out of two first ran the scripts after changing into the skill's folder, so the scripts saw no project and used defaults. Run 1 reported no warnings; run 2 retried from the project and replied with the error, reworded (`TARS can't use its config, so …`, in bullets). Led to `--project` and a literal error example in the skill. |
+| E14 | `tars-voice` with `voice.humor: 90`, one-line status | At low effort the warning line was missing (the reply noted it should be there); at default effort the reply started `Humor at 90%. Running at 75.` |
+| E15 | Junie: `user-invocable: false` added to `tars-voice` in a scratch marketplace copy | Ignored: the skill loaded and was used, no warning in the output or the log. |
+| E16 | E13 and E14 again at low effort, two runs each, after the skills pass `--project` | All four pass. Junie still changed into the skill's or the extension's folder in three runs, but `--project` made it harmless. The config error reply was exact both times; the humor-90 reply started with the warning line both times. |
 | C3 | Claude Code: marketplace added from the VS Code extension, `claude plugin install spike@tars-spike --scope project` | Installs; `enabledPlugins` written to the project's `.claude/settings.json`; copy in the plugin cache by version, executable bits kept. |
 | C2 | Junie `/extensions` screen: add a local marketplace (native manifest only), install at project scope | Works; writes the same `.junie/extensions.json` entry, id `local-<folder>-<hash>`. With a second extension also defining `ping`, `ping2` and `ping3`, Junie shows each name once. |
 
