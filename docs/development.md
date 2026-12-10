@@ -35,7 +35,7 @@ set their own model. In Junie they are custom commands, and you choose the model
 
 | Command | Does | Model |
 |---|---|---|
-| `/next-step [step-id]` | Plans the step, with a spec when needed. No code. Saves the agreed plan to `.workflow/current-step.md` | Strongest (Opus in Claude Code) |
+| `/next-step [step-id]` | Plans the step, with a spec when needed. No code. Saves the plan, and each revision, to `.workflow/current-step.md` | Strongest (Opus in Claude Code) |
 | `/implement-step` | Builds the agreed plan with tests until checks pass | Faster (Sonnet in Claude Code) |
 | `/finish-step` | Runs all checks, reviews, updates docs, ticks the plan, drafts the commit message | Strongest (Opus in Claude Code) |
 

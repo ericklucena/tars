@@ -42,6 +42,8 @@ by another model, so it must be detailed enough to build without re-deriving the
     - **Estimated changed lines**, main code / tests; over 400 of main code, propose a split.
     - **Conflicts** between the step, the guidelines and the vendor formats.
     - **Open questions** that need my answer before building.
-5. When I agree, or after each change I ask for, write the agreed plan (spec included) to
-   `.workflow/current-step.md`, headed with the step id.
+5. Write the plan (spec included) to `.workflow/current-step.md`, headed with the step id, in
+   the same turn as the reply, before I agree. Rewrite it after each change I ask for, so it
+   always matches the last plan in the conversation. Open questions stay in it with your
+   recommendation; if I run `/implement-step` without answering them, the recommendations apply.
 6. End with: "Reply with changes, or run /implement-step when ready."

@@ -51,8 +51,9 @@ Read the guidelines before writing code; they are the source of truth for this r
   step on your own.
 - The three prompts are in `docs/workflow/`. Claude Code runs them from `.claude/skills/`, Junie
   from `.junie/commands/`. Run one only when the user asks for it.
-- `/next-step` saves the agreed plan to `.workflow/current-step.md` (ignored by git), so a step can
-  be planned in one tool or session and built in another. `/finish-step` deletes it.
+- `/next-step` saves its plan, and each revision of it, to `.workflow/current-step.md` (ignored
+  by git), so a step can be planned in one tool or session and built in another. `/finish-step`
+  deletes it.
 - `docs/plan.md` holds only what is ahead; finished slices are in `docs/plan-history.md`.
 - Do not stage, commit or push unless asked; the user reviews the diff and commits. Never push.
 - Keep changes reviewable: about 400 changed lines of main code per step. Main code is

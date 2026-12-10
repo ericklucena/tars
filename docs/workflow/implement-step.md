@@ -15,7 +15,8 @@ Run these and read the output:
 Extra instructions from the user, if any, apply on top of the plan.
 
 1. Find the agreed plan: `.workflow/current-step.md`, plus any changes I asked for after it in
-   this conversation. That is what you build. If there is none, stop and tell me to run
+   this conversation. Running this command agrees to the plan; any open question I did not answer
+   takes its recommendation. That is what you build. If there is none, stop and tell me to run
    `/next-step`.
 2. Implement it, writing tests alongside the code: the cases the plan lists, edge cases included.
    Write the agreed spec into the guidelines in the same change.
