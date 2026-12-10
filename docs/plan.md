@@ -39,7 +39,7 @@ installs in Junie from a local marketplace.
   for example Biome alone, or ESLint with Prettier). npm scripts: `build`, `test`, `lint`,
   `typecheck`, `check` (all of them). One trivial script and test to prove the pipeline. Record the
   choices in `guidelines/stack.md` and the commands in `development.md`.
-- [ ] **0.2 Docs check (M).** `src/dev/check-docs.ts` (not bundled into the extension), run by
+- [x] **0.2 Docs check (M).** `src/dev/check-docs.ts` (not bundled into the extension), run by
   `npm run check`. Fails with `file:line: problem` when a relative link or `#anchor` in
   `README.md`, `AGENTS.md`, `docs/` (except `plan-history.md`) or `docs/workflow/` does not
   resolve, when a path in `docs/agent-index.md` does not exist, or when a top-level folder is

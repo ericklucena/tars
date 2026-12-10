@@ -7,12 +7,43 @@ evaluation suite. CI runs on Linux only; there are no macOS runners.
 
 | Layer | What it checks | Where |
 |---|---|---|
-| Static | Type check, lint, ShellCheck, JSON schema and manifest validity, skill and command front matter, cross-references (every skill a command names exists, names are unique), docs links | `npm run check` |
+| Static | Type check, lint, ShellCheck, JSON schema and manifest validity, skill and command front matter, cross-references (every skill a command names exists, names are unique), [docs links](#docs-check) | `npm run check` |
 | Unit | Config merge and validation (C3), stack detection on fixture folders (C1), guideline layer order (C2), ticket key extraction (T1), target resolution on temporary git repos (C6) | `node:test`, next to the code |
 | Renderer snapshots | A fixed review JSON rendered to chat, Markdown, HTML and GitLab payloads must match the saved expected output (R6) | test vectors, see below |
 | GitLab adapter | A fake `glab` first on `PATH` records calls and returns canned responses: confirmation (V3), payloads, no duplicate re-posting (R8) | no real GitLab |
 | Bundle smoke | Each built script runs on Node 24 against the fixture projects | |
 | macOS shell | Shell scripts run in the `bash:3.2` image | |
+
+## Docs check
+
+`npm run check:docs` (`src/dev/check-docs.ts`, never bundled) fails when the docs point at
+something that is not there. It runs from the repository root and takes no options.
+
+- **Files:** `README.md` (when it exists), `AGENTS.md` and every `*.md` under `docs/`, except
+  `docs/plan-history.md`.
+- **Markdown read:** fenced blocks (three or more backticks or tildes) are skipped; indented blocks are not, because
+  nested list items use four-space indents. Inline code spans are removed before links are read.
+- **Links:** inline links, images and `[id]: target` definitions. Targets with a URI scheme or a
+  leading `/` are skipped. The path is percent-decoded, resolved against the linking file, and
+  must exist; one that leaves the repository is a problem.
+- **Anchors:** checked when the target is a `.md` file, against its ATX headings. An anchor must
+  exist in both slug styles, so it works on GitHub-style renderers (VS Code, JetBrains) and on
+  GitLab. `github`: lowercase, drop everything but letters, marks, numbers, `_`, space and `-`,
+  spaces become `-`. `gitlab`: the same, then runs of `-` collapse. Repeated slugs get `-1`,
+  `-2`. Setext headings and HTML anchors are not supported.
+- **Agent index:** in `docs/agent-index.md` a code span is a path when it has no whitespace, does
+  not start with `/` and contains `/` or `.`. It must exist; a `*` path is checked up to the
+  folder before the star. Every top-level folder that git lists (ignored ones are skipped) must
+  start at least one such path.
+- **Output:** one `file:line: problem` per line, sorted by file then line. Problems:
+  - `link target not found`
+  - `link leaves the repository`
+  - `anchor not found`
+  - `anchor differs between GitHub and GitLab`
+  - `path not found`
+  - `top-level folder not in the agent index` (reported at line 1)
+  Then `check-docs: <n> files, no problems` (exit 0) or `check-docs: <k> problems` (exit 1).
+  Exit 2 with a message on stderr when the check cannot run.
 
 ## Test vectors
 

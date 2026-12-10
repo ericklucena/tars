@@ -19,7 +19,7 @@ Step being closed: the step id the user gave, if any. Otherwise take it from
 Go through this in order, fixing what fails before moving on. Commands marked with a step id do
 not exist until that step adds them; skip them before then and say so.
 
-1. `npm run check` (step 0.1): type check, lint, ShellCheck, docs and extension check (step 0.2),
+1. `npm run check` (step 0.1): type check, lint, ShellCheck, docs check, extension check (step 0.5),
    unit and snapshot tests. All green. A test that fails and then passes on a rerun is either
    fixed now or recorded in `docs/plan.md` § Housekeeping, and the report says so.
 2. Built bundles are untouched by hand: `npm run build` (step 0.1) leaves no diff in

@@ -26,7 +26,8 @@ repository as a local marketplace arrives in step 0.5.
 | `npm run lint` | Biome: lint, format check, import order |
 | `npm run format` | Biome with fixes applied |
 | `npm test` | `node:test` on `src/**/*.test.ts` |
-| `npm run check` | typecheck, lint and test. Read-only: it does not build |
+| `npm run check:docs` | Docs links, anchors and agent-index paths ([rules](guidelines/testing.md#docs-check)) |
+| `npm run check` | typecheck, lint, check:docs and test. Read-only: it does not build |
 
 Try it: `node extensions/tars/scripts/version.mjs` prints the name and version as JSON.
 
@@ -34,8 +35,8 @@ Try it: `node extensions/tars/scripts/version.mjs` prints the name and version a
 
 In order, once they exist:
 
-1. `npm run check`: type check, lint, tests (ShellCheck in step 0.3, docs and extension check in
-   step 0.2).
+1. `npm run check`: type check, lint, docs check, tests (ShellCheck in step 0.3, extension check in
+   step 0.5).
 2. `npm run build`: rebuilds the bundles; there must be no diff in
    `extensions/tars/scripts/`.
 3. `npm run test:bash` (step 0.3): shell scripts in the `bash:3.2` image.

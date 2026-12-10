@@ -43,10 +43,10 @@ the steps in [plan.md](plan.md) create them.
 |---|---|
 | Script entries (one bundle each) | `src/bin/*.ts` |
 | Core library code | `src/core/` |
-| Dev tools, never bundled | `src/dev/` (`build.ts`) |
+| Dev tools, never bundled | `src/dev/build.ts`, `src/dev/check-docs.ts`, `src/dev/docs/` |
 | Tests | `src/**/*.test.ts`, next to the code |
 | Tool config | `package.json`, `tsconfig.json`, `biome.json`, `.gitattributes` |
-| Guidelines | [stack.md](guidelines/stack.md) § TypeScript, [development.md](development.md) |
+| Guidelines | [stack.md](guidelines/stack.md) § TypeScript, [testing.md](guidelines/testing.md) § Docs check, [development.md](development.md) |
 
 ## Generated files: never edit by hand
 
@@ -58,5 +58,5 @@ the steps in [plan.md](plan.md) create them.
 
 | Command | What it proves |
 |---|---|
-| `npm run check` | Types, lint, tests. ShellCheck and the docs check arrive in 0.3 and 0.2 |
+| `npm run check` | Types, lint, docs links and index paths, tests. ShellCheck arrives in 0.3, the extension check in 0.5 |
 | `npm run build` | Bundles build. The no-diff check against what is committed arrives in 0.3 |
