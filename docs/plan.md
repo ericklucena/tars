@@ -43,7 +43,7 @@ resolved guidelines, a target and a place to write output, and `/tars` shows the
   shape of the resolved result.
 - [x] **1.4 Rule format and baseline profile (M, spec).** The rule file format and rule
   references (R4), their check in `npm run check:docs`, and the language-neutral `profiles/baseline`.
-- [ ] **1.5 React profile (S).** `profiles/react-vite` rules in the format agreed in 1.4.
+- [x] **1.5 React profile (S).** `profiles/react-vite` rules in the format agreed in 1.4.
 - [ ] **1.6 Java profiles (M, spec).** `profiles/java-spring` and `profiles/java-jersey`, in the
   format agreed in 1.4.
 - [ ] **1.7 Output store (S).** Writing to `.tars/<type>/<timestamp>-<slug>.<ext>` and creating

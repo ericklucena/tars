@@ -48,7 +48,13 @@ test("the mixed fixture: sources in order, rule paths, stacks, warnings, version
     out.stacks.stacks.map((s: { name: string }) => s.name),
     ["java-spring", "react-vite"],
   );
-  assert.deepEqual(out.layers[1].sources, []);
+  assert.deepEqual(
+    out.layers[1].sources.map((s: { id: string; profile: string }) => [s.id, s.profile]),
+    ["components", "hooks", "performance", "security", "tests", "typescript"].map((area) => [
+      `tars:profiles/react-vite/${area}.md`,
+      "react-vite",
+    ]),
+  );
   assert.deepEqual(
     out.layers[2].sources.map((s: { id: string }) => s.id),
     ["correctness", "general", "maintainability", "performance", "security", "tests"].map(
