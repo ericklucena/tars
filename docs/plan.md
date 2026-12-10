@@ -24,7 +24,7 @@ Every step is one reviewable change that builds, passes its checks and leaves th
 
     Slice 0  Foundation      ──▶ an empty TARS extension installs in Junie from this repo; checks run in CI
     Slice 1  Core            ──▶ /tars reports config, stacks and guideline layers correctly on sample repos
-    Slice 2  Review          ──▶ /review writes validated JSON at three levels, rendered to chat and Markdown, meeting N1
+    Slice 2  Review          ──▶ /tars-review writes validated JSON at three levels, rendered to chat and Markdown, meeting N1
     Slice 3  GitLab and MR   ──▶ reviews and MR descriptions posted to real MRs on the self-hosted GitLab, no duplicates
 
 ## Slice 0: Foundation
@@ -48,7 +48,7 @@ installs in Junie from a local marketplace.
   `npm run check`, `npm run build` with a no-diff check on bundles, ShellCheck, and a job running
   shell scripts in the `bash:3.2` image (`npm run test:bash`). Depends on the open question about
   runners.
-- [ ] **0.4 Extension format spike (M, spec).** Read `JetBrains/junie-extensions`, the Junie
+- [x] **0.4 Extension format spike (M, spec).** Read `JetBrains/junie-extensions`, the Junie
   extension, command, subagent and guideline docs, and the Claude Code plugin docs. In a scratch
   folder outside this repository, build a throwaway extension with one skill, one command, one
   subagent and one bundled Node script. Install it in Junie from a local marketplace and in Claude
@@ -57,10 +57,14 @@ installs in Junie from a local marketplace.
   `guidelines/extension-format.md` with the confirmed layout, manifest formats and a compatibility
   table (skill, command, subagent, hook, script: Junie / Claude Code), and an update to the
   repository layout in `guidelines/architecture.md`. No throwaway code is committed.
-- [ ] **0.5 Empty installable extension (S).** Marketplace manifests and `extensions/tars/` in the
-  layout from 0.4, with a stub `/tars` command that reports the extension version. Extend the docs
-  check to the extension: manifests are valid, front matter has the required keys, every skill or
-  subagent a command names exists, names are unique. Installs in Junie from this repository as a
+- [ ] **0.5 Empty installable extension (S).** `.claude-plugin/marketplace.json` and
+  `extensions/tars/` in the layout from 0.4 (one manifest for both tools; no `.junie-extension/`),
+  with a stub `/tars` command that hands off to a skill, which runs the `version` bundle as
+  `node ../../scripts/version.mjs`. Extend the docs check to the extension: manifests are valid,
+  front matter has the required keys, every skill or subagent a command names exists, names are
+  unique, command names are `tars` or `tars-*`, commands set `allowPromptArgument: true` and have
+  no `$` placeholder, and no skill or command body uses `${CLAUDE_*}` (rules in
+  `guidelines/extension-format.md`). Installs in Junie and Claude Code from this repository as a
   local marketplace.
 
 ## Slice 1: Core
@@ -99,8 +103,8 @@ Wanted but not planned into steps yet. Each says what it is and what it waits fo
 - **Dogfood and pilot.** Two weeks of the author's own use, tuning rubric, profiles and voice, then
   one or two teammates through the private marketplace. Waits for slice 3.
 - **Jira ticket reading (T3) and ticket alignment (R9).** Waits for slice 3.
-- **`/explain`, `/onboard`, `/test-gaps` (E1, O1, TG1).** Waits for the pilot.
-- **`/diagram`, `/design-doc`, `/adr`, `/impact` (D1, A1).** Waits for the commands above.
+- **`/tars-explain`, `/tars-onboard`, `/tars-test-gaps` (E1, O1, TG1).** Waits for the pilot.
+- **`/tars-diagram`, `/tars-design-doc`, `/tars-adr`, `/tars-impact` (D1, A1).** Waits for the commands above.
 - **GitHub adapter.** Waits for a need.
 
 ## Housekeeping
@@ -108,14 +112,20 @@ Wanted but not planned into steps yet. Each says what it is and what it waits fo
 Work on the codebase itself that no step owns. Each item says what was seen, what is known, what
 is not, and the options, so it can be picked up cold.
 
+- **Drop shell scripts and the bash 3.2 rule.** Step 0.4 found that skills run bundled Node
+  scripts directly in Junie and Claude Code, so the extension needs no shell scripts
+  ([extension-format.md](guidelines/extension-format.md) § Scripts). Known: the only shell file is
+  the dev test runner. Remove `src/dev/test-bash.sh` and its test, `src/dev/shellcheck.ts` and its
+  test, the `lint:shell` and `test:bash` scripts, the `bash-3.2` jobs in `.gitlab-ci.yml` and
+  `.forgejo/workflows/ci.yml`, ShellCheck in the CI image, the bash 3.2 rule in `AGENTS.md` and
+  `stack.md`, and the manual BSD-tools check in `testing.md`. Not known: whether a later step
+  wants a shell wrapper after all. Options: remove now, or keep until the first release.
+- **Later steps to adjust after 0.4.** 1.3 reads `.junie/AGENTS.md` and `.junie/rules/*.md` as
+  Junie guideline sources. Commands from 2.x take free text only (see the rules in
+  extension-format.md), and an evaluation run cannot call a command by name in Junie.
+
 ## Open questions
 
 Decisions waiting on the user or on someone else.
 
-- **Shell scripts at all?** macOS ships bash 3.2 (the last GPLv2 version), which is why the
-  bash 3.2 rule exists. If skills and commands can call `node <script>` directly, TARS needs no
-  shell scripts, and the bash 3.2 rule, the `bash:3.2` CI job and the manual BSD-tools check can
-  go. Answered by step 0.4: keep shell wrappers only if the extension format needs an executable
-  file or calling Node from a skill proves awkward. Until then, the bash 3.2 rule stands. If no
-  shell script remains, also remove `src/dev/test-bash.sh`, `src/dev/shellcheck.ts` and the
-  `bash-3.2` job.
+None.

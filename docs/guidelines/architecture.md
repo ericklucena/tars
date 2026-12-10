@@ -6,11 +6,11 @@ How TARS is put together and what may depend on what. What it does: [product.md]
 
 | Part | What it is | Who runs it |
 |---|---|---|
-| Commands | Short entry points the user types (`/tars`, `/review`, `/mr-describe`) | The user |
+| Commands | Short entry points the user types (`/tars`, `/tars-review`, `/tars-mr-describe`). Every command name is `tars` or starts with `tars-` ([why](extension-format.md#components)) | The user |
 | Skills | Procedures and knowledge (review procedure, MR standard, voice, project context) | The agent, when a command or task needs them |
 | Subagents | Focused reviewers for `deep` reviews | The `code-review` skill |
 | Profiles | Guidelines for a stack, plus a language-neutral baseline | Loaded by `project-context` |
-| Scripts | Node scripts for everything deterministic: config, detection, validation, rendering, GitLab calls | Skills and commands, through the shell |
+| Scripts | Node scripts for everything deterministic: config, detection, validation, rendering, GitLab calls | Skills, as `node ../../scripts/<name>.mjs` ([how](extension-format.md#scripts)); commands hand off to skills |
 | Schemas | JSON Schemas for review output and config | Scripts and tests |
 
 Commands stay short and hand off to skills. Anything that must give the same result every time
@@ -92,13 +92,15 @@ The exact schema is agreed in its own step.
 
 ## Repository layout
 
-To be confirmed by the format spike (step 0.4).
+Confirmed by the format spike (step 0.4); the formats and what was tested are in
+[extension-format.md](extension-format.md). One plugin tree and one marketplace manifest serve
+Junie and Claude Code.
 
 ```
-.junie-extension/marketplace.json
-.claude-plugin/marketplace.json
+.claude-plugin/marketplace.json     read by both tools
 extensions/tars/
-  commands/   skills/   agents/   profiles/
+  .claude-plugin/plugin.json
+  skills/   commands/   agents/   guidelines/ (Junie only)   profiles/
   scripts/    built bundles, never edited by hand
 src/
   bin/        one entry per script, bundled to extensions/tars/scripts/<name>.mjs

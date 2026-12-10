@@ -99,10 +99,10 @@ TARS is named after the robot in *Interstellar*, and talks like it.
 
 | ID | Requirement |
 |---|---|
-| E1 | `/explain <path or topic>` produces an explanation in a fixed structure: purpose, entry points, flow, dependencies, gotchas. |
-| O1 | `/onboard` produces a repository guide in a fixed structure: what it does, how to run, how to test, architecture overview, conventions, where to start. |
-| TG1 | `/test-gaps [target]` lists changed or risky code without tests, ranked by risk, with suggested test cases in the stack's test style. |
-| D1 | `/diagram <subject>` produces Mermaid source (sequence, component, C4, ER) and optionally renders it to SVG. |
+| E1 | `/tars-explain <path or topic>` produces an explanation in a fixed structure: purpose, entry points, flow, dependencies, gotchas. |
+| O1 | `/tars-onboard` produces a repository guide in a fixed structure: what it does, how to run, how to test, architecture overview, conventions, where to start. |
+| TG1 | `/tars-test-gaps [target]` lists changed or risky code without tests, ranked by risk, with suggested test cases in the stack's test style. |
+| D1 | `/tars-diagram <subject>` produces Mermaid source (sequence, component, C4, ER) and optionally renders it to SVG. |
 | A1 | `/design-doc`, `/adr` and `/impact` produce documents in fixed templates, grounded in the actual code. |
 
 ## Non-functional requirements

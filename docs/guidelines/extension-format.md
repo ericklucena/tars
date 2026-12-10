@@ -1,0 +1,199 @@
+# Extension format
+
+The layout and file formats TARS ships, as Junie and Claude Code read them. These formats belong
+to their vendors and outrank the other guidelines; this page records what was read and what was
+confirmed by running both tools (step 0.4). What TARS does: [product.md](product.md). How it is
+put together: [architecture.md](architecture.md).
+
+Tested on 2026-12-10 with Junie CLI 26.11.1 and Claude Code 2.1.340, on macOS, with Node 26.
+Experiment ids (E1, E2, …) refer to the spike log below. A spike extension was built outside this
+repository; none of it is committed.
+
+## Sources
+
+Junie documentation (the old `jetbrains.com/help/junie/*` addresses redirect to the docs root; the
+pages are at `https://junie.jetbrains.com/docs/<page>.html`, and
+`https://junie.jetbrains.com/llms.txt` lists the machine-readable endpoints):
+`junie-cli-extensions`, `agent-skills`, `custom-slash-commands`, `junie-cli-subagents`,
+`junie-cli-hooks`, `junie-headless`, `guidelines-and-memory`, `environment-variables`. Also the
+repository `https://github.com/JetBrains/junie-extensions` (read as a local clone, commit
+`4a20112`).
+
+Claude Code documentation at `https://code.claude.com/docs/en/`: `plugins-reference`,
+`plugin-marketplaces`, `skills`, `sub-agents`.
+
+Where the docs and the installed build disagree, the build is what users run. Known case:
+the Junie headless page documents `--trust-project`; version 26.11.1 has no such option and reads
+the environment variable `JUNIE_TRUST_PROJECT=true` instead.
+
+## Repository layout
+
+One plugin tree and one marketplace manifest serve both tools. Junie reads the Claude Code
+format (E3), so no `.junie-extension/` folder and no `extension.json` are needed (E3, E3b).
+
+```
+.claude-plugin/marketplace.json       the marketplace; read by both tools
+extensions/tars/
+  .claude-plugin/plugin.json          the plugin manifest; read by both tools
+  skills/<name>/SKILL.md              skills, the procedures
+  commands/<name>.md                  commands, thin entry points
+  agents/<name>.md                    subagents
+  hooks/hooks.json                    hooks, only if TARS needs them
+  guidelines/<name>.md                Junie only; Claude Code does not load it
+  profiles/                           stack profiles, read by skills
+  scripts/<name>.mjs                  built bundles, never edited by hand
+```
+
+The marketplace entry `name` must equal the plugin's `plugin.json` name for Claude Code. Junie
+accepted a mismatch, so keep them equal.
+
+If both `.claude-plugin/marketplace.json` and `.junie-extension/marketplace.json` exist, Junie is
+inconsistent: its catalog listed only the native manifest's single entry, yet an entry present
+only in the Claude manifest installed (E5). Do not ship both.
+
+## Manifests
+
+**Marketplace, `.claude-plugin/marketplace.json`.** Keys: `name`, `owner` (`name`), `description`,
+`plugins[]` with `name`, `source` (`"./extensions/tars"`, relative to the marketplace root, no
+`..`), `description`, `author`. Claude Code's `claude plugin validate --strict` passes with a
+marketplace `description` and a plugin `author` (E1).
+
+**Plugin, `.claude-plugin/plugin.json`.** Only `name` is required. TARS sets `name`, `version`,
+`description` and `author`. The directory-submission checks (README, LICENSE, icon) do not apply
+to a private marketplace.
+
+**Junie marketplace sources.** A git repository on any host, a local folder, or a URL to the
+manifest; the folder or repository root holds `.claude-plugin/marketplace.json`. Junie names a
+local marketplace `local-<folder name>-<first 10 hex digits of the SHA-1 of its absolute path>`,
+and that id is the key in a project's `.junie/extensions.json`. Installing from the `/extensions`
+screen writes the entry for you.
+
+## Components
+
+| Component | Format TARS uses | Notes |
+|---|---|---|
+| Skill | `skills/<name>/SKILL.md`, front matter `name` and `description` | Both tools find it by `description`. Claude Code namespaces it `/tars:<name>`; Junie also offers `/<name>` and `$<name>`. |
+| Command | `commands/<name>.md`, front matter `description` and `allowPromptArgument: true`, body a short prompt with no `$` placeholder | Called `/tars:<name> text` in Claude Code and `/<name> text` in Junie; both pass the text to the model (E7). Junie treats every `$word` in the body as a required named argument, so a body with `$ARGUMENTS` never runs there (E7). Junie does not namespace extension commands: two extensions with the same command name show as one (C2), and built-in names such as `/review` are taken. |
+| Subagent | `agents/<name>.md`, front matter `name` and `description`, body the system prompt | Claude Code names it `tars:<name>`. Junie names it `<name>`. Both delegate by `description` (E2, E5b); Junie cannot call one by a slash command. Plugin subagents in Claude Code ignore `hooks`, `mcpServers` and `permissionMode`. |
+| Hook | `hooks/hooks.json` with a top-level `hooks` key | Both run a `UserPromptSubmit` command hook (E2, E5b). |
+| Guideline | `guidelines/<name>.md` | Junie applies it to every task (E5b); Claude Code has no such component. |
+
+Front matter keys beyond these are not used until a step needs them; add them here when it does.
+
+## Scripts
+
+TARS skills call a bundled Node script directly. No shell wrapper is needed (E6).
+
+**The pattern.** In `SKILL.md`, name the script by its path relative to the skill's folder and
+run it with `node`:
+
+```
+node ../../scripts/<name>.mjs <arguments>
+```
+
+Both tools tell the model where the skill is (Junie: "The skill is located in …. All relative
+paths below start from this folder."; Claude Code: the base directory of the skill), and the model
+resolves the path (E6, E6b). It works from any working directory, and the script runs with the
+user's project as its working directory.
+
+**Do not rely on:**
+- `${CLAUDE_SKILL_DIR}` or `${CLAUDE_PLUGIN_ROOT}` in a skill body. Claude Code replaces them,
+  Junie leaves them as literal text (E6).
+- Executable bits or `bin/`. Junie's copy of a local extension loses them (E9), and `bin/` is a
+  Claude Code feature. Always write `node <file>`.
+- Any environment variable for the extension folder in a hook. Junie expands
+  `${CLAUDE_PLUGIN_ROOT}` inside the hook command line, but does not set it for the process, so a
+  hook script must take its paths as arguments (E5b).
+- Commands knowing script paths. A command has no folder of its own that both tools resolve, so a
+  command hands off to a skill and the skill names the script.
+
+**Permissions.** Claude Code in non-interactive mode needs an allow rule such as
+`--allowedTools "Bash(node *)"` or the user is asked. Junie ran `node` without asking in
+non-interactive mode; interactive prompting and the allowlist are not verified.
+
+## Updates and install
+
+- Junie copies a local-folder extension to its cache and refreshes the copy on the next start when
+  the source files, sizes or times change (E10). Git and URL marketplaces update only through
+  `/extensions`.
+- Project scope, `.junie/extensions.json`, can be committed so teammates get the extension. In a
+  project Junie has not been told to trust, it does not load `.junie/` at all.
+- Claude Code: add the marketplace (`/plugin marketplace add <path or repo>` in the VS Code
+  extension or the CLI), then `claude plugin install tars@<marketplace> --scope project` (or
+  `/plugin install`). Project scope writes `enabledPlugins` in the project's
+  `.claude/settings.json`, which can be committed. The plugin is copied to
+  `~/.claude/plugins/cache/<marketplace>/<plugin>/<version>/` with executable bits kept (C3).
+  `--plugin-dir` loads a working copy live, for development.
+
+## Compatibility
+
+| | Junie CLI 26.11.1 | Claude Code 2.1.340 |
+|---|---|---|
+| Marketplace manifest `.claude-plugin/marketplace.json` | works (E3) | works (E1) |
+| Marketplace manifest `.junie-extension/marketplace.json` | works (E4); not needed | ignored |
+| Plugin manifest `.claude-plugin/plugin.json` | works, no `extension.json` needed (E3b) | works (E1) |
+| Skill | works; script found by relative path (E3b, E6) | works; relative path and `${CLAUDE_SKILL_DIR}` (E2, E6b) |
+| Command | works with `allowPromptArgument: true` and no placeholder; a `$ARGUMENTS` body never runs (E7) | works, with or without `$ARGUMENTS` (E2, E7) |
+| Subagent | works, by delegation (E5b) | works as `spike:echo` (E2) |
+| Hook | works, `${CLAUDE_PLUGIN_ROOT}` expanded in the command (E5b) | works (E2) |
+| Guideline folder | works (E3b, E5b) | not a component |
+| Bundled script by `node` | works (E6) | works (E6b) |
+| Script run by executable bit or `bin/` | no, bits lost on install (E9) | works; bits kept on install, `bin/` on the shell `PATH` (E2, C3) |
+| MCP servers | not tested | not tested |
+| Non-interactive | see below | `claude -p`, slash commands included (E2) |
+
+## Non-interactive use
+
+- **Junie:** `junie --model <id> --output-format text "<task>"` in the project folder. An
+  untrusted project loads no `.junie/` content, so set `JUNIE_TRUST_PROJECT=true` (E8). The
+  default model of build 26.11.1 was refused ("please update it first"), so pass `--model`;
+  `junie list-models` lists the ids. Extensions in `.junie/extensions.json` are installed at
+  start with no UI (E8). **A task that starts with `/` is not dispatched as a slash command**:
+  Junie treated `/ping hi there` as ordinary text (E8). Skills, subagents, guidelines and hooks
+  work in a task.
+- **Claude Code:** `claude -p "<prompt>" --plugin-dir <plugin>` runs skills, subagents, hooks and
+  slash commands such as `/spike:ping hi` (E2).
+- So an evaluation or CI run cannot invoke a TARS command by name in Junie; it must ask for the
+  skill's task in words.
+
+## Rules for TARS content
+
+1. One plugin tree, one `.claude-plugin/marketplace.json`; no `.junie-extension/` files.
+2. Commands are short and hand off to a skill; they carry no script path and no logic.
+3. A command takes free text only: `allowPromptArgument: true` in the front matter and no `$`
+   placeholder in the body (no `$ARGUMENTS`, no `$name`). Both tools then hand the text to the
+   model (E7).
+4. Skills run bundled scripts as `node ../../scripts/<name>.mjs …`, relative to the skill folder.
+5. Every command is named `tars` or `tars-<name>` (`/tars-review`, `/tars-mr-describe`), so it
+   cannot clash with a Junie built-in such as `/review` or with another extension in Junie's flat
+   namespace. Claude Code adds its own prefix: `/tars:tars-review`.
+6. No `${CLAUDE_*}` variables in skill or command bodies, no executable bits, no `bin/`.
+7. Hook scripts take paths as arguments.
+8. Guidelines for Junie go in `guidelines/`; anything Claude Code also needs goes in a skill.
+9. No shell scripts in the extension. (Repository dev tooling is separate.)
+
+## Spike log
+
+Throwaway extension in `~/tars-spike/` (a marketplace, one plugin with a skill and script, a
+command, a subagent, a hook, a guideline, a `bin/` file) and a scratch project.
+
+| Id | What | Result |
+|---|---|---|
+| E1 | `claude plugin validate --strict` on the marketplace and the plugin | Passes once the marketplace has a `description` and the plugin an `author`. Extra Junie files are ignored. |
+| E2 | `claude -p --plugin-dir`: command, skill, subagent, hook, `bin/` | All load. `/spike:ping hi there` returned the text; skill vars filled in; subagent `spike:echo` replied; hook ran; `spikebin` ran from the shell. |
+| E3 | Junie, project scope, marketplace with only `.claude-plugin/marketplace.json` | Installs; skill, subagent, hook and guideline all work (run 2). |
+| E3b | Same without `extension.json` | Installs and works; guideline still applied. |
+| E4 | Junie, marketplace with only `.junie-extension/marketplace.json` | Installs. |
+| E5 | Both manifests; entries that differ | Entry only in the Claude manifest installed. Junie reads it. |
+| E5b | Component loading in Junie | Skill, subagent `echo`, guideline codeword and `UserPromptSubmit` hook all worked. Hook env had no `CLAUDE_PLUGIN_ROOT`; the command line did. |
+| E6 | Skill finds its script | Junie: relative path, and `${CLAUDE_SKILL_DIR}` stays literal. |
+| E6b | Same in Claude Code | Variables filled in; `../../scripts/hello.mjs` also works. |
+| E7 | Command argument handling (interactive Junie, Claude Code `-p`) | Junie lists all three spike commands. `ping` (body has `$ARGUMENTS`) never runs, not even as `/ping ARGUMENTS=x`. `ping2` (`allowPromptArgument: true`, no placeholder) and `ping3` (`$prompt`) both receive `hi there`. Claude Code receives the text for all three. |
+| E8 | Non-interactive Junie | Works with `JUNIE_TRUST_PROJECT=true` and `--model`; `/` task text is not a command. |
+| E9 | Executable bits | Junie's copy of a local extension drops them. Claude Code via `--plugin-dir` keeps them. |
+| E10 | Source edits | Junie refreshes its copy on the next start. |
+| C3 | Claude Code: marketplace added from the VS Code extension, `claude plugin install spike@tars-spike --scope project` | Installs; `enabledPlugins` written to the project's `.claude/settings.json`; copy in the plugin cache by version, executable bits kept. |
+| C2 | Junie `/extensions` screen: add a local marketplace (native manifest only), install at project scope | Works; writes the same `.junie/extensions.json` entry, id `local-<folder>-<hash>`. With a second extension also defining `ping`, `ping2` and `ping3`, Junie shows each name once. |
+
+Junie model runs used `claude-haiku-5-5` at low effort: five runs, one of them rejected for the
+default model before doing anything.

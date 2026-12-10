@@ -8,6 +8,7 @@
 | Understand how it is built | [guidelines/architecture.md](guidelines/architecture.md) |
 | Know which tools are used and why | [guidelines/stack.md](guidelines/stack.md) |
 | Know how it is tested | [guidelines/testing.md](guidelines/testing.md) |
+| Know the Junie and Claude Code extension formats | [guidelines/extension-format.md](guidelines/extension-format.md) |
 | Set up, check a change or release | [development.md](development.md) |
 | See what is next | [plan.md](plan.md) |
 | See what is done | [plan-history.md](plan-history.md) |
@@ -24,6 +25,7 @@ The guidelines are the source of truth. Each page settles one thing:
 | [architecture.md](guidelines/architecture.md) | Parts, dependency rules, guideline resolution, config, the `.tars/` folder, repository layout |
 | [stack.md](guidelines/stack.md) | Tools and versions, shell script rules, what is not used |
 | [testing.md](guidelines/testing.md) | Test layers, test vectors, CI, release checks |
+| [extension-format.md](guidelines/extension-format.md) | Extension layout, manifests, components, script calls and compatibility for Junie and Claude Code |
 
 Above them, the Junie and Claude Code extension formats win. See
 [AGENTS.md](../AGENTS.md#where-things-are-decided).

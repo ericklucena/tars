@@ -16,8 +16,10 @@ Read the guidelines before writing code; they are the source of truth for this r
   guideline sections and tests. It points, it does not decide; keep it current when a folder or
   area is added or moved.
 - **What outranks the guidelines:** the extension formats owned by others.
-  1. Junie's extension, command and guideline formats (junie.jetbrains.com/docs and the
-     `JetBrains/junie-extensions` repository).
+  1. Junie's extension, command and guideline formats (`junie.jetbrains.com/docs/<page>.html`,
+     listed in `junie.jetbrains.com/llms.txt`, and the `JetBrains/junie-extensions` repository).
+     The old `jetbrains.com/help/junie` addresses redirect to the docs root. What was confirmed
+     by running both tools is in `docs/guidelines/extension-format.md`.
   2. The Claude Code plugin, skill and subagent formats (code.claude.com/docs).
 
   Read the vendor's documentation, never guess a file location or key from memory. If it is

@@ -15,6 +15,7 @@ the steps in [plan.md](plan.md) create them.
 | A structural decision | `docs/guidelines/architecture.md` | [architecture.md](guidelines/architecture.md) |
 | A tool or dependency | `docs/guidelines/stack.md` | [stack.md](guidelines/stack.md) |
 | A test layer or release check | `docs/guidelines/testing.md` | [testing.md](guidelines/testing.md) |
+| A skill, command, subagent, hook or manifest | `extensions/tars/` | [extension-format.md](guidelines/extension-format.md) |
 | A change to the development workflow | `docs/workflow/` | [AGENTS.md](../AGENTS.md) § Working style |
 
 ## Areas
