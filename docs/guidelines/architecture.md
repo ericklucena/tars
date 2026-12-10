@@ -93,6 +93,63 @@ review and MR schemas embed this list.
   `AGENTS.md: skipped, larger than 256 KiB`).
 - **Exit 1:** invalid config, as `config.mjs`. **Exit 2:** the script cannot run, as `stacks.mjs`.
 
+## Profile rules
+
+Every `.md` file in a profile folder (`extensions/tars/profiles/<folder>/`, `baseline` included)
+is a **rule file**. Rule files sit at the top of the folder, with no subfolders, so every rule has
+a short reference. The file name is `<area>.md`, lowercase words joined by `-`. Baseline areas
+follow the `deep` reviewers: `general`, `correctness`, `security`, `performance`,
+`maintainability`, `tests`. A stack profile uses the same areas where it can, plus its own
+(`hooks`, `components`).
+
+```markdown
+# Security
+
+One optional paragraph saying what the file covers.
+
+## injection: Untrusted input never builds a query, command or path
+
+- **Severity:** blocker
+- **Look for:** request, file or message input concatenated or interpolated into SQL, a shell
+  command, a file path, a template or a regular expression.
+- **Not a finding:** values bound as parameters, or checked against a fixed allow-list.
+```
+
+- Line 1 is `# <Title>`, then at most one paragraph, then one or more rules.
+- A rule is `## <id>: <statement>`. `<id>` is lowercase words joined by `-`, unique in the file.
+  `<statement>` is one sentence saying what good code does.
+- Under it, a list with these items, in this order: `**Severity:**` (required: `blocker`,
+  `major`, `minor` or `nit`; the usual severity, and the review rubric says when a finding may
+  move from it), `**Look for:**` (required: what a reviewer flags) and `**Not a finding:**`
+  (optional: known false positives). An item may wrap onto lines indented by two spaces. Nothing
+  else goes inside a rule.
+- A stack rule that refines a baseline rule says so in its statement or "Not a finding"; there is
+  no field for it. Precedence is the layer order above.
+
+**Rule reference.** What a finding cites (R4): `<folder>/<area>#<id>`, for example
+`baseline/security#injection` or `react-vite/hooks#effect-deps`. It maps to the source id
+`tars:profiles/<folder>/<area>.md`. The one reference without `#<id>` is `baseline/general`: the
+finding stands on general judgement and no rule backs it. `parseRuleRef` in
+`src/core/guidelines/rules.ts` is the grammar. References to project-layer files are decided with
+the review schema.
+
+**Check.** `npm run check:docs` parses every rule file of every plugin it lists
+(`parseRuleFile`, same file) and reports `file:line: problem`. `profile.json` and files that are
+not `.md` are ignored here.
+
+| Rule | Problem |
+|---|---|
+| `.md` file in a subfolder of a profile | `rule file must sit at the top of its profile folder` |
+| File name not `<area>.md` | `rule file name must be lowercase words joined by -` |
+| Line 1 not `# <title>` | `rule file must start with "# <title>"` |
+| No `##` heading | `rule file has no rules` |
+| `##` heading not `## <id>: <statement>` | `rule heading must be "## <id>: <statement>"` |
+| Id repeated in the file | `rule id already used at line <n>: <id>` |
+| No `Severity` or no `Look for` | `rule <id>: missing <Field>` |
+| Severity not one of the four | `rule <id>: severity must be blocker, major, minor or nit (got <x>)` |
+| Item out of order, repeated or unknown, or other text in a rule | `rule <id>: unexpected line` |
+| A second paragraph before the first rule | `unexpected text before the first rule` |
+
 ## Stack detection
 
 Detection rules live in each profile, so core code names no stack. Each profile folder

@@ -81,6 +81,7 @@ the steps in [plan.md](plan.md) create them.
 | Schema | `schemas/profile.v1.json` |
 | Code | `src/core/stacks/`, `src/bin/stacks.ts` |
 | Profiles (one manifest each) | `extensions/tars/profiles/` |
+| Rule files (baseline layer) | `extensions/tars/profiles/baseline/` |
 | Fixture repositories | `evals/repos/` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Stack detection |
 
@@ -88,9 +89,9 @@ the steps in [plan.md](plan.md) create them.
 
 | | |
 |---|---|
-| Code | `src/core/guidelines/`, `src/bin/guidelines.ts` |
+| Code | `src/core/guidelines/`, `src/core/guidelines/rules.ts` (rule file parser and references), `src/bin/guidelines.ts` |
 | Fixture with guideline files | `evals/repos/mixed/` |
-| Guidelines | [architecture.md](guidelines/architecture.md) § Guideline resolution, [extension-format.md](guidelines/extension-format.md) § Project guideline files |
+| Guidelines | [architecture.md](guidelines/architecture.md) § Guideline resolution and § Profile rules, [extension-format.md](guidelines/extension-format.md) § Project guideline files |
 
 ## Generated files: never edit by hand
 

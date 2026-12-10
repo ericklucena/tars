@@ -49,6 +49,12 @@ test("the mixed fixture: sources in order, rule paths, stacks, warnings, version
     ["java-spring", "react-vite"],
   );
   assert.deepEqual(out.layers[1].sources, []);
+  assert.deepEqual(
+    out.layers[2].sources.map((s: { id: string }) => s.id),
+    ["correctness", "general", "maintainability", "performance", "security", "tests"].map(
+      (area) => `tars:profiles/baseline/${area}.md`,
+    ),
+  );
   assert.deepEqual(out.warnings, ["guidelines.extra: not found: docs/missing.md"]);
   assert.ok(!r.stdout.includes("notes.md"));
 });

@@ -206,7 +206,8 @@ not read personal files or files in subfolders.
 
 `npm run check:docs` also reads `.claude-plugin/marketplace.json` and every plugin it lists
 (`src/dev/docs/extension.ts`, `src/dev/docs/frontmatter.ts`). Output is `file:line: problem`, in
-the same list as the docs problems; the success line counts the extension files too.
+the same list as the docs problems; the success line counts the extension files too. It also
+checks the rule files in `profiles/` ([format and problems](architecture.md#profile-rules)).
 
 Front matter must open on line 1 with `---`, close with `---`, and hold only flat `key: value`
 lines (strings, `true`/`false`, quoted values, `#` comments).

@@ -290,3 +290,38 @@ test("empty component folders and a plugin without skills are fine", () => {
     "---\ndescription: d\nallowPromptArgument: true\n---\nHello.\n";
   assert.deepEqual(run(files, ["extensions/tars/commands", "extensions/tars/skills"]), []);
 });
+
+const RULES = "# Area\n\n## a-b: Statement\n\n- **Severity:** minor\n- **Look for:** x\n";
+
+test("profile rule files are checked, other files are ignored", () => {
+  const base = "extensions/tars/profiles/x";
+  assert.deepEqual(
+    withChange({
+      [`${base}/area.md`]: RULES,
+      [`${base}/profile.json`]: "{",
+      [`${base}/notes.txt`]: "z",
+    }),
+    [],
+  );
+  assert.equal(
+    checkMarketplace(memoryFs({ ...valid(), [`${base}/area.md`]: RULES }), "1.2.3").files,
+    5,
+  );
+  assert.deepEqual(
+    withChange({
+      [`${base}/area.md`]: "# Area\n\n## a-b: S\n- **Severity:** big\n- **Look for:** x\n",
+    }),
+    [`${base}/area.md:4: rule a-b: severity must be blocker, major, minor or nit (got big)`],
+  );
+});
+
+test("profile rule files: nested and badly named files", () => {
+  const base = "extensions/tars/profiles/x";
+  assert.deepEqual(
+    withChange({ [`${base}/sub/deep/area.md`]: RULES, [`${base}/Bad_Name.md`]: RULES }),
+    [
+      `${base}/Bad_Name.md:1: rule file name must be lowercase words joined by -`,
+      `${base}/sub/deep/area.md:1: rule file must sit at the top of its profile folder`,
+    ],
+  );
+});

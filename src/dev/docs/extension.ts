@@ -1,4 +1,5 @@
 import { posix } from "node:path";
+import { parseRuleFile } from "../../core/guidelines/rules.ts";
 import { readFrontMatter } from "./frontmatter.ts";
 import type { DocsFs, Problem } from "./rules.ts";
 
@@ -170,6 +171,7 @@ function checkPlugin(ctx: Ctx, root: string, entryName: string, packageVersion: 
   }
   if (ctx.fs.exists(`${root}/bin`)) report(ctx, `${root}/bin`, 1, "bin/ not allowed");
   checkComponents(ctx, root);
+  checkProfiles(ctx, root);
 }
 
 type Kind = "command" | "skill" | "agent";
@@ -286,5 +288,42 @@ function checkComponents(ctx: Ctx, root: string): void {
         }
       }
     });
+  }
+}
+
+const RULE_FILE = /^[a-z0-9]+(-[a-z0-9]+)*\.md$/;
+
+function nestedMarkdown(ctx: Ctx, dir: string): string[] {
+  const out: string[] = [];
+  for (const name of ctx.fs.list(dir).sort()) {
+    const path = `${dir}/${name}`;
+    if (ctx.fs.read(path) === undefined) out.push(...nestedMarkdown(ctx, path));
+    else if (name.endsWith(".md")) out.push(path);
+  }
+  return out;
+}
+
+/** Rule files of every profile folder: top-level `.md` files in the rule format. */
+function checkProfiles(ctx: Ctx, root: string): void {
+  const base = `${root}/profiles`;
+  for (const folder of ctx.fs.list(base).sort()) {
+    const dir = `${base}/${folder}`;
+    for (const name of ctx.fs.list(dir).sort()) {
+      const path = `${dir}/${name}`;
+      if (ctx.fs.read(path) === undefined) {
+        for (const nested of nestedMarkdown(ctx, path)) {
+          report(ctx, nested, 1, "rule file must sit at the top of its profile folder");
+        }
+        continue;
+      }
+      if (!name.endsWith(".md")) continue;
+      if (!RULE_FILE.test(name)) {
+        report(ctx, path, 1, "rule file name must be lowercase words joined by -");
+      }
+      const source = load(ctx, path) as string;
+      for (const problem of parseRuleFile(source).problems) {
+        report(ctx, path, problem.line, problem.message);
+      }
+    }
   }
 }

@@ -41,18 +41,18 @@ resolved guidelines, a target and a place to write output, and `/tars` shows the
 - [x] **1.3 Guideline resolution (M, spec).** The three layers and their precedence, and the
   record of sources each output carries (C2). Spec covers which project files are read and the
   shape of the resolved result.
-- [ ] **1.4 Baseline and React profile (M, spec).** Content of `profiles/baseline` and
-  `profiles/react-vite`: what each one checks and how rules are identified, so findings can cite
-  them (R4).
-- [ ] **1.5 Java profiles (M, spec).** `profiles/java-spring` and `profiles/java-jersey`, in the
+- [x] **1.4 Rule format and baseline profile (M, spec).** The rule file format and rule
+  references (R4), their check in `npm run check:docs`, and the language-neutral `profiles/baseline`.
+- [ ] **1.5 React profile (S).** `profiles/react-vite` rules in the format agreed in 1.4.
+- [ ] **1.6 Java profiles (M, spec).** `profiles/java-spring` and `profiles/java-jersey`, in the
   format agreed in 1.4.
-- [ ] **1.6 Output store (S).** Writing to `.tars/<type>/<timestamp>-<slug>.<ext>` and creating
+- [ ] **1.7 Output store (S).** Writing to `.tars/<type>/<timestamp>-<slug>.<ext>` and creating
   `.tars/.gitignore` on first write (C5).
-- [ ] **1.7 Target resolution (M).** Working tree, branch against base, commit range, and default
+- [ ] **1.8 Target resolution (M).** Working tree, branch against base, commit range, and default
   base branch detection (C6). MR targets come in slice 3. Tests on temporary git repos.
-- [ ] **1.8 Voice and project-context skills (S, spec).** The `voice` skill with the humor bands
+- [ ] **1.9 Voice and project-context skills (S, spec).** The `voice` skill with the humor bands
   (C4) and the `project-context` skill that calls the scripts from 1.1–1.3.
-- [ ] **1.9 `/tars` command (M, spec).** Shows config in effect, detected stacks and guideline
+- [ ] **1.10 `/tars` command (M, spec).** Shows config in effect, detected stacks and guideline
   layers, and changes a setting (C7). Verified on the fixture repositories and run in Junie.
 
 ## Later
@@ -78,7 +78,7 @@ is not, and the options, so it can be picked up cold.
 - **Later steps to adjust after 0.4.** Commands from 2.x take free text only (see the rules in
   extension-format.md), and an evaluation run cannot call a command by name in Junie. Junie CLI
   does not run a command typed with nothing after it (found in 0.5), so help and usage text for
-  1.9 and 2.x show the Junie CLI form with text (`/tars status`).
+  1.10 and 2.x show the Junie CLI form with text (`/tars status`).
 
 ## Open questions
 

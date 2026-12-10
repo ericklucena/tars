@@ -78,7 +78,7 @@ TARS is named after the robot in *Interstellar*, and talks like it.
 | R1 | Three levels. `quick`: one pass, blockers and majors only. `standard` (default): full checklist and a verification pass. `deep`: five parallel specialists (correctness, security, performance, maintainability, tests), verification pass, ticket alignment. |
 | R2 | Output is JSON in a versioned review schema. A script validates it before rendering. Invalid output gets one repair attempt, then fails clearly. |
 | R3 | Severities are `blocker`, `major`, `minor`, `nit`, each with a fixed written definition. |
-| R4 | Every finding has a location, evidence from the code, a confidence level and a rule reference (or `baseline/general`). |
+| R4 | Every finding has a location, evidence from the code, a confidence level and a rule reference ([format](architecture.md#profile-rules); `baseline/general` when no rule applies). |
 | R5 | The verification pass drops findings it cannot back up with the code. The review records how many were dropped. |
 | R6 | Renderers: `chat`, `md`, `html` (opens in the browser), `gitlab` (summary note plus inline discussions; findings without a valid diff position go in the summary). |
 | R7 | Respect `review.ignore`. Large diffs are split by file or area. Anything not reviewed is listed in the output, never skipped silently. |

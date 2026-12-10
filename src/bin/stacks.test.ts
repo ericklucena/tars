@@ -100,7 +100,8 @@ test("bad options exit 2", () => {
 });
 
 test("only profiles name a stack: no profile name in src/core or src/bin code", () => {
-  const profileNames = readdirSync("extensions/tars/profiles");
+  // `baseline` is the reserved language-neutral folder, not a stack.
+  const profileNames = readdirSync("extensions/tars/profiles").filter((n) => n !== "baseline");
   assert.ok(profileNames.length >= 3);
   const files: string[] = [];
   for (const dir of ["src/core", "src/bin"]) {
