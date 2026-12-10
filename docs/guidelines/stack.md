@@ -10,6 +10,8 @@ Tools TARS is built with, why, and what is deliberately not used.
 | TypeScript 7 | Types for the schemas and the adapter interface. Free, since the scripts are bundled anyway. Version 7 is the native `tsc`, used only to type check (`noEmit`). |
 | esbuild | Bundles each script into one file that ships in the extension, so users run nothing like `npm install`. |
 | Biome | One tool for lint, format and import order on TS and JSON. Markdown is left alone. Chosen over ESLint with Prettier: one dependency, one config, and strict `tsc` covers most of what type-aware lint rules would. |
+| `yaml` | YAML 1.2 parser that reports the line of each value, so config errors name a line. Its documents keep comments, which `/tars humor 60` needs to edit a file without losing them. |
+| Ajv | Validates against the `schemas/*.json` files themselves, so the schema file is the source of truth. Reused for the review schema. |
 | `node:test` | Node's built-in test runner. No test framework dependency. |
 | `glab` | GitLab CLI. Handles self-hosted hosts and authentication, so TARS stores no tokens. |
 | GitLab CI or Forgejo Actions | CI on Linux runners with the Docker executor. Both pipeline files are kept equivalent; see [testing.md § CI](testing.md#ci). |
@@ -23,10 +25,13 @@ Tools TARS is built with, why, and what is deliberately not used.
 - `src/bin/<name>.ts` is one script entry, bundled to `extensions/tars/scripts/<name>.mjs`
   (`.mjs` so Node treats it as ESM wherever it is installed). `src/core/` is library code,
   `src/dev/` is dev tooling that is never bundled. Tests sit next to the code as `*.test.ts`.
+- The build adds a `createRequire` banner to every bundle, because bundled CommonJS dependencies
+  (such as `yaml`) call `require()` for Node built-ins and an ES module has none.
 - Bundles are not minified and have no sourcemaps, so they stay readable and identical on every
   build. The build deletes old `.mjs` bundles first, so a removed entry leaves nothing behind.
 - Versions of dev dependencies are pinned exactly and `package-lock.json` is committed. There are
-  no runtime dependencies.
+  no dependencies in users' environments: `yaml` and Ajv are pinned dev dependencies that esbuild
+  bundles into the scripts.
 
 ## Not used
 

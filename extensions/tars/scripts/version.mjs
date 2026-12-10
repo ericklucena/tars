@@ -1,3 +1,6 @@
+import { createRequire as __tarsCreateRequire } from "node:module";
+const require = __tarsCreateRequire(import.meta.url);
+
 // src/core/version.ts
 function formatVersion(info) {
   return `${JSON.stringify({ name: info.name, version: info.version })}

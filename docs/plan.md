@@ -32,7 +32,7 @@ Every step is one reviewable change that builds, passes its checks and leaves th
 When this slice is done, every later command can rely on loaded config, detected stacks,
 resolved guidelines, a target and a place to write output, and `/tars` shows them.
 
-- [ ] **1.1 Config schema and loader (M, spec).** `schemas/config.v1.json`, the two-level merge
+- [x] **1.1 Config schema and loader (M, spec).** `schemas/config.v1.json`, the two-level merge
   and validation with errors that name the key (C3). Spec covers every key and its default. Likely
   adds a YAML parser, bundled.
 - [ ] **1.2 Stack detection (S).** Detection from marker files, several stacks per repo, `stacks`

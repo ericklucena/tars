@@ -48,7 +48,7 @@ TARS is named after the robot in *Interstellar*, and talks like it.
 |---|---|
 | C1 | Detect the project's stacks from marker files. A repo can match several stacks. `stacks` in config overrides detection. |
 | C2 | Resolve guidelines in three layers: project, then stack profile, then baseline. Higher layers win. Every output records the sources it used. |
-| C3 | Read config from `~/.tars/config.yml` and `<project>/.tars/config.yml`, the project file winning. Every key has a default. Invalid config produces a clear error naming the key. |
+| C3 | Read config from `$XDG_CONFIG_HOME/tars/config.yml` (default `~/.config/tars/config.yml`) and `<project>/.tars/config.yml`, the project file winning. Every key has a default. Invalid config produces a clear error naming the key. |
 | C4 | Apply the voice rules above. |
 | C5 | Write generated output to `.tars/<type>/<timestamp>-<slug>.<ext>`. On first write, create `.tars/.gitignore` that ignores output folders, leaving the project's own `.gitignore` untouched. |
 | C6 | Resolve a target from: working tree (staged and unstaged), current branch against its base, an MR by number or URL, or a commit range. Detect the default base branch. |

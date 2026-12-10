@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tars.invalid/schemas/config.v1.json",
+  "title": "TARS config",
+  "description": "A TARS config file: ~/.config/tars/config.yml or <project>/.tars/config.yml.",
+  "x-schemaVersion": "1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "description": "Config format version.",
+      "const": 1,
+      "default": 1
+    },
+    "voice": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "humor": {
+          "description": "Humor from 0 to 100; only its band matters.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 30
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "defaultLevel": {
+          "description": "Review level used when none is given.",
+          "enum": ["quick", "standard", "deep"],
+          "default": "standard"
+        },
+        "renderers": {
+          "description": "Renderers run on every review.",
+          "type": "array",
+          "items": { "enum": ["chat", "md", "html", "gitlab"] },
+          "minItems": 1,
+          "uniqueItems": true,
+          "default": ["chat", "md"]
+        },
+        "ignore": {
+          "description": "Globs of files a review skips.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "default": ["**/generated/**", "**/*.lock", "**/dist/**"]
+        }
+      }
+    },
+    "stacks": {
+      "description": "auto, or the profile names to use instead of detection.",
+      "oneOf": [
+        { "const": "auto" },
+        {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      ],
+      "default": "auto"
+    },
+    "guidelines": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "extra": {
+          "description": "Extra guideline paths, relative to the project root.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "default": []
+        }
+      }
+    },
+    "vcs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "host": {
+          "description": "Git host.",
+          "const": "gitlab",
+          "default": "gitlab"
+        },
+        "url": {
+          "description": "Base URL of a self-hosted instance.",
+          "type": "string",
+          "pattern": "^https?://\\S+$"
+        }
+      }
+    },
+    "tracker": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "description": "Issue tracker.",
+          "const": "jira",
+          "default": "jira"
+        },
+        "baseUrl": {
+          "description": "Base URL used to build ticket links.",
+          "type": "string",
+          "pattern": "^https?://\\S+$"
+        },
+        "keyPattern": {
+          "description": "Regular expression that matches a ticket key.",
+          "type": "string",
+          "minLength": 1,
+          "default": "[A-Z][A-Z0-9]+-\\d+"
+        }
+      }
+    },
+    "mr": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "titleFormat": {
+          "description": "Merge request title; placeholders {key}, {type}, {summary}.",
+          "type": "string",
+          "minLength": 1,
+          "default": "{key} {type}: {summary}"
+        }
+      }
+    }
+  }
+}

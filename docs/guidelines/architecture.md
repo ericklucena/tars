@@ -54,8 +54,72 @@ Later slices add `onboarding/`, `explain/`, `test-gaps/` and `diagrams/`.
 
 ## Configuration
 
-Two files merged: `~/.tars/config.yml` (personal) and `<project>/.tars/config.yml` (project,
-wins). Every key is optional and validated against `schemas/config.v1.json`. No secrets.
+Two files, merged:
+
+- **Personal:** `$XDG_CONFIG_HOME/tars/config.yml`. When `XDG_CONFIG_HOME` is unset, empty or not
+  an absolute path (the XDG spec says to ignore a relative one), `~/.config/tars/config.yml`.
+  Same on Linux and macOS. `.tars/` only ever means a project: TARS never reads or writes
+  `~/.tars/`.
+- **Project** (wins): `<root>/.tars/config.yml`.
+
+Only `.yml` is read. Every key is optional and validated against
+[schemas/config.v1.json](../../schemas/config.v1.json). No secrets: unknown keys are errors, so a
+`token` key is refused.
+
+**Project root.** Walk up from the working directory (itself included) and stop at the first
+directory that holds a `.tars/` directory or a `.git` entry (directory or file, so worktrees and
+submodules count). A `.tars` that is a file does not count. When nothing matches, the root is the
+working directory. No `git` process is started. A package with its own `.tars/` inside a
+repository is its own root.
+
+**Merge.** A missing, empty or comment-only file sets nothing. Each file is parsed and validated
+on its own, so errors name the right file and line. Then mappings merge key by key, scalars and
+lists from the project replace the personal ones (lists are never joined), and defaults fill what
+neither file sets. Every key of the result records its origin: `default`, `personal` or
+`project`.
+
+### Keys and defaults
+
+| Key | Allowed | Default |
+|---|---|---|
+| `version` | `1` | `1` |
+| `voice.humor` | integer 0–100 | `30` |
+| `review.defaultLevel` | `quick`, `standard`, `deep` | `standard` |
+| `review.renderers` | non-empty list, no repeats, of `chat`, `md`, `html`, `gitlab` | `[chat, md]` |
+| `review.ignore` | list of globs | `["**/generated/**", "**/*.lock", "**/dist/**"]` |
+| `stacks` | `auto`, or a non-empty list of profile names (lowercase words joined by `-`) | `auto` |
+| `guidelines.extra` | list of paths, relative to the project root | `[]` |
+| `vcs.host` | `gitlab` | `gitlab` |
+| `vcs.url` | starts with `http://` or `https://` | unset |
+| `tracker.type` | `jira` | `jira` |
+| `tracker.baseUrl` | starts with `http://` or `https://` | unset (no ticket links) |
+| `tracker.keyPattern` | a valid JavaScript regular expression | `[A-Z][A-Z0-9]+-\d+` |
+| `mr.titleFormat` | non-empty; placeholders only `{key}`, `{type}`, `{summary}` | `{key} {type}: {summary}` |
+
+`null` (a key with no value) is a type error, not "use the default". `stacks` names are checked for
+shape only; the names are checked against the bundled profiles by stack detection.
+
+### The `config` script
+
+`node ../../scripts/config.mjs [--project <dir>]` (`src/bin/config.ts`). Skills run it; it only
+reads.
+
+- **Exit 0:** one JSON line on stdout: `root`, `files` (`personal` and `project`, the absolute
+  path when the file exists, else `null`), `config` (every key with defaults filled; unset
+  optional keys omitted) and `origin` (dotted key to origin).
+- **Exit 1:** invalid config. Stdout is empty; stderr has one line per problem from both files,
+  personal first, then by line, and ends with `config: <k> problems`:
+  ```
+  ~/.config/tars/config.yml:3: voice.humor: must be an integer from 0 to 100 (got 150)
+  .tars/config.yml:5: review.levl: unknown key
+  ```
+  The personal file shows as `~/…` (absolute outside home), the project file relative to the
+  working directory. The line is the offending value's, or the key's for an unknown key. A value
+  quoted in a message is cut to 40 characters.
+- **Exit 2:** the script cannot run: an unknown option, `--project` not a directory, or a config
+  path that cannot be read. Stderr is `config: <message>`.
+
+Example of a full config:
 
 ```yaml
 version: 1
@@ -110,3 +174,16 @@ schemas/
 evals/        fixture repositories and the evaluation runner
 docs/
 ```
+
+## Schemas
+
+JSON Schemas live in `schemas/`, draft 2020-12, with `additionalProperties: false` and a `default`
+and `description` on every property. Each carries `"x-schemaVersion": "<major>.<minor>"`. A
+compatible change (a new optional key, a wider enum) bumps the minor. An incompatible change
+makes a new file (`config.v2.json`) and a new `version`. Every bump is logged here. A test
+compiles every file in `schemas/` under strict Ajv and checks that the config schema's defaults
+match `DEFAULT_CONFIG`.
+
+| Schema | Version | Step |
+|---|---|---|
+| `config.v1.json` | 1.0 | 1.1 |

@@ -66,6 +66,14 @@ the steps in [plan.md](plan.md) create them.
 | Check | `src/dev/docs/extension.ts`, `src/dev/docs/frontmatter.ts` |
 | Guidelines | [extension-format.md](guidelines/extension-format.md) |
 
+### Config
+
+| | |
+|---|---|
+| Schema | `schemas/config.v1.json` |
+| Code | `src/core/config/`, `src/bin/config.ts` |
+| Guidelines | [architecture.md](guidelines/architecture.md) § Configuration and § Schemas, [product.md](guidelines/product.md) C3 |
+
 ## Generated files: never edit by hand
 
 | File | Source | Regenerate |

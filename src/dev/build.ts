@@ -21,6 +21,10 @@ try {
     platform: "node",
     target: "node24",
     format: "esm",
+    // Bundled CommonJS dependencies call require() for Node built-ins; ESM has none.
+    banner: {
+      js: 'import { createRequire as __tarsCreateRequire } from "node:module";\nconst require = __tarsCreateRequire(import.meta.url);',
+    },
     define: { TARS_VERSION: JSON.stringify(pkg.version) },
     logLevel: "warning",
   });
