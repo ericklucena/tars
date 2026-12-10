@@ -140,3 +140,24 @@ test("several problems are all reported, one per key, in line order", () => {
     ],
   );
 });
+
+test("knownStacks: unknown names are reported with their line and the available list", () => {
+  const r = readYaml("voice:\n  humor: 5\nstacks:\n  - a\n  - nope\n");
+  assert.ok(r.ok);
+  const ps = validateConfig(r.value, r.lineOf, ["a", "b"]);
+  assert.deepEqual(ps, [
+    { line: 5, key: "stacks[1]", message: 'unknown profile "nope" (available: a, b)' },
+  ]);
+});
+
+test("knownStacks: known names, auto and no list pass; without knownStacks nothing is checked", () => {
+  const known = (text: string, k?: string[]) => {
+    const r = readYaml(text);
+    assert.ok(r.ok);
+    return validateConfig(r.value, r.lineOf, k);
+  };
+  assert.deepEqual(known("stacks: [a, b]\n", ["a", "b"]), []);
+  assert.deepEqual(known("stacks: auto\n", ["a"]), []);
+  assert.deepEqual(known("voice:\n  humor: 1\n", ["a"]), []);
+  assert.deepEqual(known("stacks: [zzz]\n"), []);
+});

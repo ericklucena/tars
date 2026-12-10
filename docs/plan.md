@@ -35,7 +35,7 @@ resolved guidelines, a target and a place to write output, and `/tars` shows the
 - [x] **1.1 Config schema and loader (M, spec).** `schemas/config.v1.json`, the two-level merge
   and validation with errors that name the key (C3). Spec covers every key and its default. Likely
   adds a YAML parser, bundled.
-- [ ] **1.2 Stack detection (S).** Detection from marker files, several stacks per repo, `stacks`
+- [x] **1.2 Stack detection (S).** Detection from marker files, several stacks per repo, `stacks`
   override (C1). Fixture folders for Spring Boot, Jersey, React with Vite, a mixed repo and an
   unknown one.
 - [ ] **1.3 Guideline resolution (M, spec).** The three layers and their precedence, and the

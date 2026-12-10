@@ -1,6 +1,7 @@
 import { stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
   ConfigReadError,
@@ -9,6 +10,7 @@ import {
   loadConfig,
   personalConfigPath,
 } from "../core/config/load.ts";
+import { loadProfiles, ProfileError } from "../core/stacks/profiles.ts";
 
 async function main(): Promise<number> {
   let project: string | undefined;
@@ -32,11 +34,13 @@ async function main(): Promise<number> {
   }
   const home = homedir();
   try {
+    const profiles = await loadProfiles(fileURLToPath(new URL("../profiles/", import.meta.url)));
     const result = await loadConfig({
       root,
       personalPath: personalConfigPath(process.env, home),
       home,
       cwd,
+      knownStacks: profiles.map((p) => p.name),
     });
     if (!result.ok) {
       process.stderr.write(formatProblems(result.problems));
@@ -46,7 +50,7 @@ async function main(): Promise<number> {
     process.stdout.write(`${JSON.stringify(out)}\n`);
     return 0;
   } catch (e) {
-    if (e instanceof ConfigReadError) {
+    if (e instanceof ConfigReadError || e instanceof ProfileError) {
       process.stderr.write(`config: ${e.message}\n`);
       return 2;
     }

@@ -100,3 +100,11 @@ test("an unreadable config exits 2", () => {
   assert.equal(r.status, 2);
   assert.match(r.stderr, /^config: cannot read /);
 });
+
+test("an unknown stack profile exits 1", () => {
+  const p = project();
+  writeFileSync(join(p.cwd, ".tars", "config.yml"), "stacks: [nope]\n");
+  const r = run([], p);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /^\.tars\/config\.yml:1: stacks\[0\]: unknown profile "nope" /);
+});

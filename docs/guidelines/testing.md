@@ -11,7 +11,7 @@ evaluation suite. CI runs on Linux only; there are no macOS runners.
 | Unit | Config merge and validation (C3), stack detection on fixture folders (C1), guideline layer order (C2), ticket key extraction (T1), target resolution on temporary git repos (C6) | `node:test`, next to the code |
 | Renderer snapshots | A fixed review JSON rendered to chat, Markdown, HTML and GitLab payloads must match the saved expected output (R6) | test vectors, see below |
 | GitLab adapter | A fake `glab` first on `PATH` records calls and returns canned responses: confirmation (V3), payloads, no duplicate re-posting (R8) | no real GitLab |
-| Bundle smoke | Each built script runs on Node 24 against the fixture projects | |
+| Bundle smoke | Each built script runs on Node 24 against the fixture projects in `evals/repos/` | |
 
 ## CI
 

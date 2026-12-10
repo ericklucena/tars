@@ -74,6 +74,16 @@ the steps in [plan.md](plan.md) create them.
 | Code | `src/core/config/`, `src/bin/config.ts` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Configuration and § Schemas, [product.md](guidelines/product.md) C3 |
 
+### Stacks
+
+| | |
+|---|---|
+| Schema | `schemas/profile.v1.json` |
+| Code | `src/core/stacks/`, `src/bin/stacks.ts` |
+| Profiles (one manifest each) | `extensions/tars/profiles/` |
+| Fixture repositories | `evals/repos/` |
+| Guidelines | [architecture.md](guidelines/architecture.md) § Stack detection |
+
 ## Generated files: never edit by hand
 
 | File | Source | Regenerate |

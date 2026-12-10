@@ -40,7 +40,8 @@ extensions/tars/
   agents/<name>.md                    subagents
   hooks/hooks.json                    hooks, only if TARS needs them
   guidelines/<name>.md                Junie only; Claude Code does not load it
-  profiles/                           stack profiles, read by skills
+  profiles/<name>/profile.json        stack profiles; scripts read them from ../profiles/ next to
+                                      themselves, skills read the rest of each folder
   scripts/<name>.mjs                  built bundles, never edited by hand
 ```
 
@@ -225,6 +226,7 @@ command, a subagent, a hook, a guideline, a `bin/` file) and a scratch project.
 | E8 | Non-interactive Junie | Works with `JUNIE_TRUST_PROJECT=true` and `--model`; `/` task text is not a command. |
 | E9 | Executable bits | Junie's copy of a local extension drops them. Claude Code via `--plugin-dir` keeps them. |
 | E10 | Source edits | Junie refreshes its copy on the next start. |
+| E11 | Junie 26.12.1: copy of a local extension that has a `profiles/` folder (step 1.2) | Headless start refreshed the copy in `~/.junie/extensions/<id>/tars/`: every folder of the plugin is copied, `profiles/` included, and `node scripts/stacks.mjs` run from the copy found its profiles at `../profiles/`. |
 | C3 | Claude Code: marketplace added from the VS Code extension, `claude plugin install spike@tars-spike --scope project` | Installs; `enabledPlugins` written to the project's `.claude/settings.json`; copy in the plugin cache by version, executable bits kept. |
 | C2 | Junie `/extensions` screen: add a local marketplace (native manifest only), install at project scope | Works; writes the same `.junie/extensions.json` entry, id `local-<folder>-<hash>`. With a second extension also defining `ping`, `ping2` and `ping3`, Junie shows each name once. |
 

@@ -23,7 +23,9 @@ belongs in a script, not in a prompt.
   later `tracker/jira`).
 - Core never imports an adapter. Adapters implement an interface that core defines.
 - Only the `vcs` adapter and the `tars-vcs` skill know about GitLab.
-- Only files under `profiles/` name a specific stack.
+- Only files under `profiles/` name a specific stack. That covers code that decides something:
+  `src/core` and `src/bin` name none (a test greps them). Tests, fixtures under `evals/` and
+  docs name stacks as data and documentation.
 
 ## Guideline resolution
 
@@ -31,13 +33,55 @@ Used by every command, through the `tars-project-context` skill and its script.
 
 1. **Project layer:** `.tars/guidelines/`, `.junie/guidelines.md`, `AGENTS.md`, `CLAUDE.md`,
    `CONTRIBUTING.md`, `README.md`, `docs/`, and any paths in `guidelines.extra`.
-2. **Stack layer:** bundled profiles chosen from marker files.
+2. **Stack layer:** bundled profiles chosen from marker files ([how](#stack-detection)).
    - `java-spring`: `pom.xml` or `build.gradle` with Spring Boot dependencies
    - `java-jersey`: Jersey / JAX-RS dependencies
    - `react-vite`: `package.json` with `react` and `vite`
 3. **Baseline layer:** language-neutral rules.
 
 Higher layers win. Every output records which sources it used.
+
+## Stack detection
+
+Detection rules live in each profile, so core code names no stack. Each profile folder
+`extensions/tars/profiles/<name>/` holds a `profile.json`
+([schema](../../schemas/profile.v1.json)):
+
+```json
+{
+  "name": "java-spring",
+  "description": "Java with Spring Boot",
+  "detect": [{ "file": "pom.xml", "contains": ["<groupId>org\\.springframework\\.boot</groupId>"] }],
+  "skipDirs": ["target", "build", ".gradle"]
+}
+```
+
+- `name` equals the folder. `description` is one line.
+- `detect` is a non-empty list of markers; the profile matches when **any** marker matches. A
+  marker matches a file whose base name equals `file` and whose text matches **all** `contains`
+  regular expressions (flag `m`); with no `contains` the file existing is enough. Files over
+  1 MiB are skipped.
+- `skipDirs` are folder names the search never enters. The search skips the union over all
+  profiles.
+
+**Search.** From the project root, the root itself and folders up to 3 levels below it
+(`apps/web/package.json` is level 2). Folders whose name starts with `.` are never entered, nor
+are symlinks followed. A repository can match several stacks (a Spring Boot app that uses Jersey
+matches both Java profiles). Results are sorted by stack name, each with the marker files that
+matched, relative to the root.
+
+**`stacks` in config.** `auto` (default) detects (`source: "detected"`). A list names the profiles
+to use, with no search (`source: "config"`, no markers).
+
+**The `stacks` script:** `node ../../scripts/stacks.mjs [--project <dir>]`. It reads profiles from
+`../profiles/` next to itself.
+
+- **Exit 0:** one JSON line: `root`, `source` and `stacks`, a list of `{ name, markers }`. No
+  stack found is `"stacks": []`.
+- **Exit 1:** invalid config, with the stderr of `config.mjs` (unknown profile names included).
+- **Exit 2:** the script cannot run: a bad option, `--project` not a directory, a missing
+  profiles folder, or a `profile.json` that does not parse or fails its schema
+  (`stacks: invalid profile java-spring: <first problem>`).
 
 ## The `.tars/` folder in a user's project
 
@@ -96,8 +140,9 @@ neither file sets. Every key of the result records its origin: `default`, `perso
 | `tracker.keyPattern` | a valid JavaScript regular expression | `[A-Z][A-Z0-9]+-\d+` |
 | `mr.titleFormat` | non-empty; placeholders only `{key}`, `{type}`, `{summary}` | `{key} {type}: {summary}` |
 
-`null` (a key with no value) is a type error, not "use the default". `stacks` names are checked for
-shape only; the names are checked against the bundled profiles by stack detection.
+`null` (a key with no value) is a type error, not "use the default". `stacks` names are checked
+against the bundled profiles: the `config` script reads the profiles folder for that, and a name
+that is not there is a problem like any other (`stacks[1]: unknown profile "x" (available: …)`).
 
 ### The `config` script
 
@@ -116,8 +161,9 @@ reads.
   The personal file shows as `~/…` (absolute outside home), the project file relative to the
   working directory. The line is the offending value's, or the key's for an unknown key. A value
   quoted in a message is cut to 40 characters.
-- **Exit 2:** the script cannot run: an unknown option, `--project` not a directory, or a config
-  path that cannot be read. Stderr is `config: <message>`.
+- **Exit 2:** the script cannot run: an unknown option, `--project` not a directory, a config
+  path that cannot be read, or a profiles folder that cannot be read or holds an invalid
+  `profile.json`. Stderr is `config: <message>`.
 
 Example of a full config:
 
@@ -187,3 +233,4 @@ match `DEFAULT_CONFIG`.
 | Schema | Version | Step |
 |---|---|---|
 | `config.v1.json` | 1.0 | 1.1 |
+| `profile.v1.json` | 1.0 | 1.2 |

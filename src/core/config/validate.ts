@@ -85,7 +85,7 @@ function describe(err: ErrorObject, path: YamlPath): string {
   }
 }
 
-export function validateConfig(value: unknown, lineOf: LineOf): Problem[] {
+export function validateConfig(value: unknown, lineOf: LineOf, knownStacks?: string[]): Problem[] {
   if (value === undefined) return [];
   const byKey = new Map<string, { rank: number; problem: Problem }>();
   const add = (key: string, rank: number, problem: Problem) => {
@@ -109,6 +109,25 @@ export function validateConfig(value: unknown, lineOf: LineOf): Problem[] {
       line: lineOf(path),
       key: keyOf(path),
       message: describe(err, path),
+    });
+  }
+
+  const stacks = (value as { stacks?: unknown } | null)?.stacks;
+  if (knownStacks && Array.isArray(stacks)) {
+    stacks.forEach((name, i) => {
+      const key = `stacks[${i}]`;
+      if (
+        typeof name === "string" &&
+        !byKey.has(key) &&
+        !byKey.has("stacks") &&
+        !knownStacks.includes(name)
+      ) {
+        add(key, 2, {
+          line: lineOf(["stacks", i]),
+          key,
+          message: `unknown profile ${JSON.stringify(name)} (available: ${knownStacks.join(", ")})`,
+        });
+      }
     });
   }
 

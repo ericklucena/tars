@@ -7431,8 +7431,8 @@ var require_json_schema_2020_12 = __commonJS({
         with$data(this, validation)
       ].forEach((sch) => this.addMetaSchema(sch, void 0, false));
       return this;
-      function with$data(ajv2, sch) {
-        return $data ? ajv2.$dataMetaSchema(sch, META_SUPPORT_DATA) : sch;
+      function with$data(ajv3, sch) {
+        return $data ? ajv3.$dataMetaSchema(sch, META_SUPPORT_DATA) : sch;
       }
     }
     exports.default = addMetaSchema2020;
@@ -7450,7 +7450,7 @@ var require__ = __commonJS({
     var discriminator_1 = require_discriminator();
     var json_schema_2020_12_1 = require_json_schema_2020_12();
     var META_SCHEMA_ID = "https://json-schema.org/draft/2020-12/schema";
-    var Ajv20202 = class extends core_1.default {
+    var Ajv20203 = class extends core_1.default {
       constructor(opts = {}) {
         super({
           ...opts,
@@ -7477,11 +7477,11 @@ var require__ = __commonJS({
         return this.opts.defaultMeta = super.defaultMeta() || (this.getSchema(META_SCHEMA_ID) ? META_SCHEMA_ID : void 0);
       }
     };
-    exports.Ajv2020 = Ajv20202;
-    module.exports = exports = Ajv20202;
-    module.exports.Ajv2020 = Ajv20202;
+    exports.Ajv2020 = Ajv20203;
+    module.exports = exports = Ajv20203;
+    module.exports.Ajv2020 = Ajv20203;
     Object.defineProperty(exports, "__esModule", { value: true });
-    exports.default = Ajv20202;
+    exports.default = Ajv20203;
     var validate_1 = require_validate();
     Object.defineProperty(exports, "KeywordCxt", { enumerable: true, get: function() {
       return validate_1.KeywordCxt;
@@ -14850,6 +14850,7 @@ var require_dist = __commonJS({
 import { stat as stat2 } from "node:fs/promises";
 import { homedir } from "node:os";
 import { resolve as resolve2 } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 // src/core/config/load.ts
@@ -15102,7 +15103,7 @@ function describe(err, path) {
       return err.message ?? "is invalid";
   }
 }
-function validateConfig(value, lineOf) {
+function validateConfig(value, lineOf, knownStacks) {
   if (value === void 0) return [];
   const byKey = /* @__PURE__ */ new Map();
   const add = (key, rank, problem) => {
@@ -15124,6 +15125,19 @@ function validateConfig(value, lineOf) {
       line: lineOf(path),
       key: keyOf(path),
       message: describe(err, path)
+    });
+  }
+  const stacks = value?.stacks;
+  if (knownStacks && Array.isArray(stacks)) {
+    stacks.forEach((name, i) => {
+      const key = `stacks[${i}]`;
+      if (typeof name === "string" && !byKey.has(key) && !byKey.has("stacks") && !knownStacks.includes(name)) {
+        add(key, 2, {
+          line: lineOf(["stacks", i]),
+          key,
+          message: `unknown profile ${JSON.stringify(name)} (available: ${knownStacks.join(", ")})`
+        });
+      }
     });
   }
   const doc = value;
@@ -15245,7 +15259,7 @@ function formatProblems(problems) {
   return `${lines.join("\n")}
 `;
 }
-async function readOne(path, shownAs) {
+async function readOne(path, shownAs, knownStacks) {
   let text;
   try {
     text = await readFile(path, "utf8");
@@ -15257,7 +15271,7 @@ async function readOne(path, shownAs) {
   const yaml = readYaml(text);
   if (!yaml.ok)
     return { present: true, problems: tag(yaml.problems.map((p) => ({ ...p, key: "" }))) };
-  const problems = tag(validateConfig(yaml.value, yaml.lineOf));
+  const problems = tag(validateConfig(yaml.value, yaml.lineOf, knownStacks));
   const value = yaml.value;
   return { present: true, value: problems.length === 0 ? value : void 0, problems };
 }
@@ -15265,11 +15279,13 @@ async function loadConfig(opts) {
   const projectPath = join(opts.root, ".tars", "config.yml");
   const personal = await readOne(
     opts.personalPath,
-    displayPath(opts.personalPath, opts.home, opts.cwd, "personal")
+    displayPath(opts.personalPath, opts.home, opts.cwd, "personal"),
+    opts.knownStacks
   );
   const project = await readOne(
     projectPath,
-    displayPath(projectPath, opts.home, opts.cwd, "project")
+    displayPath(projectPath, opts.home, opts.cwd, "project"),
+    opts.knownStacks
   );
   const problems = [...personal.problems, ...project.problems];
   if (problems.length > 0) return { ok: false, problems };
@@ -15284,6 +15300,116 @@ async function loadConfig(opts) {
     config,
     origin
   };
+}
+
+// src/core/stacks/profiles.ts
+var import__2 = __toESM(require__(), 1);
+import { readdir, readFile as readFile2 } from "node:fs/promises";
+import { join as join2 } from "node:path";
+
+// schemas/profile.v1.json
+var profile_v1_default = {
+  $schema: "https://json-schema.org/draft/2020-12/schema",
+  $id: "https://tars.invalid/schemas/profile.v1.json",
+  title: "TARS stack profile manifest",
+  description: "extensions/tars/profiles/<name>/profile.json: how a stack is detected.",
+  "x-schemaVersion": "1.0",
+  type: "object",
+  additionalProperties: false,
+  required: ["name", "description", "detect"],
+  properties: {
+    name: {
+      description: "Profile name; equals its folder.",
+      type: "string",
+      pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    description: {
+      description: "One line saying which stack the profile is for.",
+      type: "string",
+      minLength: 1
+    },
+    detect: {
+      description: "Markers; the profile matches when any one of them matches.",
+      type: "array",
+      minItems: 1,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["file"],
+        properties: {
+          file: {
+            description: "Base name of the marker file.",
+            type: "string",
+            pattern: "^[^/\\\\]+$"
+          },
+          contains: {
+            description: "Regular expressions (flag m) that must all match the file's text.",
+            type: "array",
+            minItems: 1,
+            items: { type: "string", minLength: 1 }
+          }
+        }
+      }
+    },
+    skipDirs: {
+      description: "Folder names the stack search never enters.",
+      type: "array",
+      items: { type: "string", pattern: "^[^/\\\\]+$" },
+      uniqueItems: true
+    }
+  }
+};
+
+// src/core/stacks/profiles.ts
+var ProfileError = class extends Error {
+};
+var ajv2 = new import__2.Ajv2020({ strict: true, allErrors: true });
+ajv2.addKeyword({ keyword: "x-schemaVersion", schemaType: "string" });
+var check2 = ajv2.compile(profile_v1_default);
+async function loadProfiles(dir) {
+  let entries;
+  try {
+    entries = (await readdir(dir, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+  } catch (e) {
+    throw new ProfileError(`cannot read profiles folder ${dir}: ${e.message}`);
+  }
+  const profiles = [];
+  for (const folder of entries) {
+    const fail = (problem) => {
+      throw new ProfileError(`invalid profile ${folder}: ${problem}`);
+    };
+    let text;
+    try {
+      text = await readFile2(join2(dir, folder, "profile.json"), "utf8");
+    } catch {
+      return fail("profile.json not found");
+    }
+    let value;
+    try {
+      value = JSON.parse(text);
+    } catch (e) {
+      return fail(`not valid JSON: ${e.message}`);
+    }
+    if (!check2(value)) {
+      const err = check2.errors?.[0];
+      const where = err?.instancePath ? `${err.instancePath}: ` : "";
+      const extra = err?.keyword === "additionalProperties" ? `: ${err.params.additionalProperty}` : "";
+      return fail(`${where}${err?.message ?? "does not match the schema"}${extra}`);
+    }
+    const profile = value;
+    if (profile.name !== folder) fail(`name "${profile.name}" differs from its folder`);
+    for (const marker of profile.detect) {
+      for (const source of marker.contains ?? []) {
+        try {
+          new RegExp(source, "m");
+        } catch (e) {
+          fail(`${marker.file}: not a valid regular expression: ${e.message}`);
+        }
+      }
+    }
+    profiles.push(profile);
+  }
+  return profiles;
 }
 
 // src/bin/config.ts
@@ -15310,11 +15436,13 @@ async function main() {
   }
   const home = homedir();
   try {
+    const profiles = await loadProfiles(fileURLToPath(new URL("../profiles/", import.meta.url)));
     const result = await loadConfig({
       root,
       personalPath: personalConfigPath(process.env, home),
       home,
-      cwd
+      cwd,
+      knownStacks: profiles.map((p) => p.name)
     });
     if (!result.ok) {
       process.stderr.write(formatProblems(result.problems));
@@ -15325,7 +15453,7 @@ async function main() {
 `);
     return 0;
   } catch (e) {
-    if (e instanceof ConfigReadError) {
+    if (e instanceof ConfigReadError || e instanceof ProfileError) {
       process.stderr.write(`config: ${e.message}
 `);
       return 2;

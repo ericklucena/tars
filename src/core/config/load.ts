@@ -12,6 +12,8 @@ export interface LoadOptions {
   personalPath: string;
   home: string;
   cwd: string;
+  /** Names of the bundled profiles; when given, `stacks` must name only these. */
+  knownStacks?: string[];
 }
 
 export type LoadResult =
@@ -79,6 +81,7 @@ export function formatProblems(problems: ConfigProblem[]): string {
 async function readOne(
   path: string,
   shownAs: string,
+  knownStacks?: string[],
 ): Promise<{ present: boolean; value?: object; problems: ConfigProblem[] }> {
   let text: string;
   try {
@@ -91,7 +94,7 @@ async function readOne(
   const yaml = readYaml(text);
   if (!yaml.ok)
     return { present: true, problems: tag(yaml.problems.map((p) => ({ ...p, key: "" }))) };
-  const problems = tag(validateConfig(yaml.value, yaml.lineOf));
+  const problems = tag(validateConfig(yaml.value, yaml.lineOf, knownStacks));
   const value = yaml.value as object | undefined;
   return { present: true, value: problems.length === 0 ? value : undefined, problems };
 }
@@ -101,10 +104,12 @@ export async function loadConfig(opts: LoadOptions): Promise<LoadResult> {
   const personal = await readOne(
     opts.personalPath,
     displayPath(opts.personalPath, opts.home, opts.cwd, "personal"),
+    opts.knownStacks,
   );
   const project = await readOne(
     projectPath,
     displayPath(projectPath, opts.home, opts.cwd, "project"),
+    opts.knownStacks,
   );
   const problems = [...personal.problems, ...project.problems];
   if (problems.length > 0) return { ok: false, problems };

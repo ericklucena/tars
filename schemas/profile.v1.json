@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tars.invalid/schemas/profile.v1.json",
+  "title": "TARS stack profile manifest",
+  "description": "extensions/tars/profiles/<name>/profile.json: how a stack is detected.",
+  "x-schemaVersion": "1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "description", "detect"],
+  "properties": {
+    "name": {
+      "description": "Profile name; equals its folder.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "description": {
+      "description": "One line saying which stack the profile is for.",
+      "type": "string",
+      "minLength": 1
+    },
+    "detect": {
+      "description": "Markers; the profile matches when any one of them matches.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file"],
+        "properties": {
+          "file": {
+            "description": "Base name of the marker file.",
+            "type": "string",
+            "pattern": "^[^/\\\\]+$"
+          },
+          "contains": {
+            "description": "Regular expressions (flag m) that must all match the file's text.",
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "skipDirs": {
+      "description": "Folder names the stack search never enters.",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[^/\\\\]+$" },
+      "uniqueItems": true
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "java-spring",
+  "description": "Java with Spring Boot",
+  "detect": [
+    { "file": "pom.xml", "contains": ["<groupId>org\\.springframework\\.boot</groupId>"] },
+    { "file": "build.gradle", "contains": ["org\\.springframework\\.boot"] },
+    { "file": "build.gradle.kts", "contains": ["org\\.springframework\\.boot"] }
+  ],
+  "skipDirs": ["target", "build", ".gradle"]
+}

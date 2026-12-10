@@ -1,0 +1,6 @@
+{
+  "name": "react-vite",
+  "description": "React with Vite",
+  "detect": [{ "file": "package.json", "contains": ["\"react\"\\s*:", "\"vite\"\\s*:"] }],
+  "skipDirs": ["node_modules", "dist"]
+}

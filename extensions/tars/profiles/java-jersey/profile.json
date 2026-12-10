@@ -1,0 +1,13 @@
+{
+  "name": "java-jersey",
+  "description": "Java with Jersey (JAX-RS)",
+  "detect": [
+    { "file": "pom.xml", "contains": ["org\\.glassfish\\.jersey|(jakarta|javax)\\.ws\\.rs"] },
+    { "file": "build.gradle", "contains": ["org\\.glassfish\\.jersey|(jakarta|javax)\\.ws\\.rs"] },
+    {
+      "file": "build.gradle.kts",
+      "contains": ["org\\.glassfish\\.jersey|(jakarta|javax)\\.ws\\.rs"]
+    }
+  ],
+  "skipDirs": ["target", "build", ".gradle"]
+}
