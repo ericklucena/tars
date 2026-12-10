@@ -50,7 +50,7 @@ resolved guidelines, a target and a place to write output, and `/tars` shows the
   `.tars/.gitignore` on first write (C5).
 - [x] **1.8 Target resolution (M).** Working tree, branch against base, commit range, and default
   base branch detection (C6). MR targets come in slice 3. Tests on temporary git repos.
-- [ ] **1.9 Voice and project-context skills (S, spec).** The `voice` skill with the humor bands
+- [x] **1.9 Voice and project-context skills (S, spec).** The `voice` skill with the humor bands
   (C4) and the `project-context` skill that calls the scripts from 1.1–1.3.
 - [ ] **1.10 `/tars` command (M, spec).** Shows config in effect, detected stacks and guideline
   layers, and changes a setting (C7). Verified on the fixture repositories and run in Junie.
@@ -82,6 +82,15 @@ is not, and the options, so it can be picked up cold.
   extension-format.md), and an evaluation run cannot call a command by name in Junie. Junie CLI
   does not run a command typed with nothing after it (found in 0.5), so help and usage text for
   1.10 and 2.x show the Junie CLI form with text (`/tars status`).
+
+- **Run the shared skills in both tools (from 1.9).** `tars-voice` and `tars-project-context`
+  pass the extension check, but were not run in Claude Code or Junie: the `claude` CLI was not on
+  the shell `PATH`, and a Junie run needs a trusted scratch project and model usage. Expected on
+  `evals/repos/mixed`: 7 project, 16 stack and 6 baseline sources in the `guidelines` script's
+  order, and the `guidelines.extra: not found: docs/missing.md` warning under `Warnings:`; with
+  `voice.humor: 90`, a reply starting `Humor at 90%. Running at 75.` Also try
+  `user-invocable: false` in Junie: if it is ignored, the two skills can be hidden from Claude
+  Code's menu. Natural moment: the Junie run of 1.10.
 
 ## Open questions
 

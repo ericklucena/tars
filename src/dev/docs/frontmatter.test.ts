@@ -27,9 +27,13 @@ test("reads plain keys, booleans and quoted values", () => {
   });
 });
 
-test("keeps a colon inside an unquoted value", () => {
+test("a colon not followed by a space stays in an unquoted value; ': ' needs quotes", () => {
   assert.equal(
-    ok("---\ndescription: Use for: things\n---\n").values.get("description"),
+    ok("---\ndescription: See https://x.example/a:b\n---\n").values.get("description"),
+    "See https://x.example/a:b",
+  );
+  assert.equal(
+    ok('---\ndescription: "Use for: things"\n---\n').values.get("description"),
     "Use for: things",
   );
 });
@@ -62,6 +66,9 @@ test("rejects missing, late and unclosed front matter", () => {
 test("rejects nested, list and block values", () => {
   assert.match(fail("---\na:\n  b: 1\n---\n").message, /cannot read line: {3}b: 1/);
   assert.match(fail("---\n- x\n---\n").message, /cannot read line: - x/);
+  assert.match(fail("---\ndescription: How it works: well\n---\n").message, /cannot read line/);
+  assert.match(fail("---\ndescription: ends with:\n---\n").message, /cannot read line/);
+  assert.match(fail("---\ndescription: a #comment\n---\n").message, /cannot read line/);
   assert.equal(fail("---\nok: 1\nl: [a, b]\n---\n").line, 3);
   assert.equal(fail("---\nd: |\n---\n").line, 2);
   assert.equal(fail('---\nq: "open\n---\n').line, 2);

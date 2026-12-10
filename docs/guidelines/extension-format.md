@@ -201,6 +201,11 @@ not read personal files or files in subfolders.
 7. Hook scripts take paths as arguments.
 8. Guidelines for Junie go in `guidelines/`; anything Claude Code also needs goes in a skill.
 9. No shell scripts, in the extension or in the repository's own tooling.
+10. A skill that another skill or a command uses is named in the user's body ("Use the
+    `tars-voice` skill"). No front matter key links skills: only `name` and `description` are
+    shared by both tools (Junie's `skill-dependencies` is documented without saying how it loads).
+    Both tools list every skill in their menus; hiding one is not done (Claude Code's
+    `user-invocable: false` has no Junie counterpart).
 
 ## Extension check
 
@@ -210,7 +215,8 @@ the same list as the docs problems; the success line counts the extension files 
 checks the rule files in `profiles/` ([format and problems](architecture.md#profile-rules)).
 
 Front matter must open on line 1 with `---`, close with `---`, and hold only flat `key: value`
-lines (strings, `true`/`false`, quoted values, `#` comments).
+lines (strings, `true`/`false`, quoted values, `#` comments). An unquoted value may not contain
+`: ` or ` #` or end with `:`, since YAML would read a nested mapping or a comment there: quote it.
 
 | Rule | Problem |
 |---|---|

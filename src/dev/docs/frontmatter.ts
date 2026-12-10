@@ -22,6 +22,8 @@ function readValue(raw: string): string | boolean | undefined {
     return text.length >= 2 && text.endsWith(quote) ? text.slice(1, -1) : undefined;
   }
   if (/^[[{|>&*!]/.test(text)) return undefined;
+  // YAML reads ": " inside a plain value as a nested mapping and " #" as a comment: quote them.
+  if (/: |:$| #/.test(text)) return undefined;
   return text;
 }
 

@@ -84,6 +84,14 @@ unknown profile.
 `tars:profiles/<folder>/<file>` for bundled ones. With `tarsVersion` it pins the text used. The
 review and MR schemas embed this list.
 
+**The `tars-project-context` skill** runs the `config` script and then the `guidelines` script
+from the user's project, and reads the listed files layer by layer, in the order given, reading
+nothing else. On exit 1 it replies `TARS can't use its config:` with the script's stderr lines
+unchanged, on exit 2 `TARS: <first stderr line>`, and stops the command either way. It keeps the
+root, the TARS version, the config, the stack names, the source list and the warnings for the
+command that called it; the command shows each warning once, at the end of its chat reply, under
+`Warnings:`. The `tars-voice` skill reads `voice.humor` from that config.
+
 **The `guidelines` script:** `node ../../scripts/guidelines.mjs [--project <dir>]`.
 
 - **Exit 0:** one JSON line: `root`, `tarsVersion`, `stacks` (as the `stacks` script prints
