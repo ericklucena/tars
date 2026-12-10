@@ -54,7 +54,7 @@ the steps in [plan.md](plan.md) create them.
 | | |
 |---|---|
 | Pipelines (kept equivalent) | `.gitlab-ci.yml`, `.forgejo/workflows/ci.yml` |
-| Check scripts | `src/dev/shellcheck.ts`, `src/dev/check-bundles.ts`, `src/dev/test-bash.sh` |
+| Check scripts | `src/dev/check-bundles.ts` |
 | Guidelines | [testing.md](guidelines/testing.md) § CI |
 
 ## Generated files: never edit by hand
@@ -67,7 +67,6 @@ the steps in [plan.md](plan.md) create them.
 
 | Command | What it proves |
 |---|---|
-| `npm run check` | Types, lint, ShellCheck, docs links and index paths, tests. The extension check arrives in 0.5 |
+| `npm run check` | Types, lint, docs links and index paths, tests. The extension check arrives in 0.5 |
 | `npm run build` | Bundles build |
 | `npm run check:bundles` | Bundles are rebuilt and match the commit (CI) |
-| `npm run test:bash` | Shell tests pass on the bash that runs them (bash 3.2 in CI) |

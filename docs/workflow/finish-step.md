@@ -19,14 +19,13 @@ Step being closed: the step id the user gave, if any. Otherwise take it from
 Go through this in order, fixing what fails before moving on. Commands marked with a step id do
 not exist until that step adds them; skip them before then and say so.
 
-1. `npm run check`: type check, lint, ShellCheck, docs check, extension check (step 0.5),
+1. `npm run check`: type check, lint, docs check, extension check (step 0.5),
    unit and snapshot tests. All green. A test that fails and then passes on a rerun is either
    fixed now or recorded in `docs/plan.md` § Housekeeping, and the report says so.
 2. Built bundles are untouched by hand: `npm run build` leaves no diff in
    `extensions/tars/scripts/`.
 3. Project-specific checks:
-    - every shell script passes ShellCheck and runs in the `bash:3.2` image (`npm run test:bash`),
-      and uses no GNU-only flags;
+    - no shell scripts: scripts are Node, run as `node <file>`;
     - a changed file in `schemas/` has a bumped `schemaVersion` and a note in the guidelines;
     - extension content follows the vendor format (read the vendor docs for anything new);
     - no secrets, tokens or real hostnames in fixtures, snapshots or docs;

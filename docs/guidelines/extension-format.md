@@ -170,7 +170,7 @@ non-interactive mode; interactive prompting and the allowlist are not verified.
 6. No `${CLAUDE_*}` variables in skill or command bodies, no executable bits, no `bin/`.
 7. Hook scripts take paths as arguments.
 8. Guidelines for Junie go in `guidelines/`; anything Claude Code also needs goes in a skill.
-9. No shell scripts in the extension. (Repository dev tooling is separate.)
+9. No shell scripts, in the extension or in the repository's own tooling.
 
 ## Spike log
 

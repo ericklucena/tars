@@ -112,14 +112,6 @@ Wanted but not planned into steps yet. Each says what it is and what it waits fo
 Work on the codebase itself that no step owns. Each item says what was seen, what is known, what
 is not, and the options, so it can be picked up cold.
 
-- **Drop shell scripts and the bash 3.2 rule.** Step 0.4 found that skills run bundled Node
-  scripts directly in Junie and Claude Code, so the extension needs no shell scripts
-  ([extension-format.md](guidelines/extension-format.md) § Scripts). Known: the only shell file is
-  the dev test runner. Remove `src/dev/test-bash.sh` and its test, `src/dev/shellcheck.ts` and its
-  test, the `lint:shell` and `test:bash` scripts, the `bash-3.2` jobs in `.gitlab-ci.yml` and
-  `.forgejo/workflows/ci.yml`, ShellCheck in the CI image, the bash 3.2 rule in `AGENTS.md` and
-  `stack.md`, and the manual BSD-tools check in `testing.md`. Not known: whether a later step
-  wants a shell wrapper after all. Options: remove now, or keep until the first release.
 - **Later steps to adjust after 0.4.** 1.3 reads `.junie/AGENTS.md` and `.junie/rules/*.md` as
   Junie guideline sources. Commands from 2.x take free text only (see the rules in
   extension-format.md), and an evaluation run cannot call a command by name in Junie.

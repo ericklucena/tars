@@ -24,7 +24,7 @@ Extra instructions from the user, if any, apply on top of the plan.
     - nothing written outside `.tars/`, or to GitLab or Jira, without a preview and confirmation;
     - renderers are scripts, never the model;
     - never edit `extensions/tars/scripts/` by hand, rebuild it;
-    - shell scripts work on macOS bash 3.2 and BSD tools;
+    - scripts are Node, never shell;
     - a schema change bumps its version;
     - no secrets anywhere;
     - only the `vcs` adapter knows about GitLab, only stack profiles name a stack.

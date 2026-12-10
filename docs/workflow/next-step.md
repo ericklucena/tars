@@ -32,7 +32,7 @@ by another model, so it must be detailed enough to build without re-deriving the
     - **Tests**, by kind (unit, renderer snapshot, fake-`glab` adapter, bundle smoke, evaluation
       fixture), each with its cases, edge cases included: empty diffs, binary and renamed files,
       repos matching several stacks or none, missing `glab` or authentication, invalid config,
-      branch names without a ticket key, bash 3.2 behaviour.
+      branch names without a ticket key.
     - **Interfaces**: schemas, config keys, script options and the vcs adapter operations involved.
     - **Rules this step touches**, from `AGENTS.md` and the guidelines, and how the code will
       respect each. Name only those that apply.

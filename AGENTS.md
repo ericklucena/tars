@@ -36,9 +36,8 @@ Read the guidelines before writing code; they are the source of truth for this r
   chat, Markdown, HTML or GitLab output.
 - **Built bundles** (`extensions/tars/scripts/`) are never edited by hand; rebuild them with
   `npm run build`.
-- **Shell scripts run on macOS bash 3.2 and BSD tools as well as on Linux.** Keep them thin wrappers.
-  No associative arrays, `mapfile`, `${var,,}`, `sed -i` without a suffix, `grep -P`, or GNU-only
-  `date` and `readlink` flags.
+- **Scripts are Node, never shell.** Skills run bundled scripts as `node <file>` (see
+  `docs/guidelines/extension-format.md` § Scripts); repository tooling is Node too.
 - **A schema change changes its version.** Any change to `schemas/*.json` bumps `schemaVersion`
   and is noted in the guidelines.
 - **No secrets** in config, output, fixtures or logs. Authentication belongs to `glab` and the Jira

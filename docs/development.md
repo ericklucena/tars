@@ -27,10 +27,8 @@ repository as a local marketplace arrives in step 0.5.
 | `npm run format` | Biome with fixes applied |
 | `npm test` | `node:test` on `src/**/*.test.ts` |
 | `npm run check:docs` | Docs links, anchors and agent-index paths ([rules](guidelines/testing.md#docs-check)) |
-| `npm run lint:shell` | ShellCheck on every `*.sh` (skipped with a notice if not installed; `brew install shellcheck`) |
 | `npm run check:bundles` | Builds, then fails if `extensions/tars/scripts/` differs from the commit. For CI |
-| `npm run test:bash` | Runs every `*.test.sh` with your `bash`. CI runs it in `bash:3.2`; on macOS use `/bin/bash src/dev/test-bash.sh` |
-| `npm run check` | typecheck, lint, lint:shell, check:docs and test. Read-only: it does not build |
+| `npm run check` | typecheck, lint, check:docs and test. Read-only: it does not build |
 
 Try it: `node extensions/tars/scripts/version.mjs` prints the name and version as JSON.
 
@@ -38,10 +36,9 @@ Try it: `node extensions/tars/scripts/version.mjs` prints the name and version a
 
 In order, once they exist:
 
-1. `npm run check`: type check, lint, ShellCheck, docs check, tests (extension check in step 0.5).
+1. `npm run check`: type check, lint, docs check, tests (extension check in step 0.5).
 2. `npm run build`: rebuilds the bundles; there must be no diff in `extensions/tars/scripts/`
    beyond what you changed. CI enforces it with `npm run check:bundles`.
-3. `/bin/bash src/dev/test-bash.sh` on macOS, or `npm run test:bash`: shell tests on bash 3.2.
 
 ## How work is organized
 

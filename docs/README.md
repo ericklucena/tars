@@ -23,7 +23,7 @@ The guidelines are the source of truth. Each page settles one thing:
 |---|---|
 | [product.md](guidelines/product.md) | Goals, requirements with ids, voice, what is out of scope |
 | [architecture.md](guidelines/architecture.md) | Parts, dependency rules, guideline resolution, config, the `.tars/` folder, repository layout |
-| [stack.md](guidelines/stack.md) | Tools and versions, shell script rules, what is not used |
+| [stack.md](guidelines/stack.md) | Tools and versions, TypeScript rules, what is not used |
 | [testing.md](guidelines/testing.md) | Test layers, test vectors, CI, release checks |
 | [extension-format.md](guidelines/extension-format.md) | Extension layout, manifests, components, script calls and compatibility for Junie and Claude Code |
 

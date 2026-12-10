@@ -7,12 +7,11 @@ evaluation suite. CI runs on Linux only; there are no macOS runners.
 
 | Layer | What it checks | Where |
 |---|---|---|
-| Static | Type check, lint, ShellCheck (skipped with a notice when not installed, never in CI), JSON schema and manifest validity, skill and command front matter, cross-references (every skill a command names exists, names are unique), [docs links](#docs-check) | `npm run check` |
+| Static | Type check, lint, JSON schema and manifest validity, skill and command front matter, cross-references (every skill a command names exists, names are unique), [docs links](#docs-check) | `npm run check` |
 | Unit | Config merge and validation (C3), stack detection on fixture folders (C1), guideline layer order (C2), ticket key extraction (T1), target resolution on temporary git repos (C6) | `node:test`, next to the code |
 | Renderer snapshots | A fixed review JSON rendered to chat, Markdown, HTML and GitLab payloads must match the saved expected output (R6) | test vectors, see below |
 | GitLab adapter | A fake `glab` first on `PATH` records calls and returns canned responses: confirmation (V3), payloads, no duplicate re-posting (R8) | no real GitLab |
 | Bundle smoke | Each built script runs on Node 24 against the fixture projects | |
-| macOS shell | Shell tests (`*.test.sh`) run in the `bash:3.2` image | `npm run test:bash` |
 
 ## CI
 
@@ -22,23 +21,13 @@ on a laptop, on GitLab and on Forgejo. Keep them equivalent.
 
 | Job | Image | Runs |
 |---|---|---|
-| `check` | `node:24-bookworm` | ShellCheck from Debian, `npm ci`, `npm run check`, `npm run check:bundles` |
-| `bash-3.2` | `bash:3.2` | `bash src/dev/test-bash.sh` |
+| `check` | `node:24-bookworm` | `npm ci`, `npm run check`, `npm run check:bundles` |
 
-- `npm run lint:shell` runs ShellCheck on every `*.sh` that git tracks or would track. With none,
-  it says so and passes. Without ShellCheck installed it fails when `CI` is set and is skipped
-  with a notice otherwise, so `npm run check` works before `brew install shellcheck`.
 - `npm run check:bundles` builds and fails when `extensions/tars/scripts/` differs from the
   commit, so a bundle that was not rebuilt and committed cannot merge. Locally it fails until the
   rebuilt bundles are committed.
-- `npm run test:bash` runs every `*.test.sh` with the `bash` on `PATH` and passes when there are
-  none. A script `x.sh` is tested by `x.test.sh` next to it; a test is any bash script that exits
-  non-zero on failure. Only the `bash-3.2` job and macOS's `/bin/bash` guarantee bash 3.2; a newer
-  bash first on `PATH` does not.
 - GitLab runs merge request pipelines when a merge request is open and branch pipelines
   otherwise, so a push does not start two. Forgejo runs on pushes to `main` and on pull requests.
-  The Forgejo `bash-3.2` job installs `git` and `nodejs` first, because the checkout action needs
-  Node and the image has none.
 - Neither pipeline uses secrets.
 
 ## Docs check
@@ -80,8 +69,8 @@ edited to make a test pass: if the vector is wrong, fix it in its own change and
 
 ## Before each release (manual)
 
-1. **macOS check** on the author's Mac: shell wrappers and the `git` and `glab` paths. Covers BSD
-   `sed`, `date` and similar, which the `bash:3.2` image does not.
+1. **macOS check** on the author's Mac: the bundled scripts' `git` and `glab` calls, since CI has
+   no macOS runners.
 2. **Evaluation suite:** fixture repositories with seeded defects in every category, for Java and
    React. Records recall, false positives and stability across repeated runs against the N1
    targets. Kept out of per-commit CI because it costs model usage and varies between runs.
