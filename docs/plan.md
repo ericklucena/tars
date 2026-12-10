@@ -44,7 +44,7 @@ installs in Junie from a local marketplace.
   `README.md`, `AGENTS.md`, `docs/` (except `plan-history.md`) or `docs/workflow/` does not
   resolve, when a path in `docs/agent-index.md` does not exist, or when a top-level folder is
   missing from the agent index. Tests for its parsing functions.
-- [ ] **0.3 CI pipeline and shell checks (S).** `.gitlab-ci.yml` on Linux runners: `npm ci`,
+- [x] **0.3 CI pipeline and shell checks (S).** `.gitlab-ci.yml` on Linux runners: `npm ci`,
   `npm run check`, `npm run build` with a no-diff check on bundles, ShellCheck, and a job running
   shell scripts in the `bash:3.2` image (`npm run test:bash`). Depends on the open question about
   runners.
@@ -112,12 +112,10 @@ is not, and the options, so it can be picked up cold.
 
 Decisions waiting on the user or on someone else.
 
-- **CI runners.** Do the self-hosted GitLab's Linux runners use the Docker executor, so jobs can
-  use the `node:24` and `bash:3.2` images? Needed by step 0.3.
-- **Where this repository lives.** On the self-hosted GitLab, so teammates can add it as a
-  marketplace later? Needed by step 0.3.
 - **Shell scripts at all?** macOS ships bash 3.2 (the last GPLv2 version), which is why the
   bash 3.2 rule exists. If skills and commands can call `node <script>` directly, TARS needs no
   shell scripts, and the bash 3.2 rule, the `bash:3.2` CI job and the manual BSD-tools check can
   go. Answered by step 0.4: keep shell wrappers only if the extension format needs an executable
-  file or calling Node from a skill proves awkward. Until then, the bash 3.2 rule stands.
+  file or calling Node from a skill proves awkward. Until then, the bash 3.2 rule stands. If no
+  shell script remains, also remove `src/dev/test-bash.sh`, `src/dev/shellcheck.ts` and the
+  `bash-3.2` job.

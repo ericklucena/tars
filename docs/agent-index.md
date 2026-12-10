@@ -48,6 +48,14 @@ the steps in [plan.md](plan.md) create them.
 | Tool config | `package.json`, `tsconfig.json`, `biome.json`, `.gitattributes` |
 | Guidelines | [stack.md](guidelines/stack.md) § TypeScript, [testing.md](guidelines/testing.md) § Docs check, [development.md](development.md) |
 
+### CI
+
+| | |
+|---|---|
+| Pipelines (kept equivalent) | `.gitlab-ci.yml`, `.forgejo/workflows/ci.yml` |
+| Check scripts | `src/dev/shellcheck.ts`, `src/dev/check-bundles.ts`, `src/dev/test-bash.sh` |
+| Guidelines | [testing.md](guidelines/testing.md) § CI |
+
 ## Generated files: never edit by hand
 
 | File | Source | Regenerate |
@@ -58,5 +66,7 @@ the steps in [plan.md](plan.md) create them.
 
 | Command | What it proves |
 |---|---|
-| `npm run check` | Types, lint, docs links and index paths, tests. ShellCheck arrives in 0.3, the extension check in 0.5 |
-| `npm run build` | Bundles build. The no-diff check against what is committed arrives in 0.3 |
+| `npm run check` | Types, lint, ShellCheck, docs links and index paths, tests. The extension check arrives in 0.5 |
+| `npm run build` | Bundles build |
+| `npm run check:bundles` | Bundles are rebuilt and match the commit (CI) |
+| `npm run test:bash` | Shell tests pass on the bash that runs them (bash 3.2 in CI) |

@@ -13,7 +13,10 @@
     "format": "biome check --write .",
     "test": "node --test \"src/**/*.test.ts\"",
     "check:docs": "node src/dev/check-docs.ts",
-    "check": "npm run typecheck && npm run lint && npm run check:docs && npm test"
+    "lint:shell": "node src/dev/shellcheck.ts",
+    "check:bundles": "npm run build && node src/dev/check-bundles.ts",
+    "test:bash": "bash src/dev/test-bash.sh",
+    "check": "npm run typecheck && npm run lint && npm run lint:shell && npm run check:docs && npm test"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

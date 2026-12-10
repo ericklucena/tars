@@ -11,10 +11,10 @@ Tools TARS is built with, why, and what is deliberately not used.
 | esbuild | Bundles each script into one file that ships in the extension, so users run nothing like `npm install`. |
 | Biome | One tool for lint, format and import order on TS and JSON. Markdown is left alone. Chosen over ESLint with Prettier: one dependency, one config, and strict `tsc` covers most of what type-aware lint rules would. |
 | `node:test` | Node's built-in test runner. No test framework dependency. |
-| ShellCheck | Lint for the few shell scripts. |
+| ShellCheck | Lint for the few shell scripts. Installed from Debian in CI and with your package manager locally (`brew install shellcheck`); skipped with a notice when missing outside CI. |
 | `bash:3.2` Docker image | Runs shell scripts with the bash version macOS ships, since CI has no macOS runners. |
 | `glab` | GitLab CLI. Handles self-hosted hosts and authentication, so TARS stores no tokens. |
-| GitLab CI | CI on Linux runners. |
+| GitLab CI or Forgejo Actions | CI on Linux runners with the Docker executor. Both pipeline files are kept equivalent; see [testing.md § CI](testing.md#ci). |
 
 ## TypeScript
 

@@ -1,0 +1,32 @@
+# Forgejo Actions. Keep it equivalent to .gitlab-ci.yml: both only install tools and call the
+# npm scripts, so every check runs the same locally and in CI.
+name: ci
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  check:
+    runs-on: docker
+    container:
+      image: node:24-bookworm
+    steps:
+      - uses: actions/checkout@v7
+      - run: apt-get update -qq && apt-get install -y -qq shellcheck
+      - run: npm ci
+      - run: npm run check
+      - run: npm run check:bundles
+
+  # Shell scripts must run on the bash macOS ships. The checkout action needs Node in the image,
+  # and bash:3.2 has none, so git and Node are installed first.
+  bash-3.2:
+    runs-on: docker
+    container:
+      image: bash:3.2
+    steps:
+      - run: apk add --no-cache git nodejs
+      - uses: actions/checkout@v7
+      - run: bash src/dev/test-bash.sh

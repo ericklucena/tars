@@ -1,0 +1,37 @@
+# GitLab CI. Keep it equivalent to .forgejo/workflows/ci.yml: both only install tools and call
+# the npm scripts, so every check runs the same locally and in CI.
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+stages:
+  - test
+
+check:
+  stage: test
+  image: node:24-bookworm
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
+  script:
+    - apt-get update -qq && apt-get install -y -qq shellcheck
+    - npm ci --cache .npm --prefer-offline
+    - npm run check
+    - npm run check:bundles
+
+# Shell scripts must run on the bash macOS ships. The image has its own entrypoint, so it is
+# cleared for the runner's shell to run the script.
+bash-3.2:
+  stage: test
+  image:
+    name: bash:3.2
+    entrypoint: [""]
+  script:
+    - bash src/dev/test-bash.sh
