@@ -12,7 +12,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { GITIGNORE, OutputError, type OutputFile, writeOutput } from "./store.ts";
+import { ensureTars, GITIGNORE, OutputError, type OutputFile, writeOutput } from "./store.ts";
 
 const NOW = new Date(2026, 11, 10, 14, 30, 5);
 const STAMP = "2026-12-10T14-30-05";
@@ -193,4 +193,29 @@ test("two writes at once into a new project both succeed under different names",
     `.tars/reviews/${STAMP}-feature-x-2`,
   ]);
   assert.equal([a, b].filter((r) => r.gitignoreCreated).length, 1);
+});
+
+test("ensureTars creates .tars and .gitignore once, and never rewrites it", async () => {
+  const root = temp();
+  assert.deepEqual(await ensureTars(root), { gitignoreCreated: true });
+  assert.equal(readFileSync(join(root, ".tars/.gitignore"), "utf8"), GITIGNORE);
+  assert.deepEqual(readdirSync(join(root, ".tars")), [".gitignore"]);
+  writeFileSync(join(root, ".tars/.gitignore"), "mine\n");
+  assert.deepEqual(await ensureTars(root), { gitignoreCreated: false });
+  assert.equal(readFileSync(join(root, ".tars/.gitignore"), "utf8"), "mine\n");
+});
+
+test("ensureTars refuses a symbolic link or a file in place of .tars", async () => {
+  const a = temp();
+  symlinkSync(temp(), join(a, ".tars"));
+  await assert.rejects(
+    ensureTars(a),
+    (e) => e instanceof OutputError && /symbolic link/.test(e.message),
+  );
+  const b = temp();
+  writeFileSync(join(b, ".tars"), "x");
+  await assert.rejects(
+    ensureTars(b),
+    (e) => e instanceof OutputError && /not a folder/.test(e.message),
+  );
 });

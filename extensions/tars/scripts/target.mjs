@@ -15059,6 +15059,27 @@ async function gitTry(cwd, args) {
   }
 }
 
+// src/core/target/options.ts
+var TARGET_ARG_OPTIONS = {
+  project: { type: "string" },
+  worktree: { type: "boolean" },
+  branch: { type: "boolean" },
+  range: { type: "string" },
+  base: { type: "string" }
+};
+function targetOptions(values) {
+  const kinds = [];
+  if (values.worktree) kinds.push("worktree");
+  if (values.branch) kinds.push("branch");
+  if (values.range !== void 0) kinds.push("range");
+  if (kinds.length > 1) return { error: "choose one of --worktree, --branch, --range" };
+  const kind = kinds[0];
+  if (values.base !== void 0 && (kind === "worktree" || kind === "range")) {
+    return { error: "--base cannot be used with --worktree or --range" };
+  }
+  return { kind, range: values.range, base: values.base };
+}
+
 // src/core/target/resolve.ts
 import { lstat, readFile as readFile2 } from "node:fs/promises";
 import { join as join2 } from "node:path";
@@ -15336,27 +15357,14 @@ async function main() {
   try {
     values = parseArgs({
       args: dashes < 0 ? argv : argv.slice(0, dashes),
-      options: {
-        project: { type: "string" },
-        worktree: { type: "boolean" },
-        branch: { type: "boolean" },
-        range: { type: "string" },
-        base: { type: "string" },
-        diff: { type: "boolean" }
-      },
+      options: { ...TARGET_ARG_OPTIONS, diff: { type: "boolean" } },
       allowPositionals: false
     }).values;
   } catch (e) {
     return fail(e.message.split("\n")[0], 2);
   }
-  const kinds = [];
-  if (values.worktree) kinds.push("worktree");
-  if (values.branch) kinds.push("branch");
-  if (values.range !== void 0) kinds.push("range");
-  if (kinds.length > 1) return fail("choose one of --worktree, --branch, --range", 2);
-  if (values.base !== void 0 && (kinds[0] === "worktree" || kinds[0] === "range")) {
-    return fail("--base cannot be used with --worktree or --range", 2);
-  }
+  const chosen = targetOptions(values);
+  if ("error" in chosen) return fail(chosen.error, 2);
   if (paths.length > 0 && !values.diff) return fail("paths after -- need --diff", 2);
   const cwd = process.cwd();
   let root;
@@ -15369,12 +15377,7 @@ async function main() {
     root = await findProjectRoot(cwd);
   }
   try {
-    const target = await resolveTarget({
-      root,
-      kind: kinds[0],
-      range: values.range,
-      base: values.base
-    });
+    const target = await resolveTarget({ root, ...chosen });
     if (values.diff) process.stdout.write(await targetDiff(target, paths));
     else process.stdout.write(`${JSON.stringify(target)}
 `);

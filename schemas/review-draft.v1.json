@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tars.invalid/schemas/review-draft.v1.json",
+  "title": "TARS review draft",
+  "description": "What the model writes to .tars/drafts/review.json; the review script builds the review from it.",
+  "x-schemaVersion": "1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["level", "headline", "findings", "dropped"],
+  "properties": {
+    "level": {
+      "description": "How deep the review went.",
+      "enum": ["quick", "standard", "deep"]
+    },
+    "headline": {
+      "description": "One line, no humor.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^\\r\\n]+$"
+    },
+    "findings": {
+      "description": "What the review found, without ids; may be empty.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "dropped": {
+      "description": "Findings the verification pass dropped because the code did not back them up; 0 at quick.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "notReviewed": {
+      "description": "Files left out, each with the reason; omit when none.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "reason"],
+        "properties": {
+          "path": {
+            "description": "Project-relative path.",
+            "$ref": "#/$defs/relPath"
+          },
+          "reason": {
+            "description": "Why the file was left out.",
+            "enum": ["ignored", "binary", "too-large", "not-reached"]
+          },
+          "detail": {
+            "description": "The glob for ignored, why for not-reached.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "relPath": {
+      "description": "Project-relative path with / separators, no leading / and no .. segment.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*\\\\)(?!(?:.*/)?\\.\\.(?:/|$)).+$"
+    },
+    "severity": {
+      "description": "How much the finding matters.",
+      "enum": ["blocker", "major", "minor", "nit"]
+    },
+    "finding": {
+      "description": "One finding, as the model writes it: the review finding without its id.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "severity",
+        "area",
+        "title",
+        "detail",
+        "location",
+        "evidence",
+        "confidence",
+        "rule"
+      ],
+      "properties": {
+        "severity": {
+          "$ref": "#/$defs/severity"
+        },
+        "area": {
+          "description": "The baseline area the finding belongs to.",
+          "enum": ["correctness", "security", "performance", "maintainability", "tests", "general"]
+        },
+        "title": {
+          "description": "One line.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[^\\r\\n]+$"
+        },
+        "detail": {
+          "description": "Markdown: what is wrong and why it matters here.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "location": {
+          "description": "Where the finding is; without lines it is about the whole file.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file"],
+          "properties": {
+            "file": {
+              "description": "Project-relative path.",
+              "$ref": "#/$defs/relPath"
+            },
+            "startLine": {
+              "description": "First line.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "endLine": {
+              "description": "Last line, not before startLine.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "side": {
+              "description": "Which side of the diff the lines are on.",
+              "enum": ["new", "old"]
+            }
+          },
+          "dependentRequired": {
+            "startLine": ["endLine", "side"],
+            "endLine": ["startLine", "side"],
+            "side": ["startLine", "endLine"]
+          }
+        },
+        "evidence": {
+          "description": "The code the finding rests on, copied verbatim.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "suggestion": {
+          "description": "A fix.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text"],
+          "properties": {
+            "text": {
+              "description": "What to do.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "code": {
+              "description": "Replacement for the located lines on the new side.",
+              "type": "string",
+              "maxLength": 4000
+            }
+          }
+        },
+        "confidence": {
+          "description": "How sure the review is.",
+          "enum": ["high", "medium", "low"]
+        },
+        "rule": {
+          "description": "<folder>/<area>#<id>, baseline/general, or project:<source id>.",
+          "type": "string",
+          "pattern": "^(?:[a-z0-9]+(?:-[a-z0-9]+)*/[a-z0-9]+(?:-[a-z0-9]+)*#[a-z0-9]+(?:-[a-z0-9]+)*|baseline/general|project:(?!/)(?!(?:.*/)?\\.\\.(?:/|$))[^\\r\\n]+)$"
+        },
+        "ruleText": {
+          "description": "The guideline sentence relied on, verbatim; required for a project rule.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "reviewer": {
+          "description": "The deep specialist that raised the finding.",
+          "enum": ["correctness", "security", "performance", "maintainability", "tests"]
+        }
+      },
+      "if": {
+        "properties": {
+          "rule": {
+            "type": "string",
+            "pattern": "^project:"
+          }
+        },
+        "required": ["rule"]
+      },
+      "then": {
+        "properties": {
+          "ruleText": {
+            "type": "string"
+          }
+        },
+        "required": ["ruleText"]
+      }
+    }
+  }
+}

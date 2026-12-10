@@ -43,16 +43,20 @@ so both are measured as they are built.
   and ticket alignment with a `skipped` status (R9). It decides how a finding cites a
   project-layer source and writes the fixed definitions of the four severities (R3). Updates the
   schemas table in `architecture.md`.
-- [ ] **2.2 Review validation and save (M, spec).** A `review` script that reads the model's
+- [x] **2.2 Review validation and save (M, spec).** A `review` script that reads the model's
   draft JSON from a file inside `.tars/`, validates it with Ajv plus the checks a schema cannot
-  express (counts match the findings, ids unique, rule references parse and name a listed
-  source, location files are in the target, lines fall in the diff on the given side), prints
-  errors short enough for the model's one repair attempt (R2), and saves a valid review with
-  `writeOutput`. The spec covers options, error format and exit codes.
+  express (rule references name a listed source, location files are in the target, levels are
+  respected), builds the review from the draft (ids, counts, target and sources come from the
+  script), prints errors short enough for the model's one repair attempt (R2), and saves a valid
+  review with `writeOutput`. Whether lines fall inside the diff, and whether the evidence is in
+  the file, move to 2.3. The spec covers options, error format and exit codes.
 - [ ] **2.3 Review scope (M, spec).** What is reviewed, decided before the model sees the diff:
   `review.ignore` applied, binary and generated files left out, a large diff split into chunks by
   file or folder within a line budget (R7). Everything left out is listed with its reason and
-  goes into `coverage`. The spec decides between an option on `target` and a script of its own.
+  goes into `coverage`. The parsed diff it builds also feeds two checks of the `review` script:
+  every finding's lines fall inside one hunk on their side, and each line of its `evidence`
+  appears in the file on that side. The spec decides between an option on `target` and a script
+  of its own.
 - [ ] **2.4 Chat and Markdown renderers (M).** `src/core/review/render/`, wired into the `review`
   script. The chat block fits one screen (N9) and carries no humor. Snapshot tests on the
   vectors from 2.1.

@@ -1,0 +1,112 @@
+import { SEVERITIES } from "../guidelines/rules.ts";
+import type { Resolved, Source } from "../guidelines/types.ts";
+import type { Target } from "../target/resolve.ts";
+import {
+  type Counts,
+  type Finding,
+  type Level,
+  type NotReviewed,
+  REVIEW_SCHEMA_VERSION,
+  type Review,
+  type SourceRecord,
+} from "./types.ts";
+
+/** What the model writes: a finding has no id, and the script derives the rest of the review. */
+export type DraftFinding = Omit<Finding, "id">;
+
+export interface Draft {
+  level: Level;
+  headline: string;
+  findings: DraftFinding[];
+  dropped: number;
+  notReviewed?: NotReviewed[];
+}
+
+export interface ReviewContext {
+  stacks: string[];
+  layers: Resolved["layers"];
+  warnings: string[];
+}
+
+const byCodePoint = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/**
+ * Severity first, then file, then first line (a finding about a whole file comes first), then
+ * title. Findings equal on all four keep the order the model gave them.
+ */
+export function sortFindings(findings: DraftFinding[]): DraftFinding[] {
+  return findings
+    .map((finding, index) => ({ finding, index }))
+    .sort((a, b) => {
+      const x = a.finding;
+      const y = b.finding;
+      return (
+        SEVERITIES.indexOf(x.severity) - SEVERITIES.indexOf(y.severity) ||
+        byCodePoint(x.location.file, y.location.file) ||
+        (x.location.startLine ?? 0) - (y.location.startLine ?? 0) ||
+        byCodePoint(x.title, y.title) ||
+        a.index - b.index
+      );
+    })
+    .map((e) => e.finding);
+}
+
+const two = (n: number): string => String(n).padStart(2, "0");
+
+/** Local time to the second with its offset, `2026-12-10T14:30:05+01:00`. Never `Z`. */
+export function localIso(now: Date): string {
+  const date = `${String(now.getFullYear()).padStart(4, "0")}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+  const time = `${two(now.getHours())}:${two(now.getMinutes())}:${two(now.getSeconds())}`;
+  const minutes = -now.getTimezoneOffset();
+  const sign = minutes < 0 ? "-" : "+";
+  const abs = Math.abs(minutes);
+  return `${date}T${time}${sign}${two(Math.floor(abs / 60))}:${two(abs % 60)}`;
+}
+
+function sourceRecord(s: Source): SourceRecord {
+  const out: SourceRecord = { layer: s.layer, id: s.id };
+  if (s.kind) out.kind = s.kind;
+  if (s.profile) out.profile = s.profile;
+  if (s.paths) out.paths = s.paths;
+  return out;
+}
+
+export const TICKET_SKIPPED_REASON = "ticket reading is not available yet";
+
+/** Builds the review from the model's draft and everything the script knows. */
+export function buildReview(opts: {
+  draft: Draft;
+  target: Target;
+  context: ReviewContext;
+  version: string;
+  now: Date;
+}): Review {
+  const { draft, target, context } = opts;
+  const findings: Finding[] = sortFindings(draft.findings).map((f, i) => ({
+    id: `F${i + 1}`,
+    ...f,
+  }));
+  const counts: Counts = { blocker: 0, major: 0, minor: 0, nit: 0 };
+  for (const f of findings) counts[f.severity]++;
+  const { root: _root, commits: _commits, warnings: targetWarnings, ...kept } = target;
+  return {
+    schemaVersion: REVIEW_SCHEMA_VERSION,
+    tool: { name: "tars", version: opts.version },
+    createdAt: localIso(opts.now),
+    level: draft.level,
+    target: kept,
+    context: {
+      stacks: context.stacks,
+      sources: context.layers.flatMap((l) => l.sources.map(sourceRecord)),
+    },
+    summary: { headline: draft.headline, counts },
+    findings,
+    verification: { ran: draft.level !== "quick", dropped: draft.dropped },
+    coverage: { notReviewed: draft.notReviewed ?? [] },
+    ticketAlignment:
+      draft.level === "deep"
+        ? { status: "skipped", reason: TICKET_SKIPPED_REASON }
+        : { status: "not-run" },
+    warnings: [...targetWarnings, ...context.warnings],
+  };
+}

@@ -73,6 +73,21 @@ async function create(file: string, content: string | Uint8Array): Promise<boole
 }
 
 /**
+ * Makes sure `<root>/.tars/` is a folder and holds `.gitignore`, creating what is missing and
+ * never changing an existing `.gitignore`. `gitignoreCreated` is true only for the call that
+ * created it. Refuses a symbolic link or a file in place of the folder.
+ */
+export async function ensureTars(root: string): Promise<{ gitignoreCreated: boolean }> {
+  const tars = join(root, ".tars");
+  await ensureDir(tars, ".tars");
+  try {
+    return { gitignoreCreated: await create(join(tars, ".gitignore"), GITIGNORE) };
+  } catch (e) {
+    throw new OutputError(`cannot write .tars/.gitignore: ${reason(e)}`);
+  }
+}
+
+/**
  * Writes one or more files that share a base name to `.tars/<type>/<timestamp>-<slug>.<ext>`.
  * Never overwrites: on a name clash the whole set moves to `-2`, `-3`, and so on. Creates
  * `.tars/.gitignore` when missing and never changes it afterwards.
@@ -96,17 +111,9 @@ export async function writeOutput(opts: {
     seen.add(ext);
   }
 
-  const tars = join(root, ".tars");
-  const dir = join(tars, type);
-  await ensureDir(tars, ".tars");
+  const { gitignoreCreated } = await ensureTars(root);
+  const dir = join(root, ".tars", type);
   await ensureDir(dir, `.tars/${type}`);
-
-  let gitignoreCreated = false;
-  try {
-    gitignoreCreated = await create(join(tars, ".gitignore"), GITIGNORE);
-  } catch (e) {
-    throw new OutputError(`cannot write .tars/.gitignore: ${reason(e)}`);
-  }
 
   const stem = `${timestamp(opts.now ?? new Date())}-${slugify(opts.label)}`;
   for (let n = 1; n <= MAX_ATTEMPTS; n++) {

@@ -1,0 +1,326 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  symlinkSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { test } from "node:test";
+import { validateReview } from "../core/review/validate.ts";
+import { commitAll, makeRepo, put, sh } from "../core/target/test-repo.ts";
+
+const bundle = resolve("extensions/tars/scripts/review.mjs");
+
+function run(args: string[], cwd: string, env: NodeJS.ProcessEnv = {}) {
+  const e: NodeJS.ProcessEnv = { ...process.env, ...env };
+  delete e.XDG_CONFIG_HOME;
+  return spawnSync(process.execPath, [bundle, ...args], { encoding: "utf8", cwd, env: e });
+}
+
+const DRAFT = ".tars/drafts/review.json";
+
+function finding(over: Record<string, unknown> = {}) {
+  return {
+    severity: "major",
+    area: "correctness",
+    title: "Wrong result",
+    detail: "The sum is off by one.",
+    location: { file: "src/main.ts", startLine: 2, endLine: 2, side: "new" },
+    evidence: "total = a + b + 1;",
+    confidence: "high",
+    rule: "baseline/general",
+    ...over,
+  };
+}
+
+function draft(over: Record<string, unknown> = {}) {
+  return {
+    level: "standard",
+    headline: "One wrong result.",
+    findings: [finding()],
+    dropped: 0,
+    ...over,
+  };
+}
+
+function writeDraft(dir: string, value: unknown, path = DRAFT): void {
+  put(dir, path, typeof value === "string" ? value : JSON.stringify(value));
+}
+
+/** A repository on a feature branch with one change, and the draft folder not yet created. */
+function repo(): string {
+  const dir = makeRepo();
+  put(dir, "src/main.ts", "const a = 1;\nconst total = a + b;\n");
+  put(dir, "README.md", "hi\n");
+  commitAll(dir, "init");
+  sh(dir, "checkout", "-q", "-b", "feature/ABC-1-sum");
+  put(dir, "src/main.ts", "const a = 1;\nconst total = a + b + 1;\n");
+  commitAll(dir, "ABC-1 sum");
+  return dir;
+}
+
+test("a valid draft on a branch: saved, validated, sorted, draft removed", () => {
+  const dir = repo();
+  writeDraft(
+    dir,
+    draft({
+      findings: [
+        finding({ severity: "minor", title: "b", location: { file: "src/main.ts" } }),
+        finding({ severity: "blocker", title: "a" }),
+      ],
+      dropped: 1,
+    }),
+  );
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stderr, "");
+  assert.equal(r.stdout.trim().split("\n").length, 1);
+  const out = JSON.parse(r.stdout);
+  assert.match(
+    out.base,
+    /^\.tars\/reviews\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-feature-abc-1-sum$/,
+  );
+  assert.equal(out.level, "standard");
+  assert.deepEqual(out.counts, { blocker: 1, major: 0, minor: 1, nit: 0 });
+  assert.equal(out.dropped, 1);
+  assert.equal(out.notReviewed, 0);
+  assert.equal(out.gitignoreCreated, true);
+  assert.equal(out.files.length, 1);
+  const review = JSON.parse(readFileSync(out.files[0], "utf8"));
+  assert.deepEqual(validateReview(review), []);
+  assert.deepEqual(
+    review.findings.map((f: { id: string; title: string }) => [f.id, f.title]),
+    [
+      ["F1", "a"],
+      ["F2", "b"],
+    ],
+  );
+  const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
+  assert.equal(review.tool.version, pkg.version);
+  assert.equal(review.target.kind, "branch");
+  assert.ok(!("root" in review.target));
+  assert.equal(existsSync(join(dir, DRAFT)), false);
+  assert.ok(existsSync(join(dir, ".tars/.gitignore")));
+});
+
+test("a worktree target does not count the draft under .tars/", () => {
+  const dir = repo();
+  sh(dir, "checkout", "-q", "main");
+  put(dir, "README.md", "hi there\n");
+  assert.equal(existsSync(join(dir, ".tars")), false);
+  writeDraft(dir, draft({ findings: [] }), DRAFT);
+  // .tars/ exists only because the draft was written; the script must still leave it out
+  const r = run(["--draft", DRAFT, "--worktree"], dir);
+  assert.equal(r.status, 0, r.stderr);
+  const review = JSON.parse(readFileSync(JSON.parse(r.stdout).files[0], "utf8"));
+  assert.deepEqual(
+    review.target.files.map((f: { path: string }) => f.path),
+    ["README.md"],
+  );
+});
+
+test("a refused draft: exit 1, one line per problem, the draft kept, nothing saved", () => {
+  const dir = repo();
+  writeDraft(
+    dir,
+    draft({
+      findings: [
+        finding({ location: { file: "src/nope.ts" } }),
+        finding({ rule: "baseline/security#injection-x" }),
+      ],
+    }),
+  );
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 1);
+  assert.equal(r.stdout, "");
+  const lines = r.stderr.trimEnd().split("\n");
+  assert.equal(lines.length, 3);
+  assert.equal(
+    lines[0],
+    "draft: findings[0].location.file: src/nope.ts is not changed by this target",
+  );
+  assert.match(
+    lines[1] ?? "",
+    /^draft: findings\[1\]\.rule: no rule injection-x in baseline\/security \(rules: injection, /,
+  );
+  assert.equal(lines[2], `review: 2 problems; fix ${DRAFT} and run again`);
+  assert.ok(existsSync(join(dir, DRAFT)));
+  assert.equal(existsSync(join(dir, ".tars/reviews")), false);
+});
+
+test("schema problems come first and the checks are not run", () => {
+  const dir = repo();
+  writeDraft(
+    dir,
+    draft({
+      findings: [finding({ severity: "critical", location: { file: "src/nope.ts" } })],
+    }),
+  );
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 1);
+  assert.deepEqual(r.stderr.trimEnd().split("\n"), [
+    "draft: findings[0].severity: must be one of blocker, major, minor, nit (got critical)",
+    `review: 1 problem; fix ${DRAFT} and run again`,
+  ]);
+});
+
+test("a draft that is not JSON is one problem", () => {
+  const dir = repo();
+  writeDraft(dir, "{ nope");
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 1);
+  const lines = r.stderr.trimEnd().split("\n");
+  assert.equal(lines.length, 2);
+  assert.match(lines[0] ?? "", /^draft: not valid JSON: /);
+  assert.ok(existsSync(join(dir, DRAFT)));
+});
+
+test("a draft with no findings saves a review with zero counts", () => {
+  const dir = repo();
+  writeDraft(dir, draft({ findings: [], headline: "Nothing to report." }));
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.deepEqual(out.counts, { blocker: 0, major: 0, minor: 0, nit: 0 });
+  assert.deepEqual(JSON.parse(readFileSync(out.files[0], "utf8")).findings, []);
+});
+
+test("a path with spaces and non-ASCII characters, in the target and the finding", () => {
+  const dir = makeRepo();
+  put(dir, "readme.md", "x\n");
+  commitAll(dir, "init");
+  sh(dir, "checkout", "-q", "-b", "feature/x");
+  put(dir, "src/olá mundo.ts", "a\nb\n");
+  commitAll(dir, "add");
+  writeDraft(
+    dir,
+    draft({
+      findings: [
+        finding({ location: { file: "src/olá mundo.ts", startLine: 1, endLine: 2, side: "new" } }),
+      ],
+    }),
+  );
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 0, r.stderr);
+  const review = JSON.parse(readFileSync(JSON.parse(r.stdout).files[0], "utf8"));
+  assert.equal(review.findings[0].location.file, "src/olá mundo.ts");
+});
+
+test("--draft may be absolute, and --project selects the repository", () => {
+  const dir = repo();
+  writeDraft(dir, draft());
+  const elsewhere = realpathSync(mkdtempSync(join(tmpdir(), "tars-cwd-")));
+  const r = run(["--project", dir, "--draft", join(dir, DRAFT), "--branch"], elsewhere);
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(JSON.parse(r.stdout).files[0].startsWith(dir));
+});
+
+function exit2(args: string[], cwd: string, message: RegExp) {
+  const r = run(args, cwd);
+  assert.equal(r.status, 2, r.stderr);
+  assert.equal(r.stdout, "");
+  assert.match(r.stderr, message);
+  assert.match(r.stderr, /^review: /);
+}
+
+test("exit 2: no --draft", () => exit2(["--branch"], repo(), /^review: --draft is required\n$/));
+
+test("exit 2: an unknown option", () => exit2(["--draft", DRAFT, "--nope"], repo(), /^review: /));
+
+test("exit 2: the draft is missing", () => {
+  exit2(
+    ["--draft", DRAFT, "--branch"],
+    repo(),
+    /^review: draft not found: \.tars\/drafts\/review\.json\n$/,
+  );
+});
+
+test("exit 2: the draft is outside .tars/drafts/, even elsewhere in .tars/", () => {
+  const dir = repo();
+  writeDraft(dir, draft(), "draft.json");
+  exit2(
+    ["--draft", "draft.json", "--branch"],
+    dir,
+    /^review: the draft must be inside .*\.tars\/drafts: draft\.json\n$/,
+  );
+  writeDraft(dir, draft(), ".tars/guidelines/x.json");
+  exit2(
+    ["--draft", ".tars/guidelines/x.json", "--branch"],
+    dir,
+    /^review: the draft must be inside /,
+  );
+  assert.ok(existsSync(join(dir, ".tars/guidelines/x.json")));
+  exit2(["--draft", "../x.json", "--branch"], dir, /^review: draft not found: \.\.\/x\.json\n$/);
+  assert.ok(existsSync(join(dir, "draft.json")));
+});
+
+test("exit 2: a symbolic link under .tars/ that leads outside", () => {
+  const dir = repo();
+  writeDraft(dir, draft(), "outside.json");
+  mkdirSync(join(dir, ".tars/drafts"), { recursive: true });
+  symlinkSync(join(dir, "outside.json"), join(dir, DRAFT));
+  exit2(["--draft", DRAFT, "--branch"], dir, /^review: the draft must be inside /);
+  assert.ok(existsSync(join(dir, "outside.json")));
+});
+
+test("exit 2: conflicting target options", () => {
+  const dir = repo();
+  writeDraft(dir, draft());
+  exit2(
+    ["--draft", DRAFT, "--worktree", "--branch"],
+    dir,
+    /^review: choose one of --worktree, --branch, --range\n$/,
+  );
+});
+
+test("exit 2: --project is not a directory", () => {
+  exit2(
+    ["--project", "/nonexistent-tars", "--draft", DRAFT],
+    repo(),
+    /^review: --project is not a directory: /,
+  );
+});
+
+test("exit 2: invalid project config", () => {
+  const dir = repo();
+  put(dir, ".tars/config.yml", "voice:\n  humor: 150\n");
+  writeDraft(dir, draft());
+  exit2(
+    ["--draft", DRAFT, "--branch"],
+    dir,
+    /^review: invalid config; \/tars shows the problems\n$/,
+  );
+});
+
+test("exit 2: not a git repository", () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "tars-nogit-")));
+  put(dir, ".tars/keep", "");
+  writeDraft(dir, draft());
+  exit2(["--draft", DRAFT, "--branch"], dir, /^review: target: not a git repository: /);
+});
+
+test("exit 2: an unknown revision", () => {
+  const dir = repo();
+  writeDraft(dir, draft());
+  exit2(["--draft", DRAFT, "--range", "nope"], dir, /^review: target: unknown revision: nope\n$/);
+  assert.ok(existsSync(join(dir, DRAFT)));
+});
+
+test("a second review in the same second is saved under a new name", () => {
+  const dir = repo();
+  const names = new Set<string>();
+  for (let i = 0; i < 2; i++) {
+    writeDraft(dir, draft());
+    const r = run(["--draft", DRAFT, "--branch"], dir);
+    assert.equal(r.status, 0, r.stderr);
+    names.add(JSON.parse(r.stdout).base);
+  }
+  assert.equal(names.size, 2);
+  assert.equal(readdirSync(join(dir, ".tars/reviews")).length, 2);
+});

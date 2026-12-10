@@ -286,6 +286,7 @@ its first 8 KiB is `binary`. An untracked `.tars/.gitignore` is not counted: TAR
   guidelines/     committed, optional
   .gitignore      written by TARS, ignores the folders below
   reviews/        <timestamp>-<target>.json and its renderings
+  drafts/         the model's review draft; deleted when the review is saved
   mr/             MR description drafts
 ```
 
@@ -310,7 +311,8 @@ the [project root](#configuration).
   in one second), the whole set is written under `-2`, then `-3`, and so on; files already
   written for the failed name are removed. A write that fails for another reason leaves what was
   written, and the error names it.
-- **Folders.** `.tars/` and `.tars/<type>/` are created when missing. If either is a symbolic
+- **Folders.** `.tars/` and `.tars/<type>/` are created when missing (`ensureTars` does the
+  `.tars/` part and the `.gitignore` below, for a script that must have them before it writes). If either is a symbolic
   link, or exists and is not a folder, nothing is written and the call fails. Writing inside
   `.tars/` needs no confirmation (N2).
 - **`.tars/.gitignore`** is created in the same call as the first write and never changed after
@@ -512,9 +514,11 @@ editing in `src/core/config/edit.ts`).
 ## Review flow
 
 1. Resolve the target and project context.
-2. The model reviews at the chosen level and writes review JSON.
-3. A script validates it against the review schema. One repair attempt on failure.
-4. Scripts render it with each requested renderer.
+2. The model reviews at the chosen level and writes a **draft** to `.tars/drafts/review.json`.
+3. The `review` script checks the draft, builds the review from it and saves it
+   ([the script](#the-review-script)). On refusal the model gets one repair attempt, editing the
+   draft in place.
+4. Scripts render the saved review with each requested renderer.
 
 The review JSON records the target's commit hashes and each finding's diff side, so the `gitlab`
 renderer can place inline comments, and each finding's rule source, so findings can be traced.
@@ -523,10 +527,9 @@ The schema is below.
 ## Review schema
 
 [schemas/review.v1.json](../../schemas/review.v1.json) describes the saved file
-`.tars/reviews/<timestamp>-<slug>.json`, one review. Which part the model writes and which a
-script fills in (the recommendation: the script fills `tool`, `createdAt`, `target` and
-`context`, so hashes and sources are never typed by the model) is decided with the `review`
-script. Code: `src/core/review/types.ts`; the vectors in `src/core/review/vectors/` are test
+`.tars/reviews/<timestamp>-<slug>.json`, one review. The model does not write it: it writes a
+[draft](#the-review-draft) and the `review` script builds the review, so a hash, a source list,
+a count or an id is never typed by the model. Code: `src/core/review/types.ts`; the vectors in `src/core/review/vectors/` are test
 vectors ([testing.md](testing.md#test-vectors)).
 
 Every top-level key is required and every object refuses unknown keys. A reader of 1.x accepts
@@ -540,7 +543,7 @@ any 1.x.
 | `level` | `quick`, `standard`, `deep` |
 | `target` | what the `target` script prints, without `root` (machine-specific), `commits` and `warnings`. `kind` is `worktree`, `branch` or `range`; `mr` comes with slice 3, as a minor bump. Hashes are SHA-1 or SHA-256, lower case. `oldPath` only on a `renamed` or `copied` file |
 | `context` | `stacks` (profile names) and `sources`, the [source record](#guideline-resolution) without `path` and `bytes` |
-| `summary` | `headline` (one line, 1–200 characters, no humor) and `counts` per severity. That `counts` match `findings` is checked by the `review` script |
+| `summary` | `headline` (one line, 1–200 characters, no humor) and `counts` per severity. The `review` script computes `counts` from `findings` |
 | `findings` | list, may be empty |
 | `verification` | `ran` and `dropped`, the findings the verification pass removed (R5). `quick` has `ran: false, dropped: 0` |
 | `coverage` | `notReviewed`: `path`, `reason` (`ignored`, `binary`, `too-large`, `not-reached`) and an optional `detail` (the glob, or why) (R7) |
@@ -573,6 +576,98 @@ files have no rule grammar, so the reference names the file and `ruleText` quote
 `parseFindingRuleRef` in `src/core/review/rule-ref.ts` is the grammar. The schema checks the
 shape; that a reference names a listed source, and for a bundled rule an existing id, is checked
 by the `review` script.
+
+
+## The review draft
+
+[schemas/review-draft.v1.json](../../schemas/review-draft.v1.json) is what the model writes to
+`.tars/drafts/review.json` (writing inside `.tars/` needs no confirmation). Nothing else is
+accepted: every object refuses unknown keys.
+
+```json
+{
+  "level": "standard",
+  "headline": "One SQL injection in the user lookup. The rest is minor.",
+  "findings": [ { "severity": "blocker", "area": "security", "title": "…", "detail": "…",
+                  "location": { "file": "src/…/UserRepo.java", "startLine": 42, "endLine": 44, "side": "new" },
+                  "evidence": "…", "confidence": "high", "rule": "baseline/security#injection" } ],
+  "dropped": 1,
+  "notReviewed": []
+}
+```
+
+`level`, `headline`, `findings` and `dropped` are required. A draft finding is a
+[finding](#review-schema) without `id` (a test keeps the two definitions equal). The `review`
+script fills in the rest:
+
+| Review key | From |
+|---|---|
+| `schemaVersion`, `tool` | the script |
+| `createdAt` | the script: local time with offset, `2026-12-10T14:30:05+01:00` |
+| `level`, `summary.headline` | the draft |
+| `target` | the script resolves it with the options the skill passes, then drops `root`, `commits` and `warnings` |
+| `context` | the script: stack names and the sources without `path` and `bytes` |
+| `summary.counts` | the script counts the findings |
+| `findings` | the draft's, sorted by severity, then file, then first line (a finding about a whole file first), then title, equal ones in draft order; numbered `F1`, `F2`, … in that order, so the same findings always get the same ids |
+| `verification` | `ran` is `false` at `quick`, else `true`; `dropped` from the draft |
+| `coverage.notReviewed` | the draft's, `[]` when absent |
+| `ticketAlignment` | `not-run` at `quick` and `standard`; at `deep` `skipped` with the reason `ticket reading is not available yet` (until R9) |
+| `warnings` | the target's, then the context's |
+
+## The `review` script
+
+`node ../../scripts/review.mjs [--project <dir>] --draft <file> [--worktree | --branch | --range <revs>] [--base <ref>]`
+(`src/bin/review.ts`; checks in `src/core/review/check.ts`, building in `draft.ts`, messages in
+`errors.ts`). The target options are the `target` script's, with the same rules
+(`src/core/target/options.ts`); the skill passes the ones it gave `target`.
+
+- **`--draft`** is relative to the project root or absolute. Its real path, symbolic links
+  resolved, must be inside `<root>/.tars/drafts/`, so a saved review can delete it without
+  asking and can never delete `config.yml` or a file under `guidelines/`, which are committed.
+- **Order:** options, project root, config and context, `.tars/.gitignore` (so the draft is
+  ignored by git and is never part of a `worktree` target), the draft's place, target, the
+  draft's content, review, write, delete the draft.
+- **Exit 0:** the review is saved under `.tars/reviews/` and the draft is deleted. One JSON line:
+  `base` (project-relative path without extension), `files` (absolute), `level`, `counts`,
+  `dropped`, `notReviewed` (a count) and `gitignoreCreated`.
+- **Exit 1:** the draft is refused and **kept**. Stderr has one `draft: <path>: <problem>` line
+  per problem, in draft order, `<path>` in the form `findings[2].location.side`; at most 20, then
+  `draft: … and <n> more`; and last `review: <n> problems; fix <draft as given> and run again`.
+  Schema problems come first and the checks below run only when the schema passes. Not valid
+  JSON is one problem, `draft: not valid JSON: <message>`. Schema messages: `missing key: <key>`,
+  `unknown key: <key>`, `must be one of <a>, <b>, … (got <value>)`, `not a rule reference: …`,
+  `startLine, endLine and side go together`, otherwise Ajv's. One problem per cause; a value
+  shown is cut to 40 characters.
+- **Exit 2:** the script cannot run. Stderr is `review: <message>`: an unknown or conflicting
+  option, no `--draft`, `--project` not a directory, `draft not found`, a draft outside
+  `.tars/drafts/`, an unreadable draft, `invalid config; /tars shows the problems`,
+  `target: <message>` (the `target` script's), `git not found`, an output store error, or
+  `internal error: …` when the review the script built does not validate (a bug).
+
+**Checks beyond the schema.** `i` is the 0-based index in the draft; a list in parentheses is cut
+to 8 names and `…`.
+
+| Check | Problem |
+|---|---|
+| `startLine` after `endLine` | `findings[i].location: startLine 50 is after endLine 42` |
+| file not changed by the target | `findings[i].location.file: <file> is not changed by this target` |
+| file listed in `notReviewed` | `findings[i].location.file: <file> is listed as not reviewed` |
+| lines on a binary file | `findings[i].location: <file> is binary: remove the lines` |
+| `side: old` on an added file, `new` on a deleted one | `findings[i].location.side: <file> is added: use new` (`deleted: use old`) |
+| `suggestion.code` without lines or on `side: old` | `findings[i].suggestion.code: needs lines on the new side` |
+| bundled rule of a folder that is not `baseline` or a stack in effect | `findings[i].rule: <folder> is not a stack of this project (stacks: …)` |
+| bundled rule: no such area file among the sources | `findings[i].rule: no rule file <folder>/<area> (files: …)` |
+| bundled rule: no such id in the file | `findings[i].rule: no rule <id> in <folder>/<area> (rules: …)` |
+| `project:` source not in the project layer | `findings[i].rule: <id> is not a project guideline source (sources: …)` |
+| `ruleText` not in the source (whitespace collapsed, case kept) | `findings[i].ruleText: not found in <id>; quote the sentence exactly` |
+| `quick` with a `minor` or `nit` | `findings[i].severity: quick reports blockers and majors only (got minor)` |
+| `quick` with `dropped` above 0 | `dropped: quick has no verification pass; use 0` |
+| `reviewer` below `deep` | `findings[i].reviewer: only deep reviews have reviewers` |
+| `notReviewed` path not changed, or listed twice | `notReviewed[i].path: <path> is not changed by this target` / `is listed twice` |
+
+Not checked here: whether a finding's lines fall inside the diff and whether its `evidence`
+appears in the file (both come with the review scope, 2.3), and whether a `.claude/rules` file's
+`paths` match the finding's file.
 
 ## Repository layout
 
@@ -609,3 +704,4 @@ match `DEFAULT_CONFIG`.
 | `config.v1.json` | 1.0 | 1.1 |
 | `profile.v1.json` | 1.0 | 1.2 |
 | `review.v1.json` | 1.0 | 2.1 |
+| `review-draft.v1.json` | 1.0 | 2.2 |
