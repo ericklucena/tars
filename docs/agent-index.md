@@ -92,6 +92,14 @@ the steps in [plan.md](plan.md) create them.
 | Code | `src/core/output/store.ts`, `src/core/output/slug.ts` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § The .tars/ folder in a user's project ("Writing output"), [product.md](guidelines/product.md) C5 |
 
+### Target
+
+| | |
+|---|---|
+| Code | `src/core/target/`, `src/bin/target.ts` |
+| Test helper (temporary git repositories) | `src/core/target/test-repo.ts` |
+| Guidelines | [architecture.md](guidelines/architecture.md) § Target resolution, [product.md](guidelines/product.md) C6 |
+
 ### Guidelines
 
 | | |

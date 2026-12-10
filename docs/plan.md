@@ -48,7 +48,7 @@ resolved guidelines, a target and a place to write output, and `/tars` shows the
   frameworks share), `profiles/java-spring` and `profiles/java-jersey`, in the format agreed in 1.4.
 - [x] **1.7 Output store (S).** Writing to `.tars/<type>/<timestamp>-<slug>.<ext>` and creating
   `.tars/.gitignore` on first write (C5).
-- [ ] **1.8 Target resolution (M).** Working tree, branch against base, commit range, and default
+- [x] **1.8 Target resolution (M).** Working tree, branch against base, commit range, and default
   base branch detection (C6). MR targets come in slice 3. Tests on temporary git repos.
 - [ ] **1.9 Voice and project-context skills (S, spec).** The `voice` skill with the humor bands
   (C4) and the `project-context` skill that calls the scripts from 1.1–1.3.

@@ -198,6 +198,77 @@ to use, with no search (`source: "config"`, no markers).
   profiles folder, or a `profile.json` that does not parse or fails its schema
   (`stacks: invalid profile java-spring: <first problem>`).
 
+## Target resolution
+
+What a review or an MR description looks at (C6). Core code in `src/core/target/` runs `git`
+without a shell and only reads. Merge request targets come with the `vcs` adapter (slice 3).
+
+| Kind | What is compared | `refs` |
+|---|---|---|
+| `worktree` | `HEAD` against the working tree: staged, unstaged and untracked files, not ignored ones | `baseSha` is `HEAD` (the empty tree when there are no commits), `headSha` is `null` |
+| `branch` | the current branch against its base, from their merge base (`git diff base...HEAD`); uncommitted changes are not part of it | `base` is the base ref, `startSha` its tip, `baseSha` the merge base, `head` the branch, `headSha` is `HEAD` |
+| `range` | `A..B`, `A...B` (from the merge base of A and B), or one revision `A` (that commit against its parent, or the empty tree for a root commit) | `baseSha`, `headSha`; `startSha` is A for `A...B`, else `null`; `base` and `head` as given |
+
+`baseSha` is always where the diff starts, `headSha` where it ends, and `startSha` the base tip
+when it differs from the merge base: the three hashes an inline comment needs. **With no option**
+the target is `worktree` when it has changes, else `branch`.
+
+**Base branch.** `--base <ref>` wins. Otherwise the first that exists: the remote's default branch
+(`refs/remotes/<remote>/HEAD`, set by `git clone`), then `<remote>/main` and `<remote>/master`,
+then local `main` and `master`. `<remote>` is `origin`, or the only remote when it has another
+name. Nothing is fetched, so a stale remote-tracking branch is used as it is. Remote branches come
+before local ones because merge requests compare against the remote, and the local `main` is often
+behind.
+
+**Paths.** Git runs in the project root. Only changes under it count, and paths are relative to
+it, so a package with its own `.tars/` inside a larger repository reviews only its folder. Renames
+are detected. Names are read from NUL-separated output, so spaces, quotes and non-ASCII names come
+through unchanged. Untracked files are `added`, with their lines counted, and a file with a NUL in
+its first 8 KiB is `binary`. An untracked `.tars/.gitignore` is not counted: TARS wrote it
+([output store](#the-tars-folder-in-a-users-project)).
+
+**The `target` script:**
+`node ../../scripts/target.mjs [--project <dir>] [--worktree | --branch | --range <revs>] [--base <ref>] [--diff] [-- <path>...]`
+
+- At most one of `--worktree`, `--branch` and `--range`. `--base` only with `--branch` or no kind.
+  A revision that starts with `-` is refused (`--range -x` is already an option error, exit 2;
+  `--range=-x` is `invalid revision`, exit 1), and paths go after `--`, so nothing is read as an
+  option. Paths need `--diff`. Config is not read.
+- **Exit 0, no `--diff`:** one JSON line.
+
+  ```json
+  {
+    "root": "/abs/project",
+    "kind": "branch",
+    "label": "feature/ABC-123-login",
+    "branch": "feature/ABC-123-login",
+    "refs": { "base": "origin/main", "head": "feature/ABC-123-login",
+              "baseSha": "…", "startSha": "…", "headSha": "…" },
+    "commits": [{ "sha": "…", "subject": "ABC-123 add login" }],
+    "files": [{ "path": "src/b.ts", "oldPath": "src/old.ts", "status": "renamed",
+                "additions": 0, "deletions": 0, "binary": false }],
+    "stats": { "files": 1, "additions": 0, "deletions": 0 },
+    "warnings": ["working tree has uncommitted changes; they are not part of this target"]
+  }
+  ```
+
+  `label` is what the output store makes a slug of: the branch for `branch`, `worktree-<branch>`
+  (or `worktree`) for `worktree`, the revisions as given for `range`. `branch` is the current
+  branch, `null` when detached. `status` is `added`, `modified`, `deleted`, `renamed`, `copied` or
+  `type-changed`; `oldPath` only for renames and copies. `files` is sorted by path,
+  and no change is `"files": []`, not an error. `commits` is oldest first for `branch` and
+  `range`, `[]` for `worktree`, at most 500: past that the 500 oldest are listed and a warning
+  says so. Other warnings: uncommitted changes on a `branch` target, and the branch being its own
+  base (`the branch is its base: nothing to compare`).
+- **Exit 0, with `--diff`:** the unified diff as plain text (3 lines of context, no colour,
+  renames detected), limited to the paths after `--`. Untracked files appear as new files.
+- **Exit 1:** the target cannot be resolved; stderr is `target: <problem>`:
+  `not a git repository: <root>`, `unknown revision: <rev>`, `invalid revision: <rev>`,
+  `no base branch found; pass --base <branch>`, `no commits yet; use --worktree`,
+  `HEAD is detached; use --range or --worktree`, `no common ancestor: <a> and <b>`.
+- **Exit 2:** the script cannot run: an unknown or conflicting option, `--project` not a
+  directory, paths without `--diff`, or `git not found`. Stderr is `target: <message>`.
+
 ## The `.tars/` folder in a user's project
 
 ```
