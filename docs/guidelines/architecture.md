@@ -100,7 +100,10 @@ To be confirmed by the format spike (step 0.4).
 extensions/tars/
   commands/   skills/   agents/   profiles/
   scripts/    built bundles, never edited by hand
-src/          TypeScript sources for the scripts
+src/
+  bin/        one entry per script, bundled to extensions/tars/scripts/<name>.mjs
+  core/       library code
+  dev/        dev tools, never bundled
 schemas/
 evals/        fixture repositories and the evaluation runner
 docs/

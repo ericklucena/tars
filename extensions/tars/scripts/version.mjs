@@ -1,0 +1,8 @@
+// src/core/version.ts
+function formatVersion(info) {
+  return `${JSON.stringify({ name: info.name, version: info.version })}
+`;
+}
+
+// src/bin/version.ts
+process.stdout.write(formatVersion({ name: "tars", version: "0.0.0" }));

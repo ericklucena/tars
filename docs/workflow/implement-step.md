@@ -31,7 +31,8 @@ Extra instructions from the user, if any, apply on top of the plan.
 4. If the plan turns out wrong or incomplete, a vendor format disagrees with it, or the step would
    go well over ~400 lines of main code, stop and explain what you found. Do not improvise a
    different design.
-5. Keep going until `npm run check` passes (arrives in step 0.1; until then, run what exists and
-   say so). Do not commit, do not tick the step, and do not start the next one.
+5. Keep going until `npm run check` passes (ShellCheck and the docs check join it in steps 0.3
+   and 0.2; until then, run what exists and say so). Do not commit, do not tick the step, and do
+   not start the next one.
 6. Finish with: what changed, any deviation from the plan and why, what I should look at, and
    "Run /finish-step when ready."

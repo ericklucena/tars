@@ -4,8 +4,8 @@ A lookup table for coding agents. Find the area you are working on and open only
 This page **points**; it does not decide. The rules are in [AGENTS.md](../AGENTS.md) and the
 guidelines.
 
-The repository holds only docs and workflow files so far. Areas are added here as the steps in
-[plan.md](plan.md) create them.
+The repository holds docs, workflow files and the build skeleton so far. Areas are added here as
+the steps in [plan.md](plan.md) create them.
 
 ## Where does it go?
 
@@ -37,15 +37,26 @@ The repository holds only docs and workflow files so far. Areas are added here a
 | Guidelines | `docs/guidelines/` |
 | Design record (decides nothing) | `docs/archive/brainstorm.md` |
 
+### Scripts and build
+
+| | |
+|---|---|
+| Script entries (one bundle each) | `src/bin/*.ts` |
+| Core library code | `src/core/` |
+| Dev tools, never bundled | `src/dev/` (`build.ts`) |
+| Tests | `src/**/*.test.ts`, next to the code |
+| Tool config | `package.json`, `tsconfig.json`, `biome.json`, `.gitattributes` |
+| Guidelines | [stack.md](guidelines/stack.md) § TypeScript, [development.md](development.md) |
+
 ## Generated files: never edit by hand
 
 | File | Source | Regenerate |
 |---|---|---|
-| `extensions/tars/scripts/` (arrives in 0.1) | `src/` | `npm run build` |
+| `extensions/tars/scripts/` | `src/` | `npm run build` |
 
 ## Checks
 
 | Command | What it proves |
 |---|---|
-| `npm run check` (arrives in 0.1) | Types, lint, ShellCheck, docs and extension check, tests |
-| `npm run build` (arrives in 0.1) | Bundles build, and match what is committed |
+| `npm run check` | Types, lint, tests. ShellCheck and the docs check arrive in 0.3 and 0.2 |
+| `npm run build` | Bundles build. The no-diff check against what is committed arrives in 0.3 |

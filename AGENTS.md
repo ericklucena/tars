@@ -33,7 +33,7 @@ Read the guidelines before writing code; they are the source of truth for this r
 - **Renderers are scripts, never the model.** The model produces JSON; Node scripts turn it into
   chat, Markdown, HTML or GitLab output.
 - **Built bundles** (`extensions/tars/scripts/`) are never edited by hand; rebuild them with
-  `npm run build` (arrives in step 0.1).
+  `npm run build`.
 - **Shell scripts run on macOS bash 3.2 and BSD tools as well as on Linux.** Keep them thin wrappers.
   No associative arrays, `mapfile`, `${var,,}`, `sed -i` without a suffix, `grep -P`, or GNU-only
   `date` and `readlink` flags.
@@ -64,7 +64,7 @@ Read the guidelines before writing code; they are the source of truth for this r
   a command's or skill's inputs, outputs, files written and confirmation points; a schema's
   fields; a script's options, output and exit codes; any user-visible wording. Propose, agree,
   then build. The agreed spec goes into the guidelines in the same change.
-- Run `npm run check` (arrives in step 0.1) before proposing a commit.
+- Run `npm run check` before proposing a commit.
 - When a change needs a guideline change, update the guideline in the same change.
 - Commit messages follow Conventional Commits and cite the step id, for example
   `feat(review): severity rubric (1.3)`.

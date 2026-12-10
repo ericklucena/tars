@@ -16,15 +16,27 @@ It is confirmed by step 0.4.
 
 ## Set up and run
 
-Arrives in step 0.1 (`npm ci`) and step 0.5 (installing the extension in Junie from this
-repository as a local marketplace).
+Needs Node 24 or later. Run `npm ci` once. Installing the extension in Junie from this
+repository as a local marketplace arrives in step 0.5.
+
+| Script | Does |
+|---|---|
+| `npm run build` | Bundles each `src/bin/<name>.ts` into `extensions/tars/scripts/<name>.mjs` |
+| `npm run typecheck` | `tsc`, no output |
+| `npm run lint` | Biome: lint, format check, import order |
+| `npm run format` | Biome with fixes applied |
+| `npm test` | `node:test` on `src/**/*.test.ts` |
+| `npm run check` | typecheck, lint and test. Read-only: it does not build |
+
+Try it: `node extensions/tars/scripts/version.mjs` prints the name and version as JSON.
 
 ## Check a change
 
 In order, once they exist:
 
-1. `npm run check` (step 0.1): type check, lint, ShellCheck, docs and extension check, tests.
-2. `npm run build` (step 0.1): rebuilds the bundles; there must be no diff in
+1. `npm run check`: type check, lint, tests (ShellCheck in step 0.3, docs and extension check in
+   step 0.2).
+2. `npm run build`: rebuilds the bundles; there must be no diff in
    `extensions/tars/scripts/`.
 3. `npm run test:bash` (step 0.3): shell scripts in the `bash:3.2` image.
 

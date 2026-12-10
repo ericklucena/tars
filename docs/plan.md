@@ -16,7 +16,7 @@ Every step is one reviewable change that builds, passes its checks and leaves th
   content (skills, commands, subagents, profiles, templates). Bigger steps are split before
   starting.
 - Done means: `npm run check` and `npm run build` pass with no diff in built bundles, tests cover
-  the new behaviour, and the guidelines match the code. (Both commands arrive in step 0.1.)
+  the new behaviour, and the guidelines match the code.
 - Sizes: **S** about half a day, **M** about a day, **L** more and worth splitting.
 - Steps marked **(spec)** start with a short spec agreed with the user.
 
@@ -33,7 +33,7 @@ When this slice is done, the repository builds, runs its checks locally and in C
 formats of Junie and Claude Code are confirmed and written down, and an empty `tars` extension
 installs in Junie from a local marketplace.
 
-- [ ] **0.1 Node project skeleton (S, spec).** `package.json` (ESM, `engines.node >= 24`),
+- [x] **0.1 Node project skeleton (S, spec).** `package.json` (ESM, `engines.node >= 24`),
   `tsconfig.json`, an esbuild build that bundles each entry in `src/` into
   `extensions/tars/scripts/`, `node:test` setup, and a linter and formatter (choose in the spec:
   for example Biome alone, or ESLint with Prettier). npm scripts: `build`, `test`, `lint`,
