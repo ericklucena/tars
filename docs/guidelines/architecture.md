@@ -209,7 +209,50 @@ to use, with no search (`source: "config"`, no markers).
   mr/             MR description drafts
 ```
 
-Later slices add `onboarding/`, `explain/`, `test-gaps/` and `diagrams/`.
+Later slices add `onboarding/`, `explain/`, `test-gaps/` and `diagrams/`. `<target>` is the slug
+described below.
+
+**Writing output** (`writeOutput` in `src/core/output/store.ts`; scripts call it, there is no
+script of its own). It writes `<root>/.tars/<type>/<timestamp>-<slug>.<ext>`, where `<root>` is
+the [project root](#configuration).
+
+- **Type** comes from a fixed list in code (`reviews`, `mr` so far); another value is an error.
+- **Timestamp** is the machine's local time to the second, with no zone:
+  `2026-12-10T14-30-05`. It has no `:`, which not every system allows in a file name. Names sort
+  by time except where daylight saving repeats an hour; a name clash is handled as below.
+- **Slug** is made from a label the caller gives (a branch name, `mr-482`, a range): accents
+  dropped, lowercase, every run of characters outside `a-z0-9` becomes one `-`, trimmed, at most
+  60 characters, `output` when nothing is left. `feature/ABC-123 Login (v2)` gives
+  `feature-abc-123-login-v2`.
+- **One call, several files, one name:** a review's `.json`, `.md` and `.html` share a base
+  name. An extension matches `^[a-z0-9]+$` and appears once per call.
+- **Never overwrites.** Files are created exclusively. If any file of the set exists (two runs
+  in one second), the whole set is written under `-2`, then `-3`, and so on; files already
+  written for the failed name are removed. A write that fails for another reason leaves what was
+  written, and the error names it.
+- **Folders.** `.tars/` and `.tars/<type>/` are created when missing. If either is a symbolic
+  link, or exists and is not a folder, nothing is written and the call fails. Writing inside
+  `.tars/` needs no confirmation (N2).
+- **`.tars/.gitignore`** is created in the same call as the first write and never changed after
+  that, so a team can edit it. It is an allow-list, so folders added later are ignored without
+  changing the file:
+
+  ```gitignore
+  # Written by TARS. Generated output stays local; config.yml and guidelines/ are committed.
+  /*
+  !/.gitignore
+  !/config.yml
+  !/guidelines/
+  ```
+
+  The project's own `.gitignore` is never read or changed.
+- **Result:** `{ base, files, gitignoreCreated }`: `base` is the project-relative path without
+  extension (`.tars/reviews/2026-12-10T14-30-05-feature-x`), `files` the absolute paths in the
+  order given.
+- **Errors** (`OutputError`): `unknown output type: <type>`, `invalid extension: <ext>`,
+  `repeated extension: <ext>`, `no files to write`, `.tars is a symbolic link`,
+  `.tars/<type> is a symbolic link`, `<path> exists and is not a folder`,
+  `cannot write <path>: <reason>`.
 
 ## Configuration
 

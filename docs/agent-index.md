@@ -85,6 +85,13 @@ the steps in [plan.md](plan.md) create them.
 | Fixture repositories | `evals/repos/` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Stack detection |
 
+### Output
+
+| | |
+|---|---|
+| Code | `src/core/output/store.ts`, `src/core/output/slug.ts` |
+| Guidelines | [architecture.md](guidelines/architecture.md) § The .tars/ folder in a user's project ("Writing output"), [product.md](guidelines/product.md) C5 |
+
 ### Guidelines
 
 | | |
