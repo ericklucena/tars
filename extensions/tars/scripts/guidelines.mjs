@@ -14847,9 +14847,7 @@ var require_dist = __commonJS({
 });
 
 // src/bin/guidelines.ts
-import { stat as stat6 } from "node:fs/promises";
 import { homedir } from "node:os";
-import { resolve as resolve3 } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -15302,6 +15300,10 @@ async function loadConfig(opts) {
   };
 }
 
+// src/core/context.ts
+import { stat as stat6 } from "node:fs/promises";
+import { resolve as resolve3 } from "node:path";
+
 // src/core/guidelines/resolve.ts
 import { stat as stat4 } from "node:fs/promises";
 import { join as join4, relative as relative3 } from "node:path";
@@ -15690,6 +15692,41 @@ async function resolveStacks(root, config, profiles) {
   return { source: "config", stacks: config.stacks.map((name) => ({ name, markers: [] })) };
 }
 
+// src/core/context.ts
+async function projectRoot(cwd, project) {
+  if (project === void 0) return findProjectRoot(cwd);
+  const root = resolve3(cwd, project);
+  return (await stat6(root).catch(() => null))?.isDirectory() ? root : null;
+}
+async function loadContext(opts) {
+  const profiles = await loadProfiles(opts.profilesDir);
+  const loaded = await loadConfig({
+    root: opts.root,
+    personalPath: personalConfigPath(opts.env, opts.home),
+    home: opts.home,
+    cwd: opts.cwd,
+    knownStacks: profiles.map((p) => p.name)
+  });
+  if (!loaded.ok) return loaded;
+  const stacks = await resolveStacks(opts.root, loaded.config, profiles);
+  const { layers, warnings } = await resolveGuidelines({
+    root: opts.root,
+    config: loaded.config,
+    stacks: stacks.stacks,
+    profilesDir: opts.profilesDir
+  });
+  return {
+    ok: true,
+    root: loaded.root,
+    files: loaded.files,
+    config: loaded.config,
+    origin: loaded.origin,
+    stacks,
+    layers,
+    warnings
+  };
+}
+
 // src/bin/guidelines.ts
 async function main() {
   let project;
@@ -15701,40 +15738,31 @@ async function main() {
     return 2;
   }
   const cwd = process.cwd();
-  let root;
-  if (project !== void 0) {
-    root = resolve3(cwd, project);
-    if (!(await stat6(root).catch(() => null))?.isDirectory()) {
-      process.stderr.write(`guidelines: --project is not a directory: ${project}
+  const root = await projectRoot(cwd, project);
+  if (root === null) {
+    process.stderr.write(`guidelines: --project is not a directory: ${project}
 `);
-      return 2;
-    }
-  } else {
-    root = await findProjectRoot(cwd);
+    return 2;
   }
-  const home = homedir();
   try {
-    const profilesDir = fileURLToPath(new URL("../profiles/", import.meta.url));
-    const profiles = await loadProfiles(profilesDir);
-    const loaded = await loadConfig({
+    const ctx = await loadContext({
       root,
-      personalPath: personalConfigPath(process.env, home),
-      home,
       cwd,
-      knownStacks: profiles.map((p) => p.name)
+      home: homedir(),
+      env: process.env,
+      profilesDir: fileURLToPath(new URL("../profiles/", import.meta.url))
     });
-    if (!loaded.ok) {
-      process.stderr.write(formatProblems(loaded.problems));
+    if (!ctx.ok) {
+      process.stderr.write(formatProblems(ctx.problems));
       return 1;
     }
-    const stacks = await resolveStacks(root, loaded.config, profiles);
-    const { layers, warnings } = await resolveGuidelines({
+    const out = {
       root,
-      config: loaded.config,
-      stacks: stacks.stacks,
-      profilesDir
-    });
-    const out = { root, tarsVersion: "0.0.0", stacks, layers, warnings };
+      tarsVersion: "0.0.0",
+      stacks: ctx.stacks,
+      layers: ctx.layers,
+      warnings: ctx.warnings
+    };
     process.stdout.write(`${JSON.stringify(out)}
 `);
     return 0;

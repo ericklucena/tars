@@ -63,6 +63,7 @@ the steps in [plan.md](plan.md) create them.
 |---|---|
 | Marketplace | `.claude-plugin/marketplace.json` |
 | Plugin | `extensions/tars/.claude-plugin/plugin.json`, `extensions/tars/commands/`, `extensions/tars/skills/` |
+| `/tars` command | `extensions/tars/commands/tars.md`, `extensions/tars/skills/tars-config/SKILL.md` |
 | Shared skills (voice, project context) | `extensions/tars/skills/tars-voice/SKILL.md`, `extensions/tars/skills/tars-project-context/SKILL.md` |
 | Check | `src/dev/docs/extension.ts`, `src/dev/docs/frontmatter.ts` |
 | Guidelines | [extension-format.md](guidelines/extension-format.md) |
@@ -72,7 +73,7 @@ the steps in [plan.md](plan.md) create them.
 | | |
 |---|---|
 | Schema | `schemas/config.v1.json` |
-| Code | `src/core/config/`, `src/bin/config.ts` |
+| Code | `src/core/config/`, `src/core/context.ts`, `src/core/status/`, `src/bin/config.ts`, `src/bin/status.ts`, `src/bin/set.ts` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Configuration and § Schemas, [product.md](guidelines/product.md) C3 |
 
 ### Stacks

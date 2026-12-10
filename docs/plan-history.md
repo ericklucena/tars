@@ -44,6 +44,34 @@ installs in Junie from a local marketplace.
   `guidelines/extension-format.md`). Installs in Junie and Claude Code from this repository as a
   local marketplace.
 
+## Slice 1: Core
+
+When this slice is done, every later command can rely on loaded config, detected stacks,
+resolved guidelines, a target and a place to write output, and `/tars` shows them.
+
+- [x] **1.1 Config schema and loader (M, spec).** `schemas/config.v1.json`, the two-level merge
+  and validation with errors that name the key (C3). Spec covers every key and its default. Likely
+  adds a YAML parser, bundled.
+- [x] **1.2 Stack detection (S).** Detection from marker files, several stacks per repo, `stacks`
+  override (C1). Fixture folders for Spring Boot, Jersey, React with Vite, a mixed repo and an
+  unknown one.
+- [x] **1.3 Guideline resolution (M, spec).** The three layers and their precedence, and the
+  record of sources each output carries (C2). Spec covers which project files are read and the
+  shape of the resolved result.
+- [x] **1.4 Rule format and baseline profile (M, spec).** The rule file format and rule
+  references (R4), their check in `npm run check:docs`, and the language-neutral `profiles/baseline`.
+- [x] **1.5 React profile (S).** `profiles/react-vite` rules in the format agreed in 1.4.
+- [x] **1.6 Java profiles (M, spec).** `profiles/java` (the language rules both
+  frameworks share), `profiles/java-spring` and `profiles/java-jersey`, in the format agreed in 1.4.
+- [x] **1.7 Output store (S).** Writing to `.tars/<type>/<timestamp>-<slug>.<ext>` and creating
+  `.tars/.gitignore` on first write (C5).
+- [x] **1.8 Target resolution (M).** Working tree, branch against base, commit range, and default
+  base branch detection (C6). MR targets come in slice 3. Tests on temporary git repos.
+- [x] **1.9 Voice and project-context skills (S, spec).** The `voice` skill with the humor bands
+  (C4) and the `project-context` skill that calls the scripts from 1.1–1.3.
+- [x] **1.10 `/tars` command (M, spec).** Shows config in effect, detected stacks and guideline
+  layers, and changes a setting (C7). Verified on the fixture repositories and run in Junie.
+
 ## Housekeeping
 
 Closed items, newest first.

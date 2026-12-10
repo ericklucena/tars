@@ -1,0 +1,155 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { mergeConfig } from "../config/merge.ts";
+import type { Context } from "../context.ts";
+import { renderStatus } from "./render.ts";
+
+const opts = { version: "1.2.3", home: "/home/u", personalPath: "/home/u/.config/tars/config.yml" };
+
+function context(over: Partial<Context> = {}, project?: object, personal?: object): Context {
+  const { config, origin } = mergeConfig(personal, project);
+  return {
+    root: "/work/app",
+    files: {
+      personal: personal ? opts.personalPath : null,
+      project: project ? "/work/app/.tars/config.yml" : null,
+    },
+    config,
+    origin,
+    stacks: { source: "detected", stacks: [] },
+    layers: [
+      { layer: "project", sources: [] },
+      { layer: "stack", sources: [] },
+      { layer: "baseline", sources: [] },
+    ],
+    warnings: [],
+    ...over,
+  };
+}
+
+const src = (layer: "project" | "stack" | "baseline", id: string, extra: object = {}) => ({
+  layer,
+  id,
+  path: `/abs/${id}`,
+  bytes: 1,
+  ...extra,
+});
+
+test("settings table: every key, origins, unset keys, escaping", () => {
+  const out = renderStatus(
+    context(
+      {},
+      { voice: { humor: 90 }, mr: { titleFormat: "{key} | {summary}" } },
+      { review: { defaultLevel: "deep" } },
+    ),
+    opts,
+  );
+  const rows = out.split("\n").filter((l) => l.startsWith("| ") && !l.startsWith("| Setting"));
+  assert.equal(rows.length, 12);
+  assert.ok(rows.includes("| voice.humor | 90 | project |"));
+  assert.ok(rows.includes("| review.defaultLevel | deep | personal |"));
+  assert.ok(rows.includes("| review.renderers | chat, md | default |"));
+  assert.ok(rows.includes("| vcs.url | unset | default |"));
+  assert.ok(
+    rows.includes("| review.ignore | `**/generated/**`, `**/*.lock`, `**/dist/**` | default |"),
+  );
+  assert.ok(rows.includes("| tracker.keyPattern | `[A-Z][A-Z0-9]+-\\d+` | default |"));
+  assert.ok(rows.includes("| mr.titleFormat | `{key} \\| {summary}` | project |"));
+  assert.ok(!out.includes("| version"));
+});
+
+test("an empty list is shown as none; a backtick in a value gets a longer fence", () => {
+  const out = renderStatus(
+    context({}, { guidelines: { extra: [] }, mr: { titleFormat: "{key} `{type}`" } }),
+    opts,
+  );
+  assert.ok(out.includes("| guidelines.extra | none | project |"));
+  assert.ok(out.includes("| mr.titleFormat | `` {key} `{type}` `` | project |"));
+});
+
+test("config files: shown with a ~ path, and (none) when absent", () => {
+  assert.match(
+    renderStatus(context(), opts),
+    /Config files: personal `~\/\.config\/tars\/config\.yml` \(none\), project `\.tars\/config\.yml` \(none\)\n/,
+  );
+  const both = renderStatus(context({}, { voice: { humor: 1 } }, { voice: { humor: 2 } }), opts);
+  assert.match(
+    both,
+    /Config files: personal `~\/\.config\/tars\/config\.yml`, project `\.tars\/config\.yml`\n/,
+  );
+});
+
+test("stacks: detected with markers, from config, none", () => {
+  const detected = renderStatus(
+    context({
+      stacks: {
+        source: "detected",
+        stacks: [
+          { name: "alpha", markers: ["a/build.xml", "build.xml"] },
+          { name: "beta", markers: ["web/manifest.json"] },
+        ],
+      },
+    }),
+    opts,
+  );
+  assert.match(
+    detected,
+    /\*\*Stacks\*\* \(detected\): alpha \(`a\/build\.xml`, `build\.xml`\), beta \(`web\/manifest\.json`\)\n/,
+  );
+  const configured = renderStatus(
+    context({ stacks: { source: "config", stacks: [{ name: "alpha", markers: [] }] } }),
+    opts,
+  );
+  assert.match(configured, /\*\*Stacks\*\* \(from config\): alpha\n/);
+  assert.match(renderStatus(context(), opts), /\*\*Stacks:\*\* none detected\n/);
+});
+
+test("guidelines: layers with counts, rule paths, empty project layer", () => {
+  const out = renderStatus(
+    context({
+      layers: [
+        {
+          layer: "project",
+          sources: [
+            src("project", "AGENTS.md"),
+            src("project", ".claude/rules/api.md", { paths: ["a/**/*.alpha", "b/*.alpha"] }),
+          ],
+        },
+        {
+          layer: "stack",
+          sources: [
+            src("stack", "x1", { profile: "alpha" }),
+            src("stack", "x2", { profile: "alpha" }),
+            src("stack", "x3", { profile: "beta" }),
+          ],
+        },
+        { layer: "baseline", sources: [src("baseline", "b1"), src("baseline", "b2")] },
+      ],
+    }),
+    opts,
+  );
+  assert.match(
+    out,
+    /^- project \(2\): `AGENTS\.md`, `\.claude\/rules\/api\.md` \(only `a\/\*\*\/\*\.alpha`, `b\/\*\.alpha`\)$/m,
+  );
+  assert.match(out, /^- stack \(3\): alpha \(2\), beta \(1\)$/m);
+  assert.match(out, /^- baseline \(2\)$/m);
+  const empty = renderStatus(context(), opts);
+  assert.match(empty, /^- project \(0\)$/m);
+  assert.match(empty, /^- stack \(0\)$/m);
+});
+
+test("warnings: absent, or listed once each at the end", () => {
+  assert.ok(!renderStatus(context(), opts).includes("Warnings:"));
+  const out = renderStatus(
+    context({ warnings: ["guidelines.extra: not found: a.md", "second"] }),
+    opts,
+  );
+  assert.ok(out.endsWith("\nWarnings:\nguidelines.extra: not found: a.md\nsecond\n"));
+});
+
+test("header: version and root; the text ends with one newline", () => {
+  const out = renderStatus(context(), opts);
+  assert.ok(out.startsWith("**TARS 1.2.3** · `/work/app`\n\n| Setting | Value | From |\n"));
+  assert.ok(out.endsWith("\n") && !out.endsWith("\n\n"));
+});

@@ -427,6 +427,88 @@ mr:
   titleFormat: "{key} {type}: {summary}"
 ```
 
+### The `/tars` command
+
+`/tars` (Junie CLI: `/tars status`, since it needs text after the command) hands the user's text
+to the `tars-config` skill, which reads it as one of three things:
+
+- **Change:** a setting and a value, in any wording (`humor 60`, `level deep`).
+- **Reset:** `reset humor`, `unset vcs.url`.
+- **Show:** anything else, including nothing.
+
+*Show* runs the `status` script and replies with its block unchanged; humor and the warning line
+follow the `tars-voice` skill. An invalid config gets the replies of `tars-project-context`, and
+for exit 1 one more line: `Fix the file, or reset the key: /tars reset <key>.`
+
+*Change* and *reset* run the `set` script, always first with `--dry-run`. Each key has a default
+file: `voice.humor` (a taste) the personal file, every other key (team settings) the project's
+`.tars/config.yml`. "For me" or "personal" in the text picks the personal file, "for the project"
+or "for the team" the project file (`--file`). A project change is written at once. A personal
+change is outside `.tars/`, so the skill first asks
+`Change <file>: <key> <before> → <after>?` and writes only after a yes (N2); a no replies
+`Not changed.` The reply is one to three lines, with no humor on them:
+
+```
+voice.humor: 30 → 60 (~/.config/tars/config.yml)
+Created ~/.config/tars/config.yml.
+Not in effect: .tars/config.yml sets voice.humor to 40.
+```
+
+`<before>` and `<after>` read `default (30)` when the file had no value or the key is reset.
+A value that is already set is `voice.humor is already 60 (<file>)`; a reset of a key the file
+does not have is `voice.humor is not set in <file>`. A refused change is `TARS won't set that:`
+and the script's stderr lines, unchanged.
+
+### The `status` script
+
+`node ../../scripts/status.mjs [--project <dir>]` (`src/bin/status.ts`, rendering in
+`src/core/status/render.ts`, shared loading in `src/core/context.ts`). It only reads.
+
+- **Exit 0:** the chat block, in Markdown, on stdout: the TARS version and project root; a table of
+  every settable key with its value and origin (`default`, `personal` or `project`; `unset` for an
+  optional key with no value, `none` for an empty list; values with Markdown-active characters in
+  a code span); the two config file paths, `(none)` for one that does not exist; the stacks with
+  the files that detected them (`(from config)` and no files when `stacks` names them, `none
+  detected` when empty); the guideline layers, highest precedence first, with their counts (the
+  project layer names its files and the `paths` of a `.claude/rules` file, the stack layer counts
+  per profile); and the warnings, one per line under `Warnings:`, only when there are any.
+- **Exit 1:** invalid config, stderr as `config.mjs`. **Exit 2:** the script cannot run, as
+  `guidelines.mjs`, with the prefix `status:`.
+
+### The `set` script
+
+`node ../../scripts/set.mjs [--project <dir>] [--file personal|project] [--dry-run]
+(<key> <value…> | --unset <key>)` (`src/bin/set.ts`; key table in `src/core/config/keys.ts`, YAML
+editing in `src/core/config/edit.ts`).
+
+- **Key:** a dotted key of the keys table above (never `version`), or a short name: `humor`
+  (`voice.humor`), `level` (`review.defaultLevel`), `renderers` (`review.renderers`).
+- **Value:** the words after the key, joined by a space, converted by the key's type in the
+  schema: digits for an integer; a comma-separated list, with or without `[ ]`, for a list (a
+  comma inside `{}` or `[]` does not split, so `**/*.{ts,js}` is one item); `auto` or a list for
+  `stacks`; anything else as text. The value is not read as YAML, so `{key} {type}: {summary}`
+  stays text.
+- **File:** `--file`, else the key's default (above). A missing file, and `.tars/`, are created;
+  `.tars/.gitignore` is not touched, since `config.yml` is committed. The text is edited through
+  the `yaml` Document API: comments, key order and the other keys stay, a key that is removed takes
+  its own comment with it, parents it leaves empty go too, and flow collections are written
+  without padding (`[a, b]`). The file is written in place, so a symlink stays one.
+- **Checks:** the edited file is validated alone, as `config.mjs` does. A change that leaves any
+  problem is refused, so a file that is already invalid is refused unless the change removes
+  every problem (`--unset` of the bad key repairs it). A file that is not valid YAML is refused.
+  A value that is already there is not written.
+- **Exit 0:** one JSON line: `scope` (`personal` or `project`), `file` (absolute), `display`
+  (`.tars/config.yml`, or the personal path as in config errors), `key`, `previous` (the value in
+  that file, else `null`), `value` (`null` for a reset), `default`, `written`, `created`, and
+  `effective` (`value` and `origin` after the change, as the merged config would have them, or
+  `null` when the other file is invalid). `--dry-run` reports the same with `written: false`.
+- **Exit 1:** refused. Stderr is the reason, then `set: nothing written`: an unknown key (with the
+  key list), `"version" cannot be changed`, a value that does not fit the key, or the validation
+  problems in the line format of `config.mjs`.
+- **Exit 2:** cannot run: an unknown option, no key or value, `--file` not `personal` or
+  `project`, `--project` not a directory, a file that cannot be read or written. Stderr is
+  `set: <message>`.
+
 ## Review flow
 
 1. Resolve the target and project context.

@@ -1,18 +1,9 @@
-import { stat } from "node:fs/promises";
 import { homedir } from "node:os";
-import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import {
-  ConfigReadError,
-  findProjectRoot,
-  formatProblems,
-  loadConfig,
-  personalConfigPath,
-} from "../core/config/load.ts";
-import { resolveGuidelines } from "../core/guidelines/resolve.ts";
-import { loadProfiles, ProfileError } from "../core/stacks/profiles.ts";
-import { resolveStacks } from "../core/stacks/resolve.ts";
+import { ConfigReadError, formatProblems } from "../core/config/load.ts";
+import { loadContext, projectRoot } from "../core/context.ts";
+import { ProfileError } from "../core/stacks/profiles.ts";
 
 declare const TARS_VERSION: string;
 
@@ -26,39 +17,30 @@ async function main(): Promise<number> {
     return 2;
   }
   const cwd = process.cwd();
-  let root: string;
-  if (project !== undefined) {
-    root = resolve(cwd, project);
-    if (!(await stat(root).catch(() => null))?.isDirectory()) {
-      process.stderr.write(`guidelines: --project is not a directory: ${project}\n`);
-      return 2;
-    }
-  } else {
-    root = await findProjectRoot(cwd);
+  const root = await projectRoot(cwd, project);
+  if (root === null) {
+    process.stderr.write(`guidelines: --project is not a directory: ${project}\n`);
+    return 2;
   }
-  const home = homedir();
   try {
-    const profilesDir = fileURLToPath(new URL("../profiles/", import.meta.url));
-    const profiles = await loadProfiles(profilesDir);
-    const loaded = await loadConfig({
+    const ctx = await loadContext({
       root,
-      personalPath: personalConfigPath(process.env, home),
-      home,
       cwd,
-      knownStacks: profiles.map((p) => p.name),
+      home: homedir(),
+      env: process.env,
+      profilesDir: fileURLToPath(new URL("../profiles/", import.meta.url)),
     });
-    if (!loaded.ok) {
-      process.stderr.write(formatProblems(loaded.problems));
+    if (!ctx.ok) {
+      process.stderr.write(formatProblems(ctx.problems));
       return 1;
     }
-    const stacks = await resolveStacks(root, loaded.config, profiles);
-    const { layers, warnings } = await resolveGuidelines({
+    const out = {
       root,
-      config: loaded.config,
-      stacks: stacks.stacks,
-      profilesDir,
-    });
-    const out = { root, tarsVersion: TARS_VERSION, stacks, layers, warnings };
+      tarsVersion: TARS_VERSION,
+      stacks: ctx.stacks,
+      layers: ctx.layers,
+      warnings: ctx.warnings,
+    };
     process.stdout.write(`${JSON.stringify(out)}\n`);
     return 0;
   } catch (e) {
