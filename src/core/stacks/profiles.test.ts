@@ -31,7 +31,7 @@ test("the bundled profiles load and validate", async () => {
   const profiles = await loadProfiles("extensions/tars/profiles");
   assert.deepEqual(
     profiles.map((p) => p.name),
-    ["java-jersey", "java-spring", "react-vite"],
+    ["java", "java-jersey", "java-spring", "react-vite"],
   );
 });
 

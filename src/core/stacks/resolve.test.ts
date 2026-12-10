@@ -12,7 +12,7 @@ test("auto detects", async () => {
   assert.equal(r.source, "detected");
   assert.deepEqual(
     r.stacks.map((s) => s.name),
-    ["java-spring", "react-vite"],
+    ["java", "java-spring", "react-vite"],
   );
 });
 

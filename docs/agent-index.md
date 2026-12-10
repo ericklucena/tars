@@ -81,7 +81,7 @@ the steps in [plan.md](plan.md) create them.
 | Schema | `schemas/profile.v1.json` |
 | Code | `src/core/stacks/`, `src/bin/stacks.ts` |
 | Profiles (one manifest each) | `extensions/tars/profiles/` |
-| Rule files | `extensions/tars/profiles/baseline/`, `extensions/tars/profiles/react-vite/` |
+| Rule files | `extensions/tars/profiles/baseline/`, `extensions/tars/profiles/java/`, `extensions/tars/profiles/java-spring/`, `extensions/tars/profiles/java-jersey/`, `extensions/tars/profiles/react-vite/` |
 | Fixture repositories | `evals/repos/` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Stack detection |
 

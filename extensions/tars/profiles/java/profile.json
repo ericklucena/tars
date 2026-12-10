@@ -1,0 +1,6 @@
+{
+  "name": "java",
+  "description": "Java built with Maven or Gradle",
+  "detect": [{ "file": "pom.xml" }, { "file": "build.gradle" }, { "file": "build.gradle.kts" }],
+  "skipDirs": ["target", "build", ".gradle"]
+}

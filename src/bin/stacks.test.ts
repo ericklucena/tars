@@ -28,10 +28,10 @@ const names = (stdout: string) => JSON.parse(stdout).stacks.map((s: { name: stri
 
 test("each fixture via --project", () => {
   const expected: Record<string, string[]> = {
-    "java-spring": ["java-spring"],
-    "java-jersey": ["java-jersey"],
+    "java-spring": ["java", "java-spring"],
+    "java-jersey": ["java", "java-jersey"],
     "react-vite": ["react-vite"],
-    mixed: ["java-spring", "react-vite"],
+    mixed: ["java", "java-spring", "react-vite"],
     unknown: [],
   };
   for (const [fixture, stacks] of Object.entries(expected)) {
@@ -48,7 +48,7 @@ test("from a fixture subfolder the root is the fixture", () => {
   const r = run([], resolve("evals/repos/mixed/apps/web"));
   assert.equal(r.status, 0, r.stderr);
   assert.equal(JSON.parse(r.stdout).root, resolve("evals/repos/mixed"));
-  assert.deepEqual(names(r.stdout), ["java-spring", "react-vite"]);
+  assert.deepEqual(names(r.stdout), ["java", "java-spring", "react-vite"]);
 });
 
 function projectWith(config: string): string {
@@ -71,7 +71,7 @@ test("an unknown profile in config exits 1", () => {
   assert.equal(r.stdout, "");
   assert.equal(
     r.stderr,
-    '.tars/config.yml:3: stacks[1]: unknown profile "nope" (available: java-jersey, java-spring, react-vite)\nconfig: 1 problem\n',
+    '.tars/config.yml:3: stacks[1]: unknown profile "nope" (available: java, java-jersey, java-spring, react-vite)\nconfig: 1 problem\n',
   );
 });
 

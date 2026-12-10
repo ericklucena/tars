@@ -177,8 +177,13 @@ Detection rules live in each profile, so core code names no stack. Each profile 
 **Search.** From the project root, the root itself and folders up to 3 levels below it
 (`apps/web/package.json` is level 2). Folders whose name starts with `.` are never entered, nor
 are symlinks followed. A repository can match several stacks (a Spring Boot app that uses Jersey
-matches both Java profiles). Results are sorted by stack name, each with the marker files that
+matches both framework profiles). Results are sorted by stack name, each with the marker files that
 matched, relative to the root.
+
+**Language profiles.** A profile for a language (`java`, detected by any Maven or Gradle build
+file) holds that language's rules. Framework profiles (`java-spring`, `java-jersey`) hold only
+what the framework adds, and a repository matches both. With `stacks` in config nothing is
+detected, so list both (`stacks: [java, java-spring]`).
 
 **`stacks` in config.** `auto` (default) detects (`source: "detected"`). A list names the profiles
 to use, with no search (`source: "config"`, no markers).

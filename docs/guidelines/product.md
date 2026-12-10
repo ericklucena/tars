@@ -17,8 +17,8 @@ messages. How it is built: [architecture.md](architecture.md). Which tools: [sta
 - **Users:** the author first, then their team. Not public.
 - **Agents:** Junie CLI is the main target. Claude Code is supported where the two formats overlap.
 - **Systems:** GitLab, self-hosted. Jira Cloud.
-- **Stacks:** language-neutral core. Bundled profiles for Java Spring Boot, Java Jersey and React
-  with Vite.
+- **Stacks:** language-neutral core. Bundled profiles for Java, Java with Spring Boot, Java with Jersey and
+  React with Vite.
 - **Operating systems:** Linux (most of the team) and macOS. Windows is not supported.
 - **Requires:** Node 24 or later. `glab` only for GitLab operations.
 

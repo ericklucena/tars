@@ -44,8 +44,8 @@ resolved guidelines, a target and a place to write output, and `/tars` shows the
 - [x] **1.4 Rule format and baseline profile (M, spec).** The rule file format and rule
   references (R4), their check in `npm run check:docs`, and the language-neutral `profiles/baseline`.
 - [x] **1.5 React profile (S).** `profiles/react-vite` rules in the format agreed in 1.4.
-- [ ] **1.6 Java profiles (M, spec).** `profiles/java-spring` and `profiles/java-jersey`, in the
-  format agreed in 1.4.
+- [x] **1.6 Java profiles (M, spec).** `profiles/java` (the language rules both
+  frameworks share), `profiles/java-spring` and `profiles/java-jersey`, in the format agreed in 1.4.
 - [ ] **1.7 Output store (S).** Writing to `.tars/<type>/<timestamp>-<slug>.<ext>` and creating
   `.tars/.gitignore` on first write (C5).
 - [ ] **1.8 Target resolution (M).** Working tree, branch against base, commit range, and default
@@ -69,6 +69,9 @@ Wanted but not planned into steps yet. Each says what it is and what it waits fo
 - **`/tars-explain`, `/tars-onboard`, `/tars-test-gaps` (E1, O1, TG1).** Waits for the pilot.
 - **`/tars-diagram`, `/tars-design-doc`, `/tars-adr`, `/tars-impact` (D1, A1).** Waits for the commands above.
 - **GitHub adapter.** Waits for a need.
+- **Kotlin profile.** A Kotlin-only Gradle project matches the `java` profile through
+  `build.gradle.kts` and gets Java rules (accepted in 1.6). A `kotlin` profile and a narrower
+  `java` marker. Waits for a Kotlin project on the team.
 
 ## Housekeeping
 
