@@ -1,0 +1,127 @@
+# Product
+
+What TARS does, requirement by requirement. Requirement ids are cited by the plan and by commit
+messages. How it is built: [architecture.md](architecture.md). Which tools: [stack.md](stack.md).
+
+## Goals
+
+| # | Goal | Slice |
+|---|---|---|
+| G1 | Reviews that are consistent, deep and traceable to a rule | 2 |
+| G2 | Every MR gets a description that follows one standard | 3 |
+| G3 | Standard onboarding guides, explanations and test-gap reports | Later |
+| G4 | Architecture support: diagrams, design docs, ADRs, impact analysis | Later |
+
+## Users and environment
+
+- **Users:** the author first, then their team. Not public.
+- **Agents:** Junie CLI is the main target. Claude Code is supported where the two formats overlap.
+- **Systems:** GitLab, self-hosted. Jira Cloud.
+- **Stacks:** language-neutral core. Bundled profiles for Java Spring Boot, Java Jersey and React
+  with Vite.
+- **Operating systems:** Linux (most of the team) and macOS. Windows is not supported.
+- **Requires:** Node 24 or later. `glab` only for GitLab operations.
+
+## Voice
+
+TARS is named after the robot in *Interstellar*, and talks like it.
+
+- Short and direct. Findings first, no preamble, no filler, no softened bad news.
+- Humor only in chat, never in files, MR descriptions or GitLab comments. Never aimed at the
+  developer, never next to a blocker.
+- `voice.humor` (0–100) maps to bands. The number matters only through its band:
+
+| Range | Behaviour |
+|---|---|
+| 0 | No humor |
+| 1–40 | At most one dry line per response, in the summary only |
+| 41–75 | TARS-style remarks allowed, still never inside findings |
+| 76–100 | Same as 75, and TARS warns the user |
+
+- Honesty is not configurable.
+
+## Functional requirements
+
+### Core (C)
+
+| ID | Requirement |
+|---|---|
+| C1 | Detect the project's stacks from marker files. A repo can match several stacks. `stacks` in config overrides detection. |
+| C2 | Resolve guidelines in three layers: project, then stack profile, then baseline. Higher layers win. Every output records the sources it used. |
+| C3 | Read config from `~/.tars/config.yml` and `<project>/.tars/config.yml`, the project file winning. Every key has a default. Invalid config produces a clear error naming the key. |
+| C4 | Apply the voice rules above. |
+| C5 | Write generated output to `.tars/<type>/<timestamp>-<slug>.<ext>`. On first write, create `.tars/.gitignore` that ignores output folders, leaving the project's own `.gitignore` untouched. |
+| C6 | Resolve a target from: working tree (staged and unstaged), current branch against its base, an MR by number or URL, or a commit range. Detect the default base branch. |
+| C7 | `/tars` shows the config in effect, detected stacks and guideline layers, and changes a setting (`/tars humor 60`). |
+
+### Git host (V)
+
+| ID | Requirement |
+|---|---|
+| V1 | One adapter defines the host operations: fetch MR, fetch diff refs, update description, post note, post inline discussion. |
+| V2 | GitLab adapter uses `glab`, works with self-hosted instances via `vcs.url`. |
+| V3 | Nothing is written to GitLab without showing a preview and getting explicit confirmation. |
+| V4 | Without `glab` or authentication, local-only work still runs. TARS says what is missing and how to fix it. |
+
+### Issue tracker (T)
+
+| ID | Requirement |
+|---|---|
+| T1 | Extract the ticket key from the start of the branch name, then from commit messages, using `tracker.keyPattern`. |
+| T2 | Build the ticket link from `tracker.baseUrl`. |
+| T3 | Later. Read ticket summary, description and acceptance criteria through Atlassian's remote MCP server. Optional: commands work without it. |
+
+### Review (R)
+
+| ID | Requirement |
+|---|---|
+| R1 | Three levels. `quick`: one pass, blockers and majors only. `standard` (default): full checklist and a verification pass. `deep`: five parallel specialists (correctness, security, performance, maintainability, tests), verification pass, ticket alignment. |
+| R2 | Output is JSON in a versioned review schema. A script validates it before rendering. Invalid output gets one repair attempt, then fails clearly. |
+| R3 | Severities are `blocker`, `major`, `minor`, `nit`, each with a fixed written definition. |
+| R4 | Every finding has a location, evidence from the code, a confidence level and a rule reference (or `baseline/general`). |
+| R5 | The verification pass drops findings it cannot back up with the code. The review records how many were dropped. |
+| R6 | Renderers: `chat`, `md`, `html` (opens in the browser), `gitlab` (summary note plus inline discussions; findings without a valid diff position go in the summary). |
+| R7 | Respect `review.ignore`. Large diffs are split by file or area. Anything not reviewed is listed in the output, never skipped silently. |
+| R8 | Posting to GitLab is idempotent: re-running on the same MR updates TARS's earlier comments instead of duplicating them. |
+| R9 | At `deep`, check the change against the ticket when T3 is available, otherwise record that the check was skipped. |
+
+### MR description (M)
+
+| ID | Requirement |
+|---|---|
+| M1 | Follow the TARS standard: Summary, Ticket, Changes, Reviewer guide, How it was tested, Risk and rollback are always present. Migrations and deployment notes, and Screenshots, only when relevant. No "N/A" sections. |
+| M2 | Title follows `mr.titleFormat`, default `{key} {type}: {summary}`, type from `feat`, `fix`, `refactor`, `chore`, `docs`, `test`, `perf`. |
+| M3 | Inputs: diff, commits, ticket key, and the latest review JSON for the same target if one exists. |
+| M4 | "How it was tested" is based on evidence (changed tests, test commands in commits). When there is none, the description says so. |
+| M5 | Save the draft to `.tars/mr/`. Updating the MR follows V3. When the MR already has a description, ask whether to replace it or merge with it. |
+
+### Later
+
+| ID | Requirement |
+|---|---|
+| E1 | `/explain <path or topic>` produces an explanation in a fixed structure: purpose, entry points, flow, dependencies, gotchas. |
+| O1 | `/onboard` produces a repository guide in a fixed structure: what it does, how to run, how to test, architecture overview, conventions, where to start. |
+| TG1 | `/test-gaps [target]` lists changed or risky code without tests, ranked by risk, with suggested test cases in the stack's test style. |
+| D1 | `/diagram <subject>` produces Mermaid source (sequence, component, C4, ER) and optionally renders it to SVG. |
+| A1 | `/design-doc`, `/adr` and `/impact` produce documents in fixed templates, grounded in the actual code. |
+
+## Non-functional requirements
+
+| ID | Requirement |
+|---|---|
+| N1 | **Consistency.** Measured by the evaluation suite ([testing.md](testing.md)). Initial targets: the same blockers in at least 4 of 5 runs on the same input; `standard` finds at least 70% of seeded blockers and majors, `deep` at least 80%. Tuned after slice 2. |
+| N2 | **Safety.** TARS writes only inside `.tars/`. Writing anywhere else, or to GitLab or Jira, needs confirmation. |
+| N3 | **Secrets.** No tokens in config or output. Authentication belongs to `glab` and the Jira integration. |
+| N4 | **Install.** Scripts ship pre-built. Nothing to install beyond Node, and `glab` for GitLab features. |
+| N5 | **Portability.** Works in Junie CLI. Works in Claude Code where formats overlap. Differences are documented. |
+| N6 | **Cost.** Rendering is done by scripts, not the model. `quick` stays cheap enough to run on every change. |
+| N7 | **Privacy.** Code goes only to the agent's own model and to the configured GitLab and Jira. |
+| N8 | **Versioning.** The extension follows semantic versioning. Schemas carry their own version. |
+| N9 | **Brevity.** Chat summaries fit on one screen. Files carry only the sections that apply. |
+
+## Out of scope
+
+- Approving or merging MRs.
+- CI pipeline integration.
+- GitHub support (the adapter allows it later).
+- Public marketplace publication.
