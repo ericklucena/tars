@@ -14,6 +14,8 @@ export interface DocsFs {
   exists(path: string): boolean;
   /** File content, or undefined for a folder or a missing file. */
   read(path: string): string | undefined;
+  /** Entry names of a folder, empty when it is missing. */
+  list(path: string): string[];
 }
 
 export interface AnchorSets {

@@ -8,8 +8,8 @@ How TARS is put together and what may depend on what. What it does: [product.md]
 |---|---|---|
 | Commands | Short entry points the user types (`/tars`, `/tars-review`, `/tars-mr-describe`). Every command name is `tars` or starts with `tars-` ([why](extension-format.md#components)) | The user |
 | Skills | Procedures and knowledge (review procedure, MR standard, voice, project context) | The agent, when a command or task needs them |
-| Subagents | Focused reviewers for `deep` reviews | The `code-review` skill |
-| Profiles | Guidelines for a stack, plus a language-neutral baseline | Loaded by `project-context` |
+| Subagents | Focused reviewers for `deep` reviews | The `tars-code-review` skill |
+| Profiles | Guidelines for a stack, plus a language-neutral baseline | Loaded by `tars-project-context` |
 | Scripts | Node scripts for everything deterministic: config, detection, validation, rendering, GitLab calls | Skills, as `node ../../scripts/<name>.mjs` ([how](extension-format.md#scripts)); commands hand off to skills |
 | Schemas | JSON Schemas for review output and config | Scripts and tests |
 
@@ -22,12 +22,12 @@ belongs in a script, not in a prompt.
   resolution, schema validation, renderers other than `gitlab`) and **adapters** (`vcs/gitlab`,
   later `tracker/jira`).
 - Core never imports an adapter. Adapters implement an interface that core defines.
-- Only the `vcs` adapter and the `vcs` skill know about GitLab.
+- Only the `vcs` adapter and the `tars-vcs` skill know about GitLab.
 - Only files under `profiles/` name a specific stack.
 
 ## Guideline resolution
 
-Used by every command, through the `project-context` skill and its script.
+Used by every command, through the `tars-project-context` skill and its script.
 
 1. **Project layer:** `.tars/guidelines/`, `.junie/guidelines.md`, `AGENTS.md`, `CLAUDE.md`,
    `CONTRIBUTING.md`, `README.md`, `docs/`, and any paths in `guidelines.extra`.

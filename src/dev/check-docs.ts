@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { checkMarketplace } from "./docs/extension.ts";
 import { readMarkdown } from "./docs/markdown.ts";
 import {
   type AnchorCache,
@@ -52,6 +53,13 @@ function main(): number {
         return undefined;
       }
     },
+    list: (path) => {
+      try {
+        return readdirSync(join(root, path));
+      } catch {
+        return [];
+      }
+    },
   };
 
   const files = listDocs(root);
@@ -63,9 +71,16 @@ function main(): number {
     if (file === AGENT_INDEX) problems.push(...checkAgentIndex(file, facts, fs, topLevelFolders()));
   }
 
+  const packageJson: { version: string } = JSON.parse(
+    readFileSync(join(root, "package.json"), "utf8"),
+  );
+  const extension = checkMarketplace(fs, packageJson.version);
+  problems.push(...extension.problems);
+  const fileCount = files.length + extension.files;
+
   for (const problem of sortProblems(problems)) console.log(formatProblem(problem));
   if (problems.length === 0) {
-    console.log(`check-docs: ${files.length} files, no problems`);
+    console.log(`check-docs: ${fileCount} files, no problems`);
     return 0;
   }
   console.log(`check-docs: ${problems.length} ${problems.length === 1 ? "problem" : "problems"}`);

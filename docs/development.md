@@ -16,8 +16,19 @@ It is confirmed by step 0.4.
 
 ## Set up and run
 
-Needs Node 24 or later. Run `npm ci` once. Installing the extension in Junie from this
-repository as a local marketplace arrives in step 0.5.
+Needs Node 24 or later. Run `npm ci` once.
+
+**Install the extension from this repository** (the repository folder is the marketplace):
+
+- Junie: `/extensions`, Marketplaces, add the repository folder as a local marketplace, then
+  install `tars` at project scope in the project where you want it. Local marketplaces refresh
+  when Junie starts.
+- Claude Code: `/plugin marketplace add <repository folder>`, then
+  `/plugin install tars@tars` (project scope). For one session without installing:
+  `claude --plugin-dir extensions/tars`.
+
+Then run `/tars`: it answers `TARS <version>`. In Junie CLI type some text after it
+(`/tars status`); the CLI does not run a command with nothing after it.
 
 | Script | Does |
 |---|---|
@@ -36,7 +47,7 @@ Try it: `node extensions/tars/scripts/version.mjs` prints the name and version a
 
 In order, once they exist:
 
-1. `npm run check`: type check, lint, docs check, tests (extension check in step 0.5).
+1. `npm run check`: type check, lint, docs check, extension check, tests.
 2. `npm run build`: rebuilds the bundles; there must be no diff in `extensions/tars/scripts/`
    beyond what you changed. CI enforces it with `npm run check:bundles`.
 

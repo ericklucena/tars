@@ -7,7 +7,7 @@ evaluation suite. CI runs on Linux only; there are no macOS runners.
 
 | Layer | What it checks | Where |
 |---|---|---|
-| Static | Type check, lint, JSON schema and manifest validity, skill and command front matter, cross-references (every skill a command names exists, names are unique), [docs links](#docs-check) | `npm run check` |
+| Static | Type check, lint, JSON schema validity, [docs links](#docs-check), and the [extension check](extension-format.md#extension-check) (manifests, front matter, names, cross-references) | `npm run check` |
 | Unit | Config merge and validation (C3), stack detection on fixture folders (C1), guideline layer order (C2), ticket key extraction (T1), target resolution on temporary git repos (C6) | `node:test`, next to the code |
 | Renderer snapshots | A fixed review JSON rendered to chat, Markdown, HTML and GitLab payloads must match the saved expected output (R6) | test vectors, see below |
 | GitLab adapter | A fake `glab` first on `PATH` records calls and returns canned responses: confirmation (V3), payloads, no duplicate re-posting (R8) | no real GitLab |

@@ -1,0 +1,13 @@
+{
+  "name": "tars",
+  "owner": { "name": "Erick Lucena" },
+  "description": "TARS Ain't Regular Skills: consistent code reviews, merge request descriptions, codebase explanations and design work for Junie and Claude Code.",
+  "plugins": [
+    {
+      "name": "tars",
+      "source": "./extensions/tars",
+      "description": "Code reviews, merge request descriptions, codebase explanations and design work, the same way every time.",
+      "author": { "name": "Erick Lucena" }
+    }
+  ]
+}

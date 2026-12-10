@@ -73,7 +73,7 @@ screen writes the entry for you.
 | Component | Format TARS uses | Notes |
 |---|---|---|
 | Skill | `skills/<name>/SKILL.md`, front matter `name` and `description` | Both tools find it by `description`. Claude Code namespaces it `/tars:<name>`; Junie also offers `/<name>` and `$<name>`. |
-| Command | `commands/<name>.md`, front matter `description` and `allowPromptArgument: true`, body a short prompt with no `$` placeholder | Called `/tars:<name> text` in Claude Code and `/<name> text` in Junie; both pass the text to the model (E7). Junie treats every `$word` in the body as a required named argument, so a body with `$ARGUMENTS` never runs there (E7). Junie does not namespace extension commands: two extensions with the same command name show as one (C2), and built-in names such as `/review` are taken. |
+| Command | `commands/<name>.md`, front matter `description` and `allowPromptArgument: true`, body a short prompt with no `$` placeholder | Called `/tars:<name> text` in Claude Code and `/<name> text` in Junie; both pass the text to the model (E7). Junie treats every `$word` in the body as a required named argument, so a body with `$ARGUMENTS` never runs there (E7). Junie does not namespace extension commands: two extensions with the same command name show as one (C2), and built-in names such as `/review` are taken. In Junie CLI 26.11.1 neither a command nor a skill runs when it is typed with no text after it; with text it works (`/tars status`, checked in 0.5). This is CLI behaviour: the Junie IDE plugin is expected to run them without text, not yet checked. |
 | Subagent | `agents/<name>.md`, front matter `name` and `description`, body the system prompt | Claude Code names it `tars:<name>`. Junie names it `<name>`. Both delegate by `description` (E2, E5b); Junie cannot call one by a slash command. Plugin subagents in Claude Code ignore `hooks`, `mcpServers` and `permissionMode`. |
 | Hook | `hooks/hooks.json` with a top-level `hooks` key | Both run a `UserPromptSubmit` command hook (E2, E5b). |
 | Guideline | `guidelines/<name>.md` | Junie applies it to every task (E5b); Claude Code has no such component. |
@@ -133,7 +133,7 @@ non-interactive mode; interactive prompting and the allowlist are not verified.
 | Marketplace manifest `.junie-extension/marketplace.json` | works (E4); not needed | ignored |
 | Plugin manifest `.claude-plugin/plugin.json` | works, no `extension.json` needed (E3b) | works (E1) |
 | Skill | works; script found by relative path (E3b, E6) | works; relative path and `${CLAUDE_SKILL_DIR}` (E2, E6b) |
-| Command | works with `allowPromptArgument: true` and no placeholder; a `$ARGUMENTS` body never runs (E7) | works, with or without `$ARGUMENTS` (E2, E7) |
+| Command | works with `allowPromptArgument: true` and no placeholder; a `$ARGUMENTS` body never runs (E7); in the CLI, does not run with no text after it (0.5) | works, with or without `$ARGUMENTS` (E2, E7) |
 | Subagent | works, by delegation (E5b) | works as `spike:echo` (E2) |
 | Hook | works, `${CLAUDE_PLUGIN_ROOT}` expanded in the command (E5b) | works (E2) |
 | Guideline folder | works (E3b, E5b) | not a component |
@@ -162,15 +162,48 @@ non-interactive mode; interactive prompting and the allowlist are not verified.
 2. Commands are short and hand off to a skill; they carry no script path and no logic.
 3. A command takes free text only: `allowPromptArgument: true` in the front matter and no `$`
    placeholder in the body (no `$ARGUMENTS`, no `$name`). Both tools then hand the text to the
-   model (E7).
+   model (E7). Because Junie CLI does not run a command or skill with no text after it, a command
+   must do its default job whatever the text says. Docs show the bare command (`/tars`) and
+   mention that in Junie CLI any text is needed after it (`/tars status`).
 4. Skills run bundled scripts as `node ../../scripts/<name>.mjs …`, relative to the skill folder.
-5. Every command is named `tars` or `tars-<name>` (`/tars-review`, `/tars-mr-describe`), so it
-   cannot clash with a Junie built-in such as `/review` or with another extension in Junie's flat
-   namespace. Claude Code adds its own prefix: `/tars:tars-review`.
+5. Every command, skill and subagent is named `tars` or `tars-<name>` (`/tars-review`,
+   `/tars-mr-describe`, the skill `tars-code-review`), and a name is used once across the three.
+   Commands cannot then clash with a Junie built-in such as `/review` or with another extension
+   in Junie's flat namespace, and Junie offers every skill as `/<skill-name>` too, so skills
+   share that namespace. Claude Code adds its own prefix: `/tars:tars-review`.
 6. No `${CLAUDE_*}` variables in skill or command bodies, no executable bits, no `bin/`.
 7. Hook scripts take paths as arguments.
 8. Guidelines for Junie go in `guidelines/`; anything Claude Code also needs goes in a skill.
 9. No shell scripts, in the extension or in the repository's own tooling.
+
+## Extension check
+
+`npm run check:docs` also reads `.claude-plugin/marketplace.json` and every plugin it lists
+(`src/dev/docs/extension.ts`, `src/dev/docs/frontmatter.ts`). Output is `file:line: problem`, in
+the same list as the docs problems; the success line counts the extension files too.
+
+Front matter must open on line 1 with `---`, close with `---`, and hold only flat `key: value`
+lines (strings, `true`/`false`, quoted values, `#` comments).
+
+| Rule | Problem |
+|---|---|
+| Marketplace and plugin manifests exist and parse | `missing`, `invalid JSON: <message>` |
+| Marketplace has `name`, `owner.name`, `plugins`; plugin has `name`, `version`, `description`, `author.name` | `missing key: <key>` |
+| Each plugin entry has `name` and `source` | `plugins[i]: missing key: name` / `source` |
+| `source` starts with `./`, has no `..`, and the folder exists | `plugins[i]: source must start with ./ and stay inside the repository: <source>`, `plugins[i]: plugin folder not found: <source>` |
+| Plugin name equals the entry name; plugin version equals `package.json` | `name differs from marketplace entry: <a> vs <b>`, `version differs from package.json: <a> vs <b>` |
+| No `.junie-extension/` or `extension.json`, at the root or in a plugin; no `bin/` | `must not exist (TARS uses .claude-plugin/ only)`, `bin/ not allowed` |
+| Front matter is readable | `front matter missing (must open on line 1 with ---)`, `front matter not closed (missing ---)`, `front matter: cannot read line: <line>` |
+| Command: `description`, `allowPromptArgument: true` | `missing key: <key>`, `allowPromptArgument must be true` |
+| Skill: `name` (equals its folder) and `description`; subagent: `name` (equals its file name) and `description` | `missing key: <key>`, `name differs from folder: <a> vs <b>` (`file name` for a subagent), `not found` for a skill folder without `SKILL.md` |
+| Names are `tars` or `tars-*`, unique across commands, skills and subagents | `name must be tars or start with tars-: <name>`, `name already used by <path>: <name>` |
+| Command bodies have no placeholder (`$` then a letter, `_` or `{`) | `command placeholder not allowed: <match>` |
+| No body has a `${CLAUDE_*}` variable | `CLAUDE variable not allowed: <match>` |
+| Every `tars-*` name in a command body is a skill or subagent | `unknown skill or subagent: <name>` |
+| Every `../../scripts/<file>` in a skill body exists in the plugin's `scripts/` | `script not found: <path>` |
+
+Not checked: executable bits (git does not keep them in a way both hosts agree on), and the
+wording of descriptions.
 
 ## Spike log
 

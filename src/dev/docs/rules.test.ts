@@ -15,6 +15,7 @@ function memoryFs(files: Record<string, string>, folders: string[] = []): DocsFs
   return {
     exists: (path) => path === "." || all.has(path),
     read: (path) => files[path],
+    list: () => [],
   };
 }
 

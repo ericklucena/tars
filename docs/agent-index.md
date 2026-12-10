@@ -57,6 +57,15 @@ the steps in [plan.md](plan.md) create them.
 | Check scripts | `src/dev/check-bundles.ts` |
 | Guidelines | [testing.md](guidelines/testing.md) § CI |
 
+### Extension
+
+| | |
+|---|---|
+| Marketplace | `.claude-plugin/marketplace.json` |
+| Plugin | `extensions/tars/.claude-plugin/plugin.json`, `extensions/tars/commands/`, `extensions/tars/skills/` |
+| Check | `src/dev/docs/extension.ts`, `src/dev/docs/frontmatter.ts` |
+| Guidelines | [extension-format.md](guidelines/extension-format.md) |
+
 ## Generated files: never edit by hand
 
 | File | Source | Regenerate |
@@ -67,6 +76,6 @@ the steps in [plan.md](plan.md) create them.
 
 | Command | What it proves |
 |---|---|
-| `npm run check` | Types, lint, docs links and index paths, tests. The extension check arrives in 0.5 |
+| `npm run check` | Types, lint, docs links and index paths, the extension check, tests |
 | `npm run build` | Bundles build |
 | `npm run check:bundles` | Bundles are rebuilt and match the commit (CI) |
