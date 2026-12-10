@@ -112,6 +112,31 @@ user's project as its working directory.
 `--allowedTools "Bash(node *)"` or the user is asked. Junie ran `node` without asking in
 non-interactive mode; interactive prompting and the allowlist are not verified.
 
+## Project guideline files
+
+What each tool reads from a user's project, as the vendors document it (read 2026-12-10). TARS's
+own rule is in [architecture.md § Guideline resolution](architecture.md#guideline-resolution).
+
+**Junie CLI** (`guidelines-and-memory`). It looks for guidelines in this order: `.junie/AGENTS.md`
+in the project root; `AGENTS.md` in the project root, "combined with `.junie/playbook.md` and
+every `.junie/rules/*.md` file, if present"; `.junie/guidelines.md` or `.junie/guidelines/`, the
+legacy format, still supported. The page does not say whether the first match wins or all found
+sources are combined, whether `.junie/guidelines/` is read recursively, or whether the legacy
+format is used only when the others are missing. A user-level `~/.junie/AGENTS.md` is read too;
+when both exist, project guidelines win a conflict.
+
+**Claude Code** (`memory`). `./CLAUDE.md` or `./.claude/CLAUDE.md`, `.claude/rules/*.md` (recursive;
+front matter `paths` limits a rule to matching files; no other key is read), `CLAUDE.local.md`,
+and `CLAUDE.md` in subfolders, loaded when a file there is read. `AGENTS.md` and
+`.claude/AGENTS.md` are read only when there is no `CLAUDE.md` in the working directory or above
+(v2.1.277 or later). A line `@path` imports a file, relative to the importing file, up to four
+hops, skipping code spans and fenced blocks. Files are concatenated, not overridden; Claude Code
+says that when two instructions contradict each other it "may pick one arbitrarily".
+
+**Where TARS differs.** It reads the files of both tools, whichever runs, and gives them a fixed
+order, so a conflict has one answer. It follows `@` imports in the `claude` files only; it does
+not read personal files or files in subfolders.
+
 ## Updates and install
 
 - Junie copies a local-folder extension to its cache and refreshes the copy on the next start when

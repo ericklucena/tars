@@ -15363,13 +15363,14 @@ var profile_v1_default = {
 // src/core/stacks/profiles.ts
 var ProfileError = class extends Error {
 };
+var RESERVED = ["baseline"];
 var ajv2 = new import__2.Ajv2020({ strict: true, allErrors: true });
 ajv2.addKeyword({ keyword: "x-schemaVersion", schemaType: "string" });
 var check2 = ajv2.compile(profile_v1_default);
 async function loadProfiles(dir) {
   let entries;
   try {
-    entries = (await readdir(dir, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+    entries = (await readdir(dir, { withFileTypes: true })).filter((e) => e.isDirectory() && !RESERVED.includes(e.name)).map((e) => e.name).sort();
   } catch (e) {
     throw new ProfileError(`cannot read profiles folder ${dir}: ${e.message}`);
   }

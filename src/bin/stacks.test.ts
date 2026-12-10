@@ -75,6 +75,12 @@ test("an unknown profile in config exits 1", () => {
   );
 });
 
+test("baseline is not a stack profile", () => {
+  const r = run([], projectWith("stacks: [baseline]\n"));
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /stacks\[0\]: unknown profile "baseline"/);
+});
+
 test("config.mjs reports the same unknown profile", () => {
   const dir = projectWith("stacks: [nope]\n");
   const r = spawnSync(process.execPath, [resolve("extensions/tars/scripts/config.mjs")], {

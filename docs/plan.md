@@ -38,7 +38,7 @@ resolved guidelines, a target and a place to write output, and `/tars` shows the
 - [x] **1.2 Stack detection (S).** Detection from marker files, several stacks per repo, `stacks`
   override (C1). Fixture folders for Spring Boot, Jersey, React with Vite, a mixed repo and an
   unknown one.
-- [ ] **1.3 Guideline resolution (M, spec).** The three layers and their precedence, and the
+- [x] **1.3 Guideline resolution (M, spec).** The three layers and their precedence, and the
   record of sources each output carries (C2). Spec covers which project files are read and the
   shape of the resolved result.
 - [ ] **1.4 Baseline and React profile (M, spec).** Content of `profiles/baseline` and
@@ -59,6 +59,9 @@ resolved guidelines, a target and a place to write output, and `/tars` shows the
 
 Wanted but not planned into steps yet. Each says what it is and what it waits for.
 
+- **Guidelines in subfolders.** `AGENTS.md` and `CLAUDE.md` below the project root (both vendors
+  read them for files in that folder). Not read since 1.3: a review would have to apply each one
+  only to changed files under its folder. Waits for the review steps in slice 2.
 - **Slices 2 and 3 in detail.** Planned into steps when slice 1 is close to done.
 - **Dogfood and pilot.** Two weeks of the author's own use, tuning rubric, profiles and voice, then
   one or two teammates through the private marketplace. Waits for slice 3.
@@ -72,8 +75,7 @@ Wanted but not planned into steps yet. Each says what it is and what it waits fo
 Work on the codebase itself that no step owns. Each item says what was seen, what is known, what
 is not, and the options, so it can be picked up cold.
 
-- **Later steps to adjust after 0.4.** 1.3 reads `.junie/AGENTS.md` and `.junie/rules/*.md` as
-  Junie guideline sources. Commands from 2.x take free text only (see the rules in
+- **Later steps to adjust after 0.4.** Commands from 2.x take free text only (see the rules in
   extension-format.md), and an evaluation run cannot call a command by name in Junie. Junie CLI
   does not run a command typed with nothing after it (found in 0.5), so help and usage text for
   1.9 and 2.x show the Junie CLI form with text (`/tars status`).

@@ -84,6 +84,14 @@ the steps in [plan.md](plan.md) create them.
 | Fixture repositories | `evals/repos/` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Stack detection |
 
+### Guidelines
+
+| | |
+|---|---|
+| Code | `src/core/guidelines/`, `src/bin/guidelines.ts` |
+| Fixture with guideline files | `evals/repos/mixed/` |
+| Guidelines | [architecture.md](guidelines/architecture.md) § Guideline resolution, [extension-format.md](guidelines/extension-format.md) § Project guideline files |
+
 ## Generated files: never edit by hand
 
 | File | Source | Regenerate |

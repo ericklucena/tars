@@ -17,6 +17,9 @@ export interface Profile {
 
 export class ProfileError extends Error {}
 
+/** Folders under `profiles/` that are not stack profiles: they have no `profile.json`. */
+export const RESERVED = ["baseline"];
+
 const ajv = new Ajv2020({ strict: true, allErrors: true });
 ajv.addKeyword({ keyword: "x-schemaVersion", schemaType: "string" });
 const check = ajv.compile(schema);
@@ -26,7 +29,7 @@ export async function loadProfiles(dir: string): Promise<Profile[]> {
   let entries: string[];
   try {
     entries = (await readdir(dir, { withFileTypes: true }))
-      .filter((e) => e.isDirectory())
+      .filter((e) => e.isDirectory() && !RESERVED.includes(e.name))
       .map((e) => e.name)
       .sort();
   } catch (e) {

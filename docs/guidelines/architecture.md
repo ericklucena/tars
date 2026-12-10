@@ -29,17 +29,69 @@ belongs in a script, not in a prompt.
 
 ## Guideline resolution
 
-Used by every command, through the `tars-project-context` skill and its script.
+Used by every command, through the `tars-project-context` skill and its script. Three layers,
+highest first; on a conflict a higher layer wins, and within the project layer an earlier source
+wins. The script lists sources, in order, with their paths; it does not put their text in its
+output. The skill reads the files.
 
-1. **Project layer:** `.tars/guidelines/`, `.junie/guidelines.md`, `AGENTS.md`, `CLAUDE.md`,
-   `CONTRIBUTING.md`, `README.md`, `docs/`, and any paths in `guidelines.extra`.
-2. **Stack layer:** bundled profiles chosen from marker files ([how](#stack-detection)).
-   - `java-spring`: `pom.xml` or `build.gradle` with Spring Boot dependencies
-   - `java-jersey`: Jersey / JAX-RS dependencies
-   - `react-vite`: `package.json` with `react` and `vite`
-3. **Baseline layer:** language-neutral rules.
+**Project layer**, in this order:
 
-Higher layers win. Every output records which sources it used.
+| # | Source | `kind` |
+|---|---|---|
+| 1 | `.tars/guidelines/**/*.md` (recursive, sorted by path) | `tars` |
+| 2 | each path in `guidelines.extra`, in config order; a folder means its `**/*.md` | `extra` |
+| 3 | `.junie/AGENTS.md`, `AGENTS.md`, `.junie/playbook.md`, `.junie/rules/*.md`, `.junie/guidelines.md`, `.junie/guidelines/*.md` | `junie` (`AGENTS.md`: `agents`) |
+| 4 | `CLAUDE.md`, `.claude/CLAUDE.md`, `.claude/AGENTS.md`, `.claude/rules/**/*.md` | `claude` |
+| 5 | files that the `claude` files import with `@path` | `import` |
+| 6 | `CONTRIBUTING.md` | `contributing` |
+| 7 | `README.md` | `readme` |
+
+- Both tools' files are read whichever tool runs, so a team using Junie and one using Claude Code
+  get the same review. Where a vendor reads only one of them, TARS reads all
+  ([what the vendors read](extension-format.md#project-guideline-files)).
+- **Imports.** In the `claude` files, an `@path` outside code spans and fenced blocks is followed,
+  relative to the importing file, up to 4 hops, as Claude Code does. A word with no `/` or `.`
+  (`@Override`) is not a path. Only files inside the project are added; others give a warning.
+  So a `CLAUDE.md` that only says `@AGENTS.md` works.
+- **Path-scoped rules.** A `.claude/rules` file whose front matter has `paths` keeps them in its
+  record, so a skill applies the rule only to matching files.
+- **Each file once**, at its first place. A symlink counts as the file it leads to; one that
+  leads outside the project is skipped with a warning.
+- **Not read:** `docs/` (a folder of notes, records and drafts is not a rule set; name what
+  counts in `guidelines.extra`), personal files (`CLAUDE.local.md`, `~/.junie/AGENTS.md`,
+  `~/.claude/…`), so every teammate gets the same sources, and `AGENTS.md` or `CLAUDE.md` in
+  subfolders (a review would need per-file scoping).
+- Files over 256 KiB, and unreadable files, are skipped with a warning. A `guidelines.extra` path
+  that does not exist, is absolute or leaves the project is a warning too, not a config error:
+  the config is valid, the project changed.
+
+**Stack layer.** For each stack ([how they are found](#stack-detection)), sorted by name, the
+`**/*.md` files of its profile folder, sorted. Stacks do not outrank each other.
+
+**Baseline layer.** `profiles/baseline/**/*.md`: language-neutral rules. `baseline` is a
+reserved folder name: it has no `profile.json`, is never detected, and `stacks: [baseline]` is an
+unknown profile.
+
+**Source record.** Every output that uses guidelines carries the list of what it used:
+
+```json
+{ "layer": "project", "id": "AGENTS.md", "kind": "agents" }
+{ "layer": "stack", "id": "tars:profiles/java-spring/rules.md", "profile": "java-spring" }
+{ "layer": "baseline", "id": "tars:profiles/baseline/general.md" }
+```
+
+`id` is the project-relative path (`/`-separated) for project files and
+`tars:profiles/<folder>/<file>` for bundled ones. With `tarsVersion` it pins the text used. The
+review and MR schemas embed this list.
+
+**The `guidelines` script:** `node ../../scripts/guidelines.mjs [--project <dir>]`.
+
+- **Exit 0:** one JSON line: `root`, `tarsVersion`, `stacks` (as the `stacks` script prints
+  them), `layers` (three, each with `sources`: `id`, absolute `path`, `bytes`, and `kind`,
+  `profile` or `paths` where they apply) and `warnings`, strings of the form `<where>: <problem>`
+  (`guidelines.extra: not found: docs/old.md`, `CLAUDE.md: import not found: x.md`,
+  `AGENTS.md: skipped, larger than 256 KiB`).
+- **Exit 1:** invalid config, as `config.mjs`. **Exit 2:** the script cannot run, as `stacks.mjs`.
 
 ## Stack detection
 
@@ -56,7 +108,8 @@ Detection rules live in each profile, so core code names no stack. Each profile 
 }
 ```
 
-- `name` equals the folder. `description` is one line.
+- `name` equals the folder. `description` is one line. The folder `baseline` is reserved and is
+  skipped when profiles load.
 - `detect` is a non-empty list of markers; the profile matches when **any** marker matches. A
   marker matches a file whose base name equals `file` and whose text matches **all** `contains`
   regular expressions (flag `m`); with no `contains` the file existing is enough. Files over

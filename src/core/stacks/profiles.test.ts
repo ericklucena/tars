@@ -82,3 +82,11 @@ test("a bad regular expression names the profile and the marker file", async () 
 test("a missing profiles folder", async () => {
   await assert.rejects(loadProfiles("/nonexistent/tars"), ProfileError);
 });
+
+test("the reserved baseline folder is not a profile", async () => {
+  const dir = await dirWith({ alpha: JSON.stringify(GOOD), baseline: null });
+  assert.deepEqual(
+    (await loadProfiles(dir)).map((p) => p.name),
+    ["alpha"],
+  );
+});
