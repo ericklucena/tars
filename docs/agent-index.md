@@ -87,6 +87,15 @@ the steps in [plan.md](plan.md) create them.
 | Fixture repositories | `evals/repos/` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Stack detection |
 
+### Review
+
+| | |
+|---|---|
+| Schema | `schemas/review.v1.json` |
+| Code | `src/core/review/types.ts`, `src/core/review/rule-ref.ts` |
+| Test vectors | `src/core/review/vectors/` |
+| Guidelines | [architecture.md](guidelines/architecture.md) § Review schema, [product.md](guidelines/product.md) § Severities and confidence, R1–R5 |
+
 ### Output
 
 | | |

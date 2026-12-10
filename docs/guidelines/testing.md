@@ -65,7 +65,8 @@ something that is not there. It runs from the repository root and takes no optio
 ## Test vectors
 
 Review JSON files used by the renderer and validator tests are test vectors. A vector is never
-edited to make a test pass: if the vector is wrong, fix it in its own change and say why.
+edited to make a test pass: if the vector is wrong, fix it in its own change and say why. The
+review vectors are in `src/core/review/vectors/`.
 
 ## Before each release (manual)
 

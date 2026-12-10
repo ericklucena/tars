@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.0",
+  "tool": { "name": "tars", "version": "0.3.0" },
+  "createdAt": "2026-12-10T09:00:00Z",
+  "level": "quick",
+  "target": {
+    "kind": "worktree",
+    "label": "worktree",
+    "branch": null,
+    "refs": {
+      "base": null,
+      "head": null,
+      "baseSha": "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+      "startSha": null,
+      "headSha": null
+    },
+    "files": [
+      { "path": "README.md", "status": "modified", "additions": 1, "deletions": 1, "binary": false }
+    ],
+    "stats": { "files": 1, "additions": 1, "deletions": 1 }
+  },
+  "context": {
+    "stacks": [],
+    "sources": [{ "layer": "baseline", "id": "tars:profiles/baseline/general.md" }]
+  },
+  "summary": {
+    "headline": "No blockers or majors.",
+    "counts": { "blocker": 0, "major": 0, "minor": 0, "nit": 0 }
+  },
+  "findings": [],
+  "verification": { "ran": false, "dropped": 0 },
+  "coverage": { "notReviewed": [] },
+  "ticketAlignment": { "status": "not-run" },
+  "warnings": []
+}

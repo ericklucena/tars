@@ -3,8 +3,17 @@ import { join } from "node:path";
 import { defaultBase } from "./base.ts";
 import { EMPTY_TREE, git, gitTry } from "./git.ts";
 
-export type TargetKind = "worktree" | "branch" | "range";
-export type FileStatus = "added" | "modified" | "deleted" | "renamed" | "copied" | "type-changed";
+export const TARGET_KINDS = ["worktree", "branch", "range"] as const;
+export type TargetKind = (typeof TARGET_KINDS)[number];
+export const FILE_STATUSES = [
+  "added",
+  "modified",
+  "deleted",
+  "renamed",
+  "copied",
+  "type-changed",
+] as const;
+export type FileStatus = (typeof FILE_STATUSES)[number];
 
 export interface ChangedFile {
   path: string;

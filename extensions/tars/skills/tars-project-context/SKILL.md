@@ -40,7 +40,8 @@ then `stack`, then `baseline`. Read nothing it did not list. A source that has `
   project layer an earlier source wins. Stacks do not outrank each other.
 - **Citing a rule.** A rule from a stack or baseline file is cited as `<folder>/<area>#<id>`,
   for example `baseline/security#injection`. A finding that no rule backs cites
-  `baseline/general`. For a project-layer source, name the source `id` for now.
+  `baseline/general`. A project-layer source is cited as `project:<id>`, with the sentence
+  relied on quoted verbatim.
 
 ## Keep for the command that called you
 

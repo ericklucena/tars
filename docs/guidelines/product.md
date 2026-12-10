@@ -77,13 +77,37 @@ TARS is named after the robot in *Interstellar*, and talks like it.
 |---|---|
 | R1 | Three levels. `quick`: one pass, blockers and majors only. `standard` (default): full checklist and a verification pass. `deep`: five parallel specialists (correctness, security, performance, maintainability, tests), verification pass, ticket alignment. |
 | R2 | Output is JSON in a versioned review schema. A script validates it before rendering. Invalid output gets one repair attempt, then fails clearly. |
-| R3 | Severities are `blocker`, `major`, `minor`, `nit`, each with a fixed written definition. |
-| R4 | Every finding has a location, evidence from the code, a confidence level and a rule reference ([format](architecture.md#profile-rules); `baseline/general` when no rule applies). |
+| R3 | Severities are `blocker`, `major`, `minor`, `nit`, each with a fixed written definition ([below](#severities-and-confidence)). |
+| R4 | Every finding has a location, evidence from the code, a [confidence level](#severities-and-confidence) and a rule reference ([format](architecture.md#profile-rules); `baseline/general` when no rule applies). |
 | R5 | The verification pass drops findings it cannot back up with the code. The review records how many were dropped. |
 | R6 | Renderers: `chat`, `md`, `html` (opens in the browser), `gitlab` (summary note plus inline discussions; findings without a valid diff position go in the summary). |
 | R7 | Respect `review.ignore`. Large diffs are split by file or area. Anything not reviewed is listed in the output, never skipped silently. |
 | R8 | Posting to GitLab is idempotent: re-running on the same MR updates TARS's earlier comments instead of duplicating them. |
 | R9 | At `deep`, check the change against the ticket when T3 is available, otherwise record that the check was skipped. |
+
+### Severities and confidence
+
+Fixed definitions (R3, R4). The review skill quotes them.
+
+| Severity | Meaning |
+|---|---|
+| `blocker` | Must not merge. Wrong behaviour on a normal path, data loss or corruption, a security hole, a broken build or failing tests, or a broken public contract with no migration. |
+| `major` | Fix before merging. Wrong behaviour on a reachable edge case, an error that is swallowed or hidden, cost that grows with input on a hot path, risky new behaviour without tests, or a design choice that is expensive to undo. |
+| `minor` | Worth fixing; fine to merge without it. Readability, naming, small duplication, local structure, low-risk test gaps. |
+| `nit` | Taste that tooling does not catch. Never the reason a change waits. |
+
+A rule's `Severity` is the usual one. A finding moves **up** when the impact here is worse
+(reachable from untrusted input, hot path, data at stake) and **down** when it is contained (test
+code, a path nothing reaches yet, behind a flag); its `detail` then says why.
+
+| Confidence | Meaning |
+|---|---|
+| `high` | The code in the diff shows it; no assumption needed. |
+| `medium` | It rests on code outside the diff that was read, or on a stated assumption. |
+| `low` | Plausible, not confirmed from the code. |
+
+What each level reports, and what verification does with `low`, is decided with the review
+skill.
 
 ### MR description (M)
 

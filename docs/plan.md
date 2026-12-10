@@ -24,8 +24,60 @@ Every step is one reviewable change that builds, passes its checks and leaves th
 
     Slice 0  Foundation      ──▶ an empty TARS extension installs in Junie from this repo; checks run in CI
     Slice 1  Core            ──▶ /tars reports config, stacks and guideline layers correctly on sample repos
-    Slice 2  Review          ──▶ /tars-review writes validated JSON at three levels, rendered to chat and Markdown, meeting N1
+    Slice 2  Review          ──▶ /tars-review writes validated JSON at three levels, rendered to chat, Markdown and HTML, measured against N1
     Slice 3  GitLab and MR   ──▶ reviews and MR descriptions posted to real MRs on the self-hosted GitLab, no duplicates
+
+## Slice 2: Review
+
+When this slice is done, `/tars-review` reviews a working tree, branch or commit range at
+`quick`, `standard` or `deep`. The model writes review JSON, a script validates it, and scripts
+render it to chat, Markdown and HTML under `.tars/reviews/`. An evaluation run is recorded
+against the N1 targets at each level. The evaluation suite comes before `standard` and `deep`,
+so both are measured as they are built.
+
+- [x] **2.1 Review schema (M, spec).** `schemas/review.v1.json`, its TypeScript types and the
+  first test vectors, starting from the draft in `archive/brainstorm.md`. The spec covers the
+  target as the `target` script prints it, the source list from `guidelines`, the TARS version,
+  each finding's location with `side`, evidence, confidence and rule reference (R4), the count
+  dropped by verification (R5), a `coverage` block listing what was not reviewed and why (R7),
+  and ticket alignment with a `skipped` status (R9). It decides how a finding cites a
+  project-layer source and writes the fixed definitions of the four severities (R3). Updates the
+  schemas table in `architecture.md`.
+- [ ] **2.2 Review validation and save (M, spec).** A `review` script that reads the model's
+  draft JSON from a file inside `.tars/`, validates it with Ajv plus the checks a schema cannot
+  express (counts match the findings, ids unique, rule references parse and name a listed
+  source, location files are in the target, lines fall in the diff on the given side), prints
+  errors short enough for the model's one repair attempt (R2), and saves a valid review with
+  `writeOutput`. The spec covers options, error format and exit codes.
+- [ ] **2.3 Review scope (M, spec).** What is reviewed, decided before the model sees the diff:
+  `review.ignore` applied, binary and generated files left out, a large diff split into chunks by
+  file or folder within a line budget (R7). Everything left out is listed with its reason and
+  goes into `coverage`. The spec decides between an option on `target` and a script of its own.
+- [ ] **2.4 Chat and Markdown renderers (M).** `src/core/review/render/`, wired into the `review`
+  script. The chat block fits one screen (N9) and carries no humor. Snapshot tests on the
+  vectors from 2.1.
+- [ ] **2.5 `/tars-review` and the `quick` level (M, spec).** The `/tars-review` command and the
+  `tars-code-review` skill: project context, scope, one pass reporting blockers and majors only,
+  the JSON draft, the `review` script, one repair, the reply. The command reads level and target
+  from free text (`deep`, `branch`, `main..HEAD`), following the command rules in
+  `extension-format.md`. Run in Junie and in Claude Code; the Claude Code run closes the
+  Housekeeping item on running the shared skills there.
+- [ ] **2.6 Evaluation fixtures and scorer (M, spec).** Seeded defects on branches of the Java
+  and React fixture repositories in `evals/repos/`, with expected findings (file, line range,
+  severity, rule) for each, and a scorer in `src/dev/` that compares review JSON with them:
+  recall, false positives, stability across runs. The spec defines what counts as a match.
+- [ ] **2.7 Evaluation runner and first baseline (S, spec).** A runner that has Junie run the
+  review skill non-interactively N times per fixture (Junie only; Claude Code is checked by hand
+  at each level step), stores the results and scores them. First baseline at `quick`.
+- [ ] **2.8 `standard` level and verification pass (M).** The full checklist at every severity,
+  and a verification pass that drops findings the code does not back up and records how many
+  (R5); in the same agent or a `tars-review-verifier` subagent, decided in its plan. Evaluation
+  run against the 70% target.
+- [ ] **2.9 `deep` level (M, spec).** Five `tars-review-<area>` subagents, one per baseline area,
+  findings merged and de-duplicated, then verification. Ticket alignment recorded as skipped
+  (R9 waits for T3). Evaluation run against the 80% and 4-of-5 targets.
+- [ ] **2.10 HTML renderer (S).** The `html` renderer, written to `.tars/reviews/`; the reply
+  names the file and how to open it, the script opens nothing. Snapshot test.
 
 ## Later
 
@@ -33,8 +85,9 @@ Wanted but not planned into steps yet. Each says what it is and what it waits fo
 
 - **Guidelines in subfolders.** `AGENTS.md` and `CLAUDE.md` below the project root (both vendors
   read them for files in that folder). Not read since 1.3: a review would have to apply each one
-  only to changed files under its folder. Waits for the review steps in slice 2.
-- **Slices 2 and 3 in detail.** Planned into steps when slice 1 is close to done.
+  only to changed files under its folder. Waits for the review scope of 2.3 and the first
+  evaluation runs.
+- **Slice 3 in detail.** Planned into steps when slice 2 is close to done.
 - **Dogfood and pilot.** Two weeks of the author's own use, tuning rubric, profiles and voice, then
   one or two teammates through the private marketplace. Waits for slice 3.
 - **Jira ticket reading (T3) and ticket alignment (R9).** Waits for slice 3.
@@ -62,7 +115,7 @@ is not, and the options, so it can be picked up cold.
   `voice.humor: 150`, the `TARS can't use its config:` reply; with `voice.humor: 90`, a reply
   starting `Humor at 90%. Running at 75.` Add the `/tars` checks of 1.10: `/tars:tars level deep`
   writes `.tars/config.yml` without asking, `/tars:tars humor 60` asks before it writes the personal
-  file. Natural moment: the Claude Code run of 1.10.
+  file. Natural moment: the Claude Code run of 2.5.
 
 ## Open questions
 

@@ -139,8 +139,8 @@ One optional paragraph saying what the file covers.
 `baseline/security#injection` or `react-vite/hooks#effect-deps`. It maps to the source id
 `tars:profiles/<folder>/<area>.md`. The one reference without `#<id>` is `baseline/general`: the
 finding stands on general judgement and no rule backs it. `parseRuleRef` in
-`src/core/guidelines/rules.ts` is the grammar. References to project-layer files are decided with
-the review schema.
+`src/core/guidelines/rules.ts` is the grammar. A finding cites a project-layer file as
+`project:<source id>` ([review schema](#review-schema)).
 
 **Check.** `npm run check:docs` parses every rule file of every plugin it lists
 (`parseRuleFile`, same file) and reports `file:line: problem`. `profile.json` and files that are
@@ -518,7 +518,61 @@ editing in `src/core/config/edit.ts`).
 
 The review JSON records the target's commit hashes and each finding's diff side, so the `gitlab`
 renderer can place inline comments, and each finding's rule source, so findings can be traced.
-The exact schema is agreed in its own step.
+The schema is below.
+
+## Review schema
+
+[schemas/review.v1.json](../../schemas/review.v1.json) describes the saved file
+`.tars/reviews/<timestamp>-<slug>.json`, one review. Which part the model writes and which a
+script fills in (the recommendation: the script fills `tool`, `createdAt`, `target` and
+`context`, so hashes and sources are never typed by the model) is decided with the `review`
+script. Code: `src/core/review/types.ts`; the vectors in `src/core/review/vectors/` are test
+vectors ([testing.md](testing.md#test-vectors)).
+
+Every top-level key is required and every object refuses unknown keys. A reader of 1.x accepts
+any 1.x.
+
+| Key | What it holds |
+|---|---|
+| `schemaVersion` | `1.<minor>`; this version writes `1.0` |
+| `tool` | `name` (`tars`) and `version` (semver) |
+| `createdAt` | ISO 8601 with seconds and a zone offset (checked by pattern; strict Ajv loads no formats) |
+| `level` | `quick`, `standard`, `deep` |
+| `target` | what the `target` script prints, without `root` (machine-specific), `commits` and `warnings`. `kind` is `worktree`, `branch` or `range`; `mr` comes with slice 3, as a minor bump. Hashes are SHA-1 or SHA-256, lower case. `oldPath` only on a `renamed` or `copied` file |
+| `context` | `stacks` (profile names) and `sources`, the [source record](#guideline-resolution) without `path` and `bytes` |
+| `summary` | `headline` (one line, 1–200 characters, no humor) and `counts` per severity. That `counts` match `findings` is checked by the `review` script |
+| `findings` | list, may be empty |
+| `verification` | `ran` and `dropped`, the findings the verification pass removed (R5). `quick` has `ran: false, dropped: 0` |
+| `coverage` | `notReviewed`: `path`, `reason` (`ignored`, `binary`, `too-large`, `not-reached`) and an optional `detail` (the glob, or why) (R7) |
+| `ticketAlignment` | `status` `not-run` (`quick`, `standard`) or `skipped` (`deep` with no ticket reader), with a `reason` when skipped (R9) |
+| `warnings` | the warnings of the `target` and `guidelines` scripts, unchanged |
+
+There is no `verdict`: it follows from `counts` (any blocker, any major, neither), so a renderer
+derives it and it cannot disagree with the findings.
+
+**Finding.**
+
+| Key | Required | What it holds |
+|---|---|---|
+| `id` | yes | `F1`, `F2`, …, unique |
+| `severity`, `confidence` | yes | [definitions](product.md#severities-and-confidence) |
+| `area` | yes | `correctness`, `security`, `performance`, `maintainability`, `tests` or `general` |
+| `title` | yes | one line, at most 120 characters |
+| `detail` | yes | Markdown, at most 4000 characters: what is wrong and why it matters here |
+| `location` | yes | `file` (project-relative, `/`-separated, no `..`); `startLine`, `endLine` and `side` (`new` or `old`) together or not at all. Without lines the finding is about the whole file, and the `gitlab` renderer puts it in the summary note. `startLine` not after `endLine` is checked by the `review` script |
+| `evidence` | yes | the code the finding rests on, copied verbatim |
+| `suggestion` | no | `text`, and optionally `code`: the replacement for the located lines on the `new` side. `code` needs lines and `side: new` (checked by the `review` script) |
+| `rule` | yes | a rule reference, below |
+| `ruleText` | for a `project:` rule | the guideline sentence relied on, quoted verbatim; the `review` script checks it appears in the source |
+| `reviewer` | no | the `deep` specialist that raised it: an area other than `general` |
+
+**Rule reference.** `<folder>/<area>#<id>` or `baseline/general` for a bundled rule
+([grammar](#profile-rules)); `project:<source id>` for a project-layer source, by the `id` the
+`guidelines` script gives it (`project:AGENTS.md`, `project:.claude/rules/api.md`). Project
+files have no rule grammar, so the reference names the file and `ruleText` quotes the sentence.
+`parseFindingRuleRef` in `src/core/review/rule-ref.ts` is the grammar. The schema checks the
+shape; that a reference names a listed source, and for a bundled rule an existing id, is checked
+by the `review` script.
 
 ## Repository layout
 
@@ -543,8 +597,8 @@ docs/
 
 ## Schemas
 
-JSON Schemas live in `schemas/`, draft 2020-12, with `additionalProperties: false` and a `default`
-and `description` on every property. Each carries `"x-schemaVersion": "<major>.<minor>"`. A
+JSON Schemas live in `schemas/`, draft 2020-12, with `additionalProperties: false`, a `description`
+on every property and a `default` where an optional property has one. Each carries `"x-schemaVersion": "<major>.<minor>"`. A
 compatible change (a new optional key, a wider enum) bumps the minor. An incompatible change
 makes a new file (`config.v2.json`) and a new `version`. Every bump is logged here. A test
 compiles every file in `schemas/` under strict Ajv and checks that the config schema's defaults
@@ -554,3 +608,4 @@ match `DEFAULT_CONFIG`.
 |---|---|---|
 | `config.v1.json` | 1.0 | 1.1 |
 | `profile.v1.json` | 1.0 | 1.2 |
+| `review.v1.json` | 1.0 | 2.1 |
