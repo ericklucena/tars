@@ -2,14 +2,7 @@ import { CONFIG_KEYS, valueAt } from "../config/keys.ts";
 import { displayPath } from "../config/load.ts";
 import type { Context } from "../context.ts";
 import type { Source } from "../guidelines/types.ts";
-
-/** Text in a code span, with a fence long enough for any backticks inside it. */
-function code(text: string): string {
-  const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map((m) => m[0].length));
-  const fence = "`".repeat(longest + 1);
-  const pad = text.startsWith("`") || text.endsWith("`") ? " " : "";
-  return `${fence}${pad}${text}${pad}${fence}`;
-}
+import { cell, code } from "../markdown.ts";
 
 const ACTIVE = /[`*_\\[\]{}<>|#]/;
 const plain = (text: string): string => (ACTIVE.test(text) ? code(text) : text);
@@ -20,8 +13,6 @@ function show(value: unknown): string {
     return value.length === 0 ? "none" : value.map((v) => plain(String(v))).join(", ");
   return plain(String(value));
 }
-
-const cell = (text: string): string => text.replaceAll("|", "\\|");
 
 function stackLine(ctx: Context): string {
   const { source, stacks } = ctx.stacks;

@@ -65,9 +65,9 @@ var require_code = __commonJS({
     };
     exports.Name = Name;
     var _Code = class extends _CodeOrName {
-      constructor(code2) {
+      constructor(code3) {
         super();
-        this._items = typeof code2 === "string" ? [code2] : code2;
+        this._items = typeof code3 === "string" ? [code3] : code3;
       }
       toString() {
         return this.str;
@@ -94,13 +94,13 @@ var require_code = __commonJS({
     exports._Code = _Code;
     exports.nil = new _Code("");
     function _(strs, ...args) {
-      const code2 = [strs[0]];
+      const code3 = [strs[0]];
       let i = 0;
       while (i < args.length) {
-        addCodeArg(code2, args[i]);
-        code2.push(strs[++i]);
+        addCodeArg(code3, args[i]);
+        code3.push(strs[++i]);
       }
-      return new _Code(code2);
+      return new _Code(code3);
     }
     exports._ = _;
     var plus = new _Code("+");
@@ -116,13 +116,13 @@ var require_code = __commonJS({
       return new _Code(expr);
     }
     exports.str = str;
-    function addCodeArg(code2, arg) {
+    function addCodeArg(code3, arg) {
       if (arg instanceof _Code)
-        code2.push(...arg._items);
+        code3.push(...arg._items);
       else if (arg instanceof Name)
-        code2.push(arg);
+        code3.push(arg);
       else
-        code2.push(interpolate(arg));
+        code3.push(interpolate(arg));
     }
     exports.addCodeArg = addCodeArg;
     function optimize(expr) {
@@ -306,7 +306,7 @@ var require_scope = __commonJS({
         }, usedValues, getCode);
       }
       _reduceValues(values, valueCode, usedValues = {}, getCode) {
-        let code2 = code_1.nil;
+        let code3 = code_1.nil;
         for (const prefix in values) {
           const vs = values[prefix];
           if (!vs)
@@ -319,16 +319,16 @@ var require_scope = __commonJS({
             let c = valueCode(name);
             if (c) {
               const def = this.opts.es5 ? exports.varKinds.var : exports.varKinds.const;
-              code2 = (0, code_1._)`${code2}${def} ${name} = ${c};${this.opts._n}`;
+              code3 = (0, code_1._)`${code3}${def} ${name} = ${c};${this.opts._n}`;
             } else if (c = getCode === null || getCode === void 0 ? void 0 : getCode(name)) {
-              code2 = (0, code_1._)`${code2}${c}${this.opts._n}`;
+              code3 = (0, code_1._)`${code3}${c}${this.opts._n}`;
             } else {
               throw new ValueError(name);
             }
             nameSet.set(name, UsedValueState.Completed);
           });
         }
-        return code2;
+        return code3;
       }
     };
     exports.ValueScope = ValueScope;
@@ -488,9 +488,9 @@ var require_codegen = __commonJS({
       }
     };
     var AnyCode = class extends Node {
-      constructor(code2) {
+      constructor(code3) {
         super();
-        this.code = code2;
+        this.code = code3;
       }
       render({ _n }) {
         return `${this.code};` + _n;
@@ -512,7 +512,7 @@ var require_codegen = __commonJS({
         this.nodes = nodes;
       }
       render(opts) {
-        return this.nodes.reduce((code2, n) => code2 + n.render(opts), "");
+        return this.nodes.reduce((code3, n) => code3 + n.render(opts), "");
       }
       optimizeNodes() {
         const { nodes } = this;
@@ -560,10 +560,10 @@ var require_codegen = __commonJS({
         this.condition = condition;
       }
       render(opts) {
-        let code2 = `if(${this.condition})` + super.render(opts);
+        let code3 = `if(${this.condition})` + super.render(opts);
         if (this.else)
-          code2 += "else " + this.else.render(opts);
-        return code2;
+          code3 += "else " + this.else.render(opts);
+        return code3;
       }
       optimizeNodes() {
         super.optimizeNodes();
@@ -684,12 +684,12 @@ var require_codegen = __commonJS({
     Return.kind = "return";
     var Try = class extends BlockNode {
       render(opts) {
-        let code2 = "try" + super.render(opts);
+        let code3 = "try" + super.render(opts);
         if (this.catch)
-          code2 += this.catch.render(opts);
+          code3 += this.catch.render(opts);
         if (this.finally)
-          code2 += this.finally.render(opts);
-        return code2;
+          code3 += this.finally.render(opts);
+        return code3;
       }
       optimizeNodes() {
         var _a, _b;
@@ -806,18 +806,18 @@ var require_codegen = __commonJS({
       }
       // returns code for object literal for the passed argument list of key-value pairs
       object(...keyValues) {
-        const code2 = ["{"];
+        const code3 = ["{"];
         for (const [key, value] of keyValues) {
-          if (code2.length > 1)
-            code2.push(",");
-          code2.push(key);
+          if (code3.length > 1)
+            code3.push(",");
+          code3.push(key);
           if (key !== value || this.opts.es5) {
-            code2.push(":");
-            (0, code_1.addCodeArg)(code2, value);
+            code3.push(":");
+            (0, code_1.addCodeArg)(code3, value);
           }
         }
-        code2.push("}");
-        return new code_1._Code(code2);
+        code3.push("}");
+        return new code_1._Code(code3);
       }
       // `if` clause (or statement if `thenBody` and, optionally, `elseBody` are passed)
       if(condition, thenBody, elseBody) {
@@ -3136,22 +3136,22 @@ var require_utils = __commonJS({
     }
     function stringArrayToHexStripped(input) {
       let acc = "";
-      let code2 = 0;
+      let code3 = 0;
       let i = 0;
       for (i = 0; i < input.length; i++) {
-        code2 = input[i].charCodeAt(0);
-        if (code2 === 48) {
+        code3 = input[i].charCodeAt(0);
+        if (code3 === 48) {
           continue;
         }
-        if (!(code2 >= 48 && code2 <= 57 || code2 >= 65 && code2 <= 70 || code2 >= 97 && code2 <= 102)) {
+        if (!(code3 >= 48 && code3 <= 57 || code3 >= 65 && code3 <= 70 || code3 >= 97 && code3 <= 102)) {
           return "";
         }
         acc += input[i];
         break;
       }
       for (i += 1; i < input.length; i++) {
-        code2 = input[i].charCodeAt(0);
-        if (!(code2 >= 48 && code2 <= 57 || code2 >= 65 && code2 <= 70 || code2 >= 97 && code2 <= 102)) {
+        code3 = input[i].charCodeAt(0);
+        if (!(code3 >= 48 && code3 <= 57 || code3 >= 65 && code3 <= 70 || code3 >= 97 && code3 <= 102)) {
           return "";
         }
         acc += input[i];
@@ -3424,15 +3424,15 @@ var require_utils = __commonJS({
         if (isPathCharacter(ch)) {
           output += ch;
         } else {
-          const code2 = input.charCodeAt(i);
-          if (code2 < 128) {
-            output += isEscapeSafe(code2) ? ch : BYTE_HEX[code2];
-          } else if (code2 < 55296 || code2 > 57343) {
-            output += percentEncodeNonAscii(code2);
-          } else if (code2 <= 56319 && i + 1 < input.length) {
+          const code3 = input.charCodeAt(i);
+          if (code3 < 128) {
+            output += isEscapeSafe(code3) ? ch : BYTE_HEX[code3];
+          } else if (code3 < 55296 || code3 > 57343) {
+            output += percentEncodeNonAscii(code3);
+          } else if (code3 <= 56319 && i + 1 < input.length) {
             const low = input.charCodeAt(i + 1);
             if (low >= 56320 && low <= 57343) {
-              output += percentEncodeNonAscii(65536 + (code2 - 55296 << 10) + (low - 56320));
+              output += percentEncodeNonAscii(65536 + (code3 - 55296 << 10) + (low - 56320));
               i++;
             } else {
               output += percentEncodeNonAscii(65533);
@@ -3463,15 +3463,15 @@ var require_utils = __commonJS({
         if (isPathCharacter(ch) && (ch !== ":" || !firstSegment)) {
           output += ch;
         } else {
-          const code2 = input.charCodeAt(i);
-          if (code2 < 128) {
-            output += BYTE_HEX[code2];
-          } else if (code2 < 55296 || code2 > 57343) {
-            output += percentEncodeNonAscii(code2);
-          } else if (code2 <= 56319 && i + 1 < input.length) {
+          const code3 = input.charCodeAt(i);
+          if (code3 < 128) {
+            output += BYTE_HEX[code3];
+          } else if (code3 < 55296 || code3 > 57343) {
+            output += percentEncodeNonAscii(code3);
+          } else if (code3 <= 56319 && i + 1 < input.length) {
             const low = input.charCodeAt(i + 1);
             if (low >= 56320 && low <= 57343) {
-              output += percentEncodeNonAscii(65536 + (code2 - 55296 << 10) + (low - 56320));
+              output += percentEncodeNonAscii(65536 + (code3 - 55296 << 10) + (low - 56320));
               i++;
             } else {
               output += percentEncodeNonAscii(65533);
@@ -3498,15 +3498,15 @@ var require_utils = __commonJS({
         if (isAllowed(ch)) {
           output += ch;
         } else {
-          const code2 = input.charCodeAt(i);
-          if (code2 < 128) {
-            output += BYTE_HEX[code2];
-          } else if (code2 < 55296 || code2 > 57343) {
-            output += percentEncodeNonAscii(code2);
-          } else if (code2 <= 56319 && i + 1 < input.length) {
+          const code3 = input.charCodeAt(i);
+          if (code3 < 128) {
+            output += BYTE_HEX[code3];
+          } else if (code3 < 55296 || code3 > 57343) {
+            output += percentEncodeNonAscii(code3);
+          } else if (code3 <= 56319 && i + 1 < input.length) {
             const low = input.charCodeAt(i + 1);
             if (low >= 56320 && low <= 57343) {
-              output += percentEncodeNonAscii(65536 + (code2 - 55296 << 10) + (low - 56320));
+              output += percentEncodeNonAscii(65536 + (code3 - 55296 << 10) + (low - 56320));
               i++;
             } else {
               output += percentEncodeNonAscii(65533);
@@ -3551,15 +3551,15 @@ var require_utils = __commonJS({
         if (isQueryFragmentCharacter(ch)) {
           output += ch;
         } else {
-          const code2 = input.charCodeAt(i);
-          if (code2 < 128) {
-            output += isEscapeSafe(code2) ? ch : BYTE_HEX[code2];
-          } else if (code2 < 55296 || code2 > 57343) {
-            output += percentEncodeNonAscii(code2);
-          } else if (code2 <= 56319 && i + 1 < input.length) {
+          const code3 = input.charCodeAt(i);
+          if (code3 < 128) {
+            output += isEscapeSafe(code3) ? ch : BYTE_HEX[code3];
+          } else if (code3 < 55296 || code3 > 57343) {
+            output += percentEncodeNonAscii(code3);
+          } else if (code3 <= 56319 && i + 1 < input.length) {
             const low = input.charCodeAt(i + 1);
             if (low >= 56320 && low <= 57343) {
-              output += percentEncodeNonAscii(65536 + (code2 - 55296 << 10) + (low - 56320));
+              output += percentEncodeNonAscii(65536 + (code3 - 55296 << 10) + (low - 56320));
               i++;
             } else {
               output += percentEncodeNonAscii(65533);
@@ -6836,8 +6836,8 @@ var require_format = __commonJS({
             }
           }
           function getFormat(fmtDef) {
-            const code2 = fmtDef instanceof RegExp ? (0, codegen_1.regexpCode)(fmtDef) : opts.code.formats ? (0, codegen_1._)`${opts.code.formats}${(0, codegen_1.getProperty)(schema)}` : void 0;
-            const fmt = gen.scopeValue("formats", { key: schema, ref: fmtDef, code: code2 });
+            const code3 = fmtDef instanceof RegExp ? (0, codegen_1.regexpCode)(fmtDef) : opts.code.formats ? (0, codegen_1._)`${opts.code.formats}${(0, codegen_1.getProperty)(schema)}` : void 0;
+            const fmt = gen.scopeValue("formats", { key: schema, ref: fmtDef, code: code3 });
             if (typeof fmtDef == "object" && !(fmtDef instanceof RegExp)) {
               return [fmtDef.type || "string", fmtDef.validate, (0, codegen_1._)`${fmt}.validate`];
             }
@@ -8663,8 +8663,8 @@ var require_stringifyString = __commonJS({
             case "u":
               {
                 str += json.slice(start, i);
-                const code2 = json.substr(i + 2, 4);
-                switch (code2) {
+                const code3 = json.substr(i + 2, 4);
+                switch (code3) {
                   case "0000":
                     str += "\\0";
                     break;
@@ -8690,8 +8690,8 @@ var require_stringifyString = __commonJS({
                     str += "\\P";
                     break;
                   default:
-                    if (code2.substr(0, 2) === "00")
-                      str += "\\x" + code2.substr(2);
+                    if (code3.substr(0, 2) === "00")
+                      str += "\\x" + code3.substr(2);
                     else
                       str += json.substr(i, 6);
                 }
@@ -11190,22 +11190,22 @@ var require_errors2 = __commonJS({
   "node_modules/yaml/dist/errors.js"(exports) {
     "use strict";
     var YAMLError = class extends Error {
-      constructor(name, pos, code2, message2) {
+      constructor(name, pos, code3, message2) {
         super();
         this.name = name;
-        this.code = code2;
+        this.code = code3;
         this.message = message2;
         this.pos = pos;
       }
     };
     var YAMLParseError = class extends YAMLError {
-      constructor(pos, code2, message2) {
-        super("YAMLParseError", pos, code2, message2);
+      constructor(pos, code3, message2) {
+        super("YAMLParseError", pos, code3, message2);
       }
     };
     var YAMLWarning = class extends YAMLError {
-      constructor(pos, code2, message2) {
-        super("YAMLWarning", pos, code2, message2);
+      constructor(pos, code3, message2) {
+        super("YAMLWarning", pos, code3, message2);
       }
     };
     var prettifyError = (src, lc) => (error) => {
@@ -12114,7 +12114,7 @@ var require_resolve_flow_scalar = __commonJS({
       const { offset, type, source, end } = scalar;
       let _type;
       let value;
-      const _onError = (rel, code2, msg) => onError(offset + rel, code2, msg);
+      const _onError = (rel, code3, msg) => onError(offset + rel, code3, msg);
       switch (type) {
         case "scalar":
           _type = Scalar.Scalar.PLAIN;
@@ -12312,9 +12312,9 @@ var require_resolve_flow_scalar = __commonJS({
     function parseCharCode(source, offset, length, onError) {
       const cc = source.substr(offset, length);
       const ok = cc.length === length && /^[0-9a-fA-F]+$/.test(cc);
-      const code2 = ok ? parseInt(cc, 16) : NaN;
+      const code3 = ok ? parseInt(cc, 16) : NaN;
       try {
-        return String.fromCodePoint(code2);
+        return String.fromCodePoint(code3);
       } catch {
         const raw = source.substr(offset - 2, length + 2);
         onError(offset - 2, "BAD_DQ_ESCAPE", `Invalid escape sequence ${raw}`);
@@ -12636,12 +12636,12 @@ var require_composer = __commonJS({
         this.prelude = [];
         this.errors = [];
         this.warnings = [];
-        this.onError = (source, code2, message2, warning) => {
+        this.onError = (source, code3, message2, warning) => {
           const pos = getErrorPos(source);
           if (warning)
-            this.warnings.push(new errors.YAMLWarning(pos, code2, message2));
+            this.warnings.push(new errors.YAMLWarning(pos, code3, message2));
           else
-            this.errors.push(new errors.YAMLParseError(pos, code2, message2));
+            this.errors.push(new errors.YAMLParseError(pos, code3, message2));
         };
         this.directives = new directives.Directives({ version: options.version || "1.2" });
         this.options = options;
@@ -12803,12 +12803,12 @@ var require_cst_scalar = __commonJS({
     var stringifyString = require_stringifyString();
     function resolveAsScalar(token, strict = true, onError) {
       if (token) {
-        const _onError = (pos, code2, message2) => {
+        const _onError = (pos, code3, message2) => {
           const offset = typeof pos === "number" ? pos : Array.isArray(pos) ? pos[0] : pos.offset;
           if (onError)
-            onError(offset, code2, message2);
+            onError(offset, code3, message2);
           else
-            throw new errors.YAMLParseError([offset, offset + 1], code2, message2);
+            throw new errors.YAMLParseError([offset, offset + 1], code3, message2);
         };
         switch (token.type) {
           case "scalar":
@@ -15333,15 +15333,15 @@ import { dirname as dirname2, isAbsolute as isAbsolute2, join as join3, relative
 var import_yaml3 = __toESM(require_dist(), 1);
 function findImports(text) {
   const kept = [];
-  let fence = null;
+  let fence2 = null;
   for (const line of text.split(/\r?\n/)) {
     const marker = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
-    if (fence) {
-      if (marker && marker[0] === fence[0] && marker.length >= fence.length) fence = null;
+    if (fence2) {
+      if (marker && marker[0] === fence2[0] && marker.length >= fence2.length) fence2 = null;
       continue;
     }
     if (marker) {
-      fence = marker;
+      fence2 = marker;
       continue;
     }
     kept.push(line.replace(/`[^`]*`/g, " "));
@@ -16235,7 +16235,7 @@ var REVIEW_SCHEMA_VERSION = "1.1";
 var byCodePoint = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 var byNotReviewedPath = (a, b) => byCodePoint(a.path, b.path);
 function sortFindings(findings) {
-  return findings.map((finding, index) => ({ finding, index })).sort((a, b) => {
+  return findings.map((finding2, index) => ({ finding: finding2, index })).sort((a, b) => {
     const x = a.finding;
     const y = b.finding;
     return SEVERITIES.indexOf(x.severity) - SEVERITIES.indexOf(y.severity) || byCodePoint(x.location.file, y.location.file) || (x.location.startLine ?? 0) - (y.location.startLine ?? 0) || byCodePoint(x.title, y.title) || a.index - b.index;
@@ -16346,6 +16346,192 @@ function formatProblems(problems, draftPath) {
 `;
 }
 
+// src/core/markdown.ts
+function code2(text) {
+  const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map((m) => m[0].length));
+  const fence2 = "`".repeat(longest + 1);
+  const pad = text.startsWith("`") || text.endsWith("`") ? " " : "";
+  return `${fence2}${pad}${text}${pad}${fence2}`;
+}
+function cell(text) {
+  return text.replaceAll("|", "\\|");
+}
+function fence(text, indent = "") {
+  const longest = Math.max(0, ...[...text.matchAll(/`{3,}/g)].map((m) => m[0].length));
+  const mark = "`".repeat(Math.max(3, longest + 1));
+  return [mark, ...text.split("\n"), mark].map((l) => l === "" ? "" : indent + l).join("\n");
+}
+
+// src/core/review/render/words.ts
+function verdict(counts) {
+  if (counts.blocker > 0) return "Do not merge.";
+  if (counts.major > 0) return "Fix before merging.";
+  if (SEVERITIES.some((s) => counts[s] > 0)) return "Nothing blocks merging.";
+  return "No findings.";
+}
+function countsText(counts) {
+  const parts = SEVERITIES.filter((s) => counts[s] > 0).map((s) => `${s} ${counts[s]}`);
+  return parts.length > 0 ? parts.join(" \xB7 ") : "no findings";
+}
+function targetText(t) {
+  const { base, head } = t.refs;
+  if (t.kind === "worktree") return "the working tree";
+  if (t.kind === "branch") {
+    return base !== null ? `branch ${code2(t.branch ?? t.label)} against ${code2(base)}` : `branch ${code2(t.label)}`;
+  }
+  return base !== null && head !== null ? `range ${code2(`${base}..${head}`)}` : `commit ${code2(head ?? t.label)}`;
+}
+function statsText(t) {
+  const { files, additions, deletions } = t.stats;
+  return `${files} ${files === 1 ? "file" : "files"}, +${additions} -${deletions}`;
+}
+function locationText(l) {
+  if (l.startLine === void 0 || l.endLine === void 0) return code2(l.file);
+  const lines = l.startLine === l.endLine ? `${l.startLine}` : `${l.startLine}-${l.endLine}`;
+  return `${code2(`${l.file}:${lines}`)}${l.side === "old" ? " (old)" : ""}`;
+}
+function notReviewedText(list2) {
+  const counts = /* @__PURE__ */ new Map();
+  for (const n of list2) counts.set(n.reason, (counts.get(n.reason) ?? 0) + 1);
+  const parts = [...counts].map(([reason2, n]) => `${reason2} ${n}`);
+  return `${list2.length} ${list2.length === 1 ? "file" : "files"} (${parts.join(", ")})`;
+}
+var plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+// src/core/review/render/chat.ts
+var CHAT_FINDINGS = 10;
+var CHAT_WARNINGS = 3;
+function renderChat(review2, fullReview) {
+  const { summary, findings, verification, coverage, ticketAlignment, warnings } = review2;
+  const out = [
+    `**${verdict(summary.counts)}** ${summary.headline}`,
+    `${review2.level} review of ${targetText(review2.target)} \xB7 ${statsText(review2.target)} \xB7 ${countsText(summary.counts)}`
+  ];
+  if (findings.length > 0) {
+    out.push("");
+    for (const f of findings.slice(0, CHAT_FINDINGS)) {
+      out.push(`- **${f.severity}** ${f.id} ${locationText(f.location)} ${f.title}`);
+    }
+    const rest = findings.slice(CHAT_FINDINGS);
+    if (rest.length > 0) {
+      const counts = Object.fromEntries(SEVERITIES.map((s) => [s, 0]));
+      for (const f of rest) counts[f.severity]++;
+      out.push(`- \u2026 ${rest.length} more (${countsText(counts)}) in the full review`);
+    }
+  }
+  const footer = [];
+  if (coverage.notReviewed.length > 0) {
+    footer.push(`Not reviewed: ${notReviewedText(coverage.notReviewed)}.`);
+  }
+  if (verification.ran && verification.dropped > 0) {
+    footer.push(`Verification dropped ${plural(verification.dropped, "finding")}.`);
+  }
+  if (ticketAlignment.status === "skipped") {
+    footer.push(`Ticket alignment skipped: ${ticketAlignment.reason ?? "no reason given"}.`);
+  }
+  for (const w of warnings.slice(0, CHAT_WARNINGS)) footer.push(`Warning: ${w}`);
+  if (warnings.length > CHAT_WARNINGS) {
+    footer.push(`\u2026 ${warnings.length - CHAT_WARNINGS} more warnings in the full review`);
+  }
+  footer.push(`Full review: ${code2(fullReview)}`);
+  out.push("", ...footer);
+  return `${out.join("\n")}
+`;
+}
+
+// src/core/review/render/markdown.ts
+var sha = (s) => s.slice(0, 7);
+function targetRow(review2) {
+  const { refs } = review2.target;
+  const text = targetText(review2.target);
+  return refs.headSha === null ? text : `${text} (${code2(`${sha(refs.baseSha)}..${sha(refs.headSha)}`)})`;
+}
+function finding(f) {
+  const area = f.reviewer ? `${f.area} (reviewer)` : f.area;
+  const out = [
+    `### ${f.id} \xB7 ${f.severity} \xB7 ${f.title}`,
+    "",
+    `${locationText(f.location)} \xB7 ${area} \xB7 confidence ${f.confidence} \xB7 rule ${code2(f.rule)}`,
+    "",
+    f.detail,
+    ""
+  ];
+  if (f.ruleText !== void 0) {
+    out.push(...f.ruleText.split("\n").map((l) => `> ${l}`), "");
+  }
+  out.push(fence(f.evidence), "");
+  if (f.suggestion) {
+    out.push(`**Suggestion:** ${f.suggestion.text}`, "");
+    if (f.suggestion.code !== void 0) out.push(fence(f.suggestion.code), "");
+  }
+  if (f.related && f.related.length > 0) {
+    out.push("**Related:**", "");
+    for (const r of f.related) {
+      const lines = r.startLine === void 0 || r.endLine === void 0 ? r.file : `${r.file}:${r.startLine === r.endLine ? r.startLine : `${r.startLine}-${r.endLine}`}`;
+      out.push(`- ${code2(lines)}`, "", fence(r.evidence, "  "), "");
+    }
+  }
+  return out;
+}
+function renderMarkdown(review2) {
+  const { summary, findings, verification, coverage, ticketAlignment, warnings, context } = review2;
+  const { target } = review2;
+  const title = target.kind === "worktree" ? "the working tree" : code2(target.label);
+  const out = [
+    `# Review of ${title}`,
+    "",
+    `**${verdict(summary.counts)}** ${summary.headline}`,
+    "",
+    "| | |",
+    "|---|---|",
+    `| Target | ${cell(targetRow(review2))} |`,
+    `| Changes | ${statsText(target)} |`,
+    `| Level | ${review2.level} |`,
+    `| Findings | ${countsText(summary.counts)} |`,
+    `| Verification | ${verification.ran ? `${plural(verification.dropped, "finding")} dropped` : "not run"} |`
+  ];
+  if (ticketAlignment.status === "skipped") {
+    out.push(
+      `| Ticket alignment | ${cell(`skipped: ${ticketAlignment.reason ?? "no reason given"}`)} |`
+    );
+  }
+  out.push(
+    `| Created | ${review2.createdAt} \xB7 TARS ${review2.tool.version} \xB7 schema ${review2.schemaVersion} |`,
+    ""
+  );
+  if (findings.length > 0) {
+    out.push("## Findings", "");
+    for (const f of findings) out.push(...finding(f));
+  }
+  if (coverage.notReviewed.length > 0) {
+    out.push("## Not reviewed", "", "| File | Reason | Detail |", "|---|---|---|");
+    for (const n of coverage.notReviewed) {
+      const detail = n.detail === void 0 ? "" : n.reason === "ignored" ? code2(n.detail) : n.detail;
+      out.push(`| ${cell(code2(n.path))} | ${n.reason} | ${cell(detail)} |`);
+    }
+    out.push("");
+  }
+  if (warnings.length > 0) {
+    out.push("## Warnings", "", ...warnings.map((w) => `- ${w}`), "");
+  }
+  out.push(
+    "## Sources",
+    "",
+    `Stacks: ${context.stacks.length > 0 ? context.stacks.join(", ") : "none"}`,
+    ""
+  );
+  for (const layer of ["project", "stack", "baseline"]) {
+    const sources = context.sources.filter((s) => s.layer === layer);
+    if (sources.length === 0) continue;
+    const items = sources.map(
+      (s) => s.paths && s.paths.length > 0 ? `${code2(s.id)} (only ${s.paths.map(code2).join(", ")})` : code2(s.id)
+    );
+    out.push(`- ${layer}: ${items.join(", ")}`);
+  }
+  return `${out.join("\n")}
+`;
+}
+
 // src/core/glob.ts
 var SPECIAL = /[\\^$.|+()[\]{}*?]/g;
 var escapeChar = (text) => text.replace(SPECIAL, "\\$&");
@@ -16453,9 +16639,9 @@ function git(cwd, args, opts = {}) {
       },
       (error, stdout, stderr) => {
         if (!error) return resolve5(stdout);
-        const code2 = error.code;
-        if (code2 === "ENOENT") return reject(new GitMissingError("git not found"));
-        const status = typeof code2 === "number" ? code2 : null;
+        const code3 = error.code;
+        if (code3 === "ENOENT") return reject(new GitMissingError("git not found"));
+        const status = typeof code3 === "number" ? code3 : null;
         if (status !== null && opts.okCodes?.includes(status)) return resolve5(stdout);
         const first = stderr.trim().split("\n")[0] ?? "";
         reject(new GitError(`git ${args[0]} failed: ${first}`, status, stderr));
@@ -16511,9 +16697,9 @@ function parseNameStatus(z) {
   const out = [];
   let i = 0;
   while (i < parts.length) {
-    const code2 = parts[i++];
-    if (code2 === "") continue;
-    const letter = code2.charAt(0);
+    const code3 = parts[i++];
+    if (code3 === "") continue;
+    const letter = code3.charAt(0);
     if (letter === "R" || letter === "C") {
       const oldPath = parts[i++];
       const path = parts[i++];
@@ -16608,8 +16794,8 @@ async function listCommits(root, spec) {
   const skip = Math.max(0, total - MAX_COMMITS);
   const out = await git(root, ["log", "--reverse", `--skip=${skip}`, "--format=%H%x1f%s", spec]);
   const commits = out.split("\n").filter(Boolean).map((line) => {
-    const [sha, subject] = line.split("");
-    return { sha, subject: subject ?? "" };
+    const [sha2, subject] = line.split("");
+    return { sha: sha2, subject: subject ?? "" };
   });
   const warnings = skip > 0 ? [`commit list cut: ${total} commits, the ${MAX_COMMITS} oldest are listed`] : [];
   return { commits, warnings };
@@ -16673,10 +16859,10 @@ async function resolveRange(root, range2) {
   let refs;
   let spec;
   if (split < 0) {
-    const sha = await commitSha(root, range2);
-    const parent = (await gitTry(root, ["rev-parse", "--verify", "--quiet", `${sha}^1`]))?.trim();
-    refs = { base: null, head: range2, baseSha: parent || EMPTY_TREE, startSha: null, headSha: sha };
-    spec = `${sha}^!`;
+    const sha2 = await commitSha(root, range2);
+    const parent = (await gitTry(root, ["rev-parse", "--verify", "--quiet", `${sha2}^1`]))?.trim();
+    refs = { base: null, head: range2, baseSha: parent || EMPTY_TREE, startSha: null, headSha: sha2 };
+    spec = `${sha2}^!`;
   } else {
     const a = range2.slice(0, split) || "HEAD";
     const b = range2.slice(split + (three >= 0 ? 3 : 2)) || "HEAD";
@@ -17531,10 +17717,10 @@ function targetOptions(values) {
 }
 
 // src/bin/review.ts
-function fail(message2, code2) {
+function fail(message2, code3) {
   process.stderr.write(`review: ${message2}
 `);
-  return code2;
+  return code3;
 }
 async function main() {
   let values;
@@ -17608,13 +17794,12 @@ async function main() {
     });
     const bug = validateReview(review2)[0];
     if (bug) return fail(`internal error: ${bug.path}: ${bug.message}`, 2);
-    const written = await writeOutput({
-      root,
-      type: "reviews",
-      label: target.label,
-      files: [{ ext: "json", content: `${JSON.stringify(review2, null, 2)}
-` }]
-    });
+    const { renderers } = ctx.config.review;
+    const hasMd = renderers.includes("md");
+    const files = [{ ext: "json", content: `${JSON.stringify(review2, null, 2)}
+` }];
+    if (hasMd) files.push({ ext: "md", content: renderMarkdown(review2) });
+    const written = await writeOutput({ root, type: "reviews", label: target.label, files });
     await unlink2(real);
     const out = {
       base: written.base,
@@ -17623,7 +17808,8 @@ async function main() {
       counts: review2.summary.counts,
       dropped: review2.verification.dropped,
       notReviewed: review2.coverage.notReviewed.length,
-      gitignoreCreated
+      gitignoreCreated,
+      ...renderers.includes("chat") ? { chat: renderChat(review2, `${written.base}.${hasMd ? "md" : "json"}`) } : {}
     };
     process.stdout.write(`${JSON.stringify(out)}
 `);

@@ -9,6 +9,8 @@ import { ensureTars, OutputError, writeOutput } from "../core/output/store.ts";
 import { checkDraft, type DraftProblem } from "../core/review/check.ts";
 import { buildReview, type Draft } from "../core/review/draft.ts";
 import { formatProblems } from "../core/review/errors.ts";
+import { renderChat } from "../core/review/render/chat.ts";
+import { renderMarkdown } from "../core/review/render/markdown.ts";
 import { reviewScope } from "../core/review/scope.ts";
 import { gitSource } from "../core/review/source.ts";
 import { validateDraft, validateReview } from "../core/review/validate.ts";
@@ -108,12 +110,12 @@ async function main(): Promise<number> {
     const bug = validateReview(review)[0];
     if (bug) return fail(`internal error: ${bug.path}: ${bug.message}`, 2);
 
-    const written = await writeOutput({
-      root,
-      type: "reviews",
-      label: target.label,
-      files: [{ ext: "json", content: `${JSON.stringify(review, null, 2)}\n` }],
-    });
+    // html arrives with 2.12; gitlab is never rendered here (posting needs a preview first).
+    const { renderers } = ctx.config.review;
+    const hasMd = renderers.includes("md");
+    const files = [{ ext: "json", content: `${JSON.stringify(review, null, 2)}\n` }];
+    if (hasMd) files.push({ ext: "md", content: renderMarkdown(review) });
+    const written = await writeOutput({ root, type: "reviews", label: target.label, files });
     await unlink(real);
     const out = {
       base: written.base,
@@ -123,6 +125,9 @@ async function main(): Promise<number> {
       dropped: review.verification.dropped,
       notReviewed: review.coverage.notReviewed.length,
       gitignoreCreated,
+      ...(renderers.includes("chat")
+        ? { chat: renderChat(review, `${written.base}.${hasMd ? "md" : "json"}`) }
+        : {}),
     };
     process.stdout.write(`${JSON.stringify(out)}\n`);
     return 0;

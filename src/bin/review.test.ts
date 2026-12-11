@@ -91,7 +91,12 @@ test("a valid draft on a branch: saved, validated, sorted, draft removed", () =>
   assert.equal(out.dropped, 1);
   assert.equal(out.notReviewed, 0);
   assert.equal(out.gitignoreCreated, true);
-  assert.equal(out.files.length, 1);
+  assert.equal(out.files.length, 2);
+  assert.equal(out.files[0], join(dir, `${out.base}.json`));
+  assert.equal(out.files[1], join(dir, `${out.base}.md`));
+  assert.ok(readFileSync(out.files[1], "utf8").startsWith("# Review of `feature/ABC-1-sum`"));
+  assert.ok(out.chat.startsWith("**Do not merge.** One wrong result."));
+  assert.ok(out.chat.endsWith(`Full review: \`${out.base}.md\`\n`));
   const review = JSON.parse(readFileSync(out.files[0], "utf8"));
   assert.deepEqual(validateReview(review), []);
   assert.deepEqual(
@@ -322,10 +327,51 @@ test("a second review in the same second is saved under a new name", () => {
     writeDraft(dir, draft());
     const r = run(["--draft", DRAFT, "--branch"], dir);
     assert.equal(r.status, 0, r.stderr);
-    names.add(JSON.parse(r.stdout).base);
+    const out = JSON.parse(r.stdout);
+    names.add(out.base);
+    assert.ok(out.chat.includes(`\`${out.base}.md\``));
   }
   assert.equal(names.size, 2);
-  assert.equal(readdirSync(join(dir, ".tars/reviews")).length, 2);
+  assert.equal(readdirSync(join(dir, ".tars/reviews")).length, 4);
+});
+
+function withRenderers(dir: string, list: string): void {
+  put(dir, ".tars/config.yml", `review:\n  renderers: ${list}\n`);
+}
+
+function reviewFiles(dir: string): string[] {
+  return readdirSync(join(dir, ".tars/reviews")).map((f) => f.replace(/^.*\./, ""));
+}
+
+test("review.renderers [md]: the Markdown file is written, no chat in the output", () => {
+  const dir = repo();
+  withRenderers(dir, "[md]");
+  writeDraft(dir, draft());
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.equal("chat" in out, false);
+  assert.deepEqual(reviewFiles(dir).sort(), ["json", "md"]);
+});
+
+test("review.renderers [chat]: only the JSON is written and chat points at it", () => {
+  const dir = repo();
+  withRenderers(dir, "[chat]");
+  writeDraft(dir, draft());
+  const out = JSON.parse(run(["--draft", DRAFT, "--branch"], dir).stdout);
+  assert.deepEqual(reviewFiles(dir), ["json"]);
+  assert.equal(out.files.length, 1);
+  assert.ok(out.chat.endsWith(`Full review: \`${out.base}.json\`\n`));
+});
+
+test("review.renderers with html and gitlab: both are left to later steps", () => {
+  const dir = repo();
+  withRenderers(dir, "[chat, html, gitlab]");
+  writeDraft(dir, draft());
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(reviewFiles(dir), ["json"]);
+  assert.equal(typeof JSON.parse(r.stdout).chat, "string");
 });
 
 test("files the scope leaves out are in the saved coverage without the draft naming them", () => {

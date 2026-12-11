@@ -64,7 +64,7 @@ so both are measured as they are built.
   the diff so GitLab can anchor it, and the script checks that each related file exists and
   contains its evidence. Both schemas go to 1.1; the draft schema's `notReviewed` description
   then says that only `not-reached` entries belong there (the scope lists the rest, since 2.3).
-- [ ] **2.5 Chat and Markdown renderers (M).** `src/core/review/render/`, wired into the `review`
+- [x] **2.5 Chat and Markdown renderers (M).** `src/core/review/render/`, wired into the `review`
   script. The chat block fits one screen (N9) and carries no humor. Snapshot tests on the
   vectors from 2.1.
 - [ ] **2.6 `/tars-review` and the `quick` level (M, spec).** The `/tars-review` command and the
@@ -87,7 +87,15 @@ so both are measured as they are built.
 - [ ] **2.10 `deep` level (M, spec).** Five `tars-review-<area>` subagents, one per baseline area,
   findings merged and de-duplicated, then verification. Ticket alignment recorded as skipped
   (R9 waits for T3). Evaluation run against the 80% and 4-of-5 targets.
-- [ ] **2.11 HTML renderer (S).** The `html` renderer, written to `.tars/reviews/`; the reply
+- [ ] **2.11 Before and after for suggestions (S, spec).** A finding with `suggestion.code`
+  gets the exact text of its located lines (new side) as the "before", filled in by the
+  `review` script from the file it already reads for the evidence check, never typed by the
+  model (`evidence` can be partial, cut with `…`, or quote code outside the lines, so it is not
+  a "before"). Proposed key `suggestion.original`, optional, refused in the draft, at most 4000
+  characters: review schema to 1.2. The Markdown renderer shows the two as a pair; expected
+  outputs regenerated. The spec settles the key name, the size limit and what happens when the
+  lines are longer than it.
+- [ ] **2.12 HTML renderer (S).** The `html` renderer, written to `.tars/reviews/`; the reply
   names the file and how to open it, the script opens nothing. Snapshot test.
 
 ## Later

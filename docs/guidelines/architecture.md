@@ -518,7 +518,9 @@ editing in `src/core/config/edit.ts`).
 3. The `review` script checks the draft, builds the review from it and saves it
    ([the script](#the-review-script)). On refusal the model gets one repair attempt, editing the
    draft in place.
-4. Scripts render the saved review with each requested renderer.
+4. The `review` script renders the review with the renderers in `review.renderers`
+   ([Review renderers](#review-renderers)): `md` is saved with the JSON, `chat` comes back in
+   the script's output for the skill to print.
 
 The review JSON records the target's commit hashes and each finding's diff side, so the `gitlab`
 renderer can place inline comments, and each finding's rule source, so findings can be traced.
@@ -631,7 +633,9 @@ script fills in everything else:
   draft's content, review, write, delete the draft.
 - **Exit 0:** the review is saved under `.tars/reviews/` and the draft is deleted. One JSON line:
   `base` (project-relative path without extension), `files` (absolute), `level`, `counts`,
-  `dropped`, `notReviewed` (a count) and `gitignoreCreated`.
+  `dropped`, `notReviewed` (a count), `gitignoreCreated` and, when `chat` is in
+  `review.renderers`, `chat`, the [chat block](#review-renderers) as a string. `files` holds the
+  `.json` first, then the `.md` when `md` is in `review.renderers`.
 - **Exit 1:** the draft is refused and **kept**. Stderr has one `draft: <path>: <problem>` line
   per problem, in draft order, `<path>` in the form `findings[2].location.side`; at most 20, then
   `draft: … and <n> more`; and last `review: <n> problems; fix <draft as given> and run again`.
@@ -756,6 +760,68 @@ git, and writes nothing.
 - **Exit 2:** the script cannot run: an unknown or conflicting option, `--project` not a
   directory, a config file or profile that cannot be read, `git not found`. Stderr is
   `scope: <message>`.
+
+## Review renderers
+
+Scripts, never the model (R6, N6): a pure function of the saved review, so the same JSON always
+gives the same text. Code: `src/core/review/render/` (`words.ts` the shared wording, `chat.ts`,
+`markdown.ts`), helpers in `src/core/markdown.ts`. The `review` script runs them by
+`review.renderers`: `md` is written in the same `writeOutput` call as the JSON (one base name);
+`chat` is rendered after the write, because it names the saved file (which may carry `-2`), and
+goes into the script's output as the `chat` key. `html` is ignored until 2.12. `gitlab` is never
+rendered by the `review` script: posting needs a preview and confirmation (V3).
+
+**Shared wording.** There is no humor in either output; the skill may add a line outside the
+chat block under the voice rules.
+
+| Piece | Text |
+|---|---|
+| Verdict, from `counts` | any blocker `Do not merge.`; else any major `Fix before merging.`; else any finding `Nothing blocks merging.`; else `No findings.` |
+| Counts | non-zero severities in severity order, `blocker 1 · minor 2`; none: `no findings` |
+| Target | `the working tree`; ``branch `<branch>` against `<base>` ``; ``range `<base>..<head>` ``; ``commit `<head>` `` when the range has no base |
+| Changes | `3 files, +72 -7` |
+| Location | `` `path:42` ``, `` `path:42-44` ``, `` `path` `` for a whole file; ` (old)` after it on the old side |
+
+Paths, refs, rule references and source ids are code spans whose fence is longer than any
+backtick run inside; table cells escape `|`; evidence and suggestion code are fenced blocks
+with no language tag (a language from an extension would name a stack). Titles and `detail` are
+the model's Markdown, passed through.
+
+**Chat block** (N9: at most 24 lines, tested, in the worst case too):
+
+```
+**Do not merge.** One SQL injection in the user lookup. The rest is minor.
+standard review of branch `feature/ABC-123-login` against `origin/main` · 3 files, +72 -7 · blocker 1 · minor 2
+
+- **blocker** F1 `src/main/java/app/UserRepo.java:42-44` User input concatenated into SQL
+- **minor** F2 `src/main/java/app/UserService.java:31` Debug print left in
+
+Verification dropped 1 finding.
+Full review: `.tars/reviews/2026-12-10T14-30-05-feature-abc-123-login.md`
+```
+
+Line 1 is the verdict and headline, line 2 the level, target, changes and counts. At most 10
+findings, one line each, in review order, then `- … 15 more (major 4 · minor 7 · nit 4) in the
+full review`; no findings, no list. Footer lines, each only when it applies and in this order:
+`Not reviewed: 4 files (ignored 1, binary 1, too-large 1, not-reached 1).`,
+`Verification dropped <n> finding(s).` (it ran and dropped some), `Ticket alignment skipped:
+<reason>.`, `Warning: <text>` for the first 3 warnings then `… <n> more warnings in the full
+review`, and always `Full review: <file>`, the `.md`, or the `.json` when `md` is not rendered.
+Detail, evidence, suggestions, related places and sources are only in the file.
+
+**Markdown file.** Only the sections that apply:
+
+1. `# Review of <target>` (`the working tree` for a worktree) and the verdict line.
+2. A table: Target (with `base..head` short hashes when the review has both), Changes, Level,
+   Findings, Verification (`n findings dropped`, or `not run` at `quick`), Ticket alignment
+   (only when skipped), Created (time, TARS version, schema version).
+3. `## Findings`, when any: per finding `### F1 · blocker · <title>`, a line with the location,
+   area (`security (reviewer)` for a `deep` specialist), confidence and rule, the `detail`, the
+   `ruleText` as a quote (`project:` rules only), the evidence fenced, the suggestion text and
+   code when present, and `**Related:**` with each place as a bullet and its evidence fenced.
+4. `## Not reviewed` (a table of path, reason, detail; an `ignored` file's detail, the glob, in
+   a code span) and `## Warnings`, when any.
+5. `## Sources`: the stacks, then each layer's source ids (with a rule file's `paths`).
 
 ## Repository layout
 

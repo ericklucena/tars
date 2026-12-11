@@ -15766,13 +15766,18 @@ var CONFIG_KEYS = (() => {
   return out;
 })();
 
-// src/core/status/render.ts
+// src/core/markdown.ts
 function code(text) {
   const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map((m) => m[0].length));
   const fence = "`".repeat(longest + 1);
   const pad = text.startsWith("`") || text.endsWith("`") ? " " : "";
   return `${fence}${pad}${text}${pad}${fence}`;
 }
+function cell(text) {
+  return text.replaceAll("|", "\\|");
+}
+
+// src/core/status/render.ts
 var ACTIVE = /[`*_\\[\]{}<>|#]/;
 var plain = (text) => ACTIVE.test(text) ? code(text) : text;
 function show(value) {
@@ -15781,7 +15786,6 @@ function show(value) {
     return value.length === 0 ? "none" : value.map((v) => plain(String(v))).join(", ");
   return plain(String(value));
 }
-var cell = (text) => text.replaceAll("|", "\\|");
 function stackLine(ctx) {
   const { source, stacks } = ctx.stacks;
   if (stacks.length === 0) return "**Stacks:** none detected";

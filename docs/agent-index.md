@@ -93,7 +93,8 @@ the steps in [plan.md](plan.md) create them.
 |---|---|
 | Schema | `schemas/review.v1.json`, `schemas/review-draft.v1.json` |
 | Code | `src/core/review/`, `src/bin/review.ts`, `src/bin/scope.ts`, `src/core/glob.ts` |
-| Test vectors | `src/core/review/vectors/` |
+| Renderers (chat, Markdown) and shared Markdown helpers | `src/core/review/render/`, `src/core/markdown.ts` |
+| Test vectors and expected renderer outputs | `src/core/review/vectors/`, `src/core/review/render/expected/` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Review schema, § The review draft, § The review script and § Review scope, [product.md](guidelines/product.md) § Severities and confidence, R1–R5 |
 
 ### Output

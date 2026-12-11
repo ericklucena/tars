@@ -1,0 +1,54 @@
+import { SEVERITIES } from "../../guidelines/rules.ts";
+import { code } from "../../markdown.ts";
+import type { Counts, Location, NotReviewed, ReviewTarget } from "../types.ts";
+
+/** What the counts mean for the merge. The schema has no verdict, so it is derived here. */
+export function verdict(counts: Counts): string {
+  if (counts.blocker > 0) return "Do not merge.";
+  if (counts.major > 0) return "Fix before merging.";
+  if (SEVERITIES.some((s) => counts[s] > 0)) return "Nothing blocks merging.";
+  return "No findings.";
+}
+
+/** `blocker 1 · minor 2`, severity order, zeros left out. */
+export function countsText(counts: Counts): string {
+  const parts = SEVERITIES.filter((s) => counts[s] > 0).map((s) => `${s} ${counts[s]}`);
+  return parts.length > 0 ? parts.join(" · ") : "no findings";
+}
+
+export function targetText(t: ReviewTarget): string {
+  const { base, head } = t.refs;
+  if (t.kind === "worktree") return "the working tree";
+  if (t.kind === "branch") {
+    return base !== null
+      ? `branch ${code(t.branch ?? t.label)} against ${code(base)}`
+      : `branch ${code(t.label)}`;
+  }
+  return base !== null && head !== null
+    ? `range ${code(`${base}..${head}`)}`
+    : `commit ${code(head ?? t.label)}`;
+}
+
+export function statsText(t: ReviewTarget): string {
+  const { files, additions, deletions } = t.stats;
+  return `${files} ${files === 1 ? "file" : "files"}, +${additions} -${deletions}`;
+}
+
+/** `path:42`, `path:42-44`, or `path`; ` (old)` after it on the old side. */
+export function locationText(l: Location): string {
+  if (l.startLine === undefined || l.endLine === undefined) return code(l.file);
+  const lines = l.startLine === l.endLine ? `${l.startLine}` : `${l.startLine}-${l.endLine}`;
+  return `${code(`${l.file}:${lines}`)}${l.side === "old" ? " (old)" : ""}`;
+}
+
+/** `4 files (ignored 1, binary 1, too-large 1, not-reached 1)`, reasons in first-seen order. */
+export function notReviewedText(list: NotReviewed[]): string {
+  const counts = new Map<string, number>();
+  for (const n of list) counts.set(n.reason, (counts.get(n.reason) ?? 0) + 1);
+  const parts = [...counts].map(([reason, n]) => `${reason} ${n}`);
+  return `${list.length} ${list.length === 1 ? "file" : "files"} (${parts.join(", ")})`;
+}
+
+/** A finding or warning count with its noun. */
+export const plural = (n: number, one: string, many = `${one}s`): string =>
+  `${n} ${n === 1 ? one : many}`;
