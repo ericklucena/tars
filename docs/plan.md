@@ -80,14 +80,22 @@ so both are measured as they are built.
 - [x] **2.8 Evaluation runner and first baseline (S, spec).** A runner that has Junie run the
   review skill non-interactively N times per fixture (Junie only; Claude Code is checked by hand
   at each level step), stores the results and scores them. First baseline at `quick`.
-- [ ] **2.9 `standard` level and verification pass (M).** The full checklist at every severity,
+- [ ] **2.9 Project context in the review (S).** The 2.8 baseline showed that no run used
+  `tars-project-context`, so no rules were loaded (rule agreement 1%). The review skill starts
+  by reading `../tars-project-context/SKILL.md`, doing what it says and reading every guideline
+  file it lists, before the scope. Case fixes from that baseline: the React cases render the new
+  component, and `refund` and `checkout` get one acceptable entry each (stale cache, order
+  button pressed twice). The baseline is re-scored on the fixed cases, and `quick` is run again
+  to measure the fix alone: at least 27 of 30 runs use the context, or the step stops and
+  reports.
+- [ ] **2.10 `standard` level and verification pass (M).** The full checklist at every severity,
   and a verification pass that drops findings the code does not back up and records how many
   (R5); in the same agent or a `tars-review-verifier` subagent, decided in its plan. Evaluation
   run against the 70% target.
-- [ ] **2.10 `deep` level (M, spec).** Five `tars-review-<area>` subagents, one per baseline area,
+- [ ] **2.11 `deep` level (M, spec).** Five `tars-review-<area>` subagents, one per baseline area,
   findings merged and de-duplicated, then verification. Ticket alignment recorded as skipped
   (R9 waits for T3). Evaluation run against the 80% and 4-of-5 targets.
-- [ ] **2.11 Before and after for suggestions (S, spec).** A finding with `suggestion.code`
+- [ ] **2.12 Before and after for suggestions (S, spec).** A finding with `suggestion.code`
   gets the exact text of its located lines (new side) as the "before", filled in by the
   `review` script from the file it already reads for the evidence check, never typed by the
   model (`evidence` can be partial, cut with `…`, or quote code outside the lines, so it is not
@@ -95,7 +103,7 @@ so both are measured as they are built.
   characters: review schema to 1.2. The Markdown renderer shows the two as a pair; expected
   outputs regenerated. The spec settles the key name, the size limit and what happens when the
   lines are longer than it.
-- [ ] **2.12 HTML renderer (S).** The `html` renderer, written to `.tars/reviews/`; the reply
+- [ ] **2.13 HTML renderer (S).** The `html` renderer, written to `.tars/reviews/`; the reply
   names the file and how to open it, the script opens nothing. Snapshot test.
 
 ## Later

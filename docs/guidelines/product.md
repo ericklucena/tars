@@ -107,7 +107,7 @@ code, a path nothing reaches yet, behind a flag); its `detail` then says why.
 | `low` | Plausible, not confirmed from the code. |
 
 `quick` reports blockers and majors at `high` or `medium` confidence. What `standard` and `deep`
-do with `low` is decided with the verification pass (2.9).
+do with `low` is decided with the verification pass (2.10).
 
 ### MR description (M)
 

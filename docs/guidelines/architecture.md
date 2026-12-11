@@ -768,7 +768,7 @@ gives the same text. Code: `src/core/review/render/` (`words.ts` the shared word
 `markdown.ts`), helpers in `src/core/markdown.ts`. The `review` script runs them by
 `review.renderers`: `md` is written in the same `writeOutput` call as the JSON (one base name);
 `chat` is rendered after the write, because it names the saved file (which may carry `-2`), and
-goes into the script's output as the `chat` key. `html` is ignored until 2.12. `gitlab` is never
+goes into the script's output as the `chat` key. `html` is ignored until 2.13. `gitlab` is never
 rendered by the `review` script: posting needs a preview and confirmation (V3).
 
 **Shared wording.** There is no humor in either output; the skill may add a line outside the
@@ -848,7 +848,7 @@ After the scope, every call passes the explicit options of the scope's `target.k
 `review` script resolves the target the scope did.
 
 **Levels.** Only `quick` is built. For `standard` or `deep` the skill reviews as `quick` and the
-reply says `Ran quick: <level> is not built yet.` (2.9 and 2.10 remove this).
+reply says `Ran quick: <level> is not built yet.` (2.10 and 2.11 remove this).
 
 **`quick`.** One pass over every chunk of the scope. It reports blockers and majors at `high` or
 `medium` confidence: no minors, nits or `low` suspicions, since there is no verification pass.

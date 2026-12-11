@@ -212,7 +212,7 @@ rendered (the fixtures do not wire it in). `refund` E3 (query in a loop), E4 (sh
 found every run, but at the lines that read it, 25–27, outside the seed's range) and E5 (test
 deleted) were never matched. Its reviews carry the warning `working tree has uncommitted
 changes`, from the runner's own `.junie/` file before it was excluded; no score depends on it.
-2.9 and 2.10 run with the same model and effort.
+2.10 and 2.11 run with the same model and effort.
 
 The cases are in `evals/cases/`: `java-spring/discount` and `refund`, `react-vite/reviews` and
 `checkout`, each with several seeds, and a clean `rename` case per repository for false positives.
