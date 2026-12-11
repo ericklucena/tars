@@ -94,6 +94,7 @@ the steps in [plan.md](plan.md) create them.
 | Schema | `schemas/review.v1.json`, `schemas/review-draft.v1.json` |
 | Code | `src/core/review/`, `src/bin/review.ts`, `src/bin/scope.ts`, `src/core/glob.ts` |
 | Renderers (chat, Markdown) and shared Markdown helpers | `src/core/review/render/`, `src/core/markdown.ts` |
+| Command and skill | `extensions/tars/commands/tars-review.md`, `extensions/tars/skills/tars-code-review/SKILL.md`, `src/dev/docs/review-skill.test.ts` |
 | Test vectors and expected renderer outputs | `src/core/review/vectors/`, `src/core/review/render/expected/` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Review schema, § The review draft, § The review script and § Review scope, [product.md](guidelines/product.md) § Severities and confidence, R1–R5 |
 

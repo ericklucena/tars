@@ -50,6 +50,7 @@ then `stack`, then `baseline`. Read nothing it did not list. A source that has `
 - The source list: for each source its `layer` and `id`, and its `kind`, `profile` or `paths`
   where the script gives them. Any output that uses guidelines carries this list.
 - The script warnings. The command shows each one once, at the end of its chat reply, under
-  `Warnings:`, one per line, unchanged.
+  `Warnings:`, one per line, unchanged, unless its own output already lists them (the
+  `/tars-review` chat block does).
 
 Write nothing anywhere.

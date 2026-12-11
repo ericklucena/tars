@@ -67,7 +67,7 @@ so both are measured as they are built.
 - [x] **2.5 Chat and Markdown renderers (M).** `src/core/review/render/`, wired into the `review`
   script. The chat block fits one screen (N9) and carries no humor. Snapshot tests on the
   vectors from 2.1.
-- [ ] **2.6 `/tars-review` and the `quick` level (M, spec).** The `/tars-review` command and the
+- [x] **2.6 `/tars-review` and the `quick` level (M, spec).** The `/tars-review` command and the
   `tars-code-review` skill: project context, scope, one pass reporting blockers and majors only,
   the JSON draft, the `review` script, one repair, the reply. The command reads level and target
   from free text (`deep`, `branch`, `main..HEAD`), following the command rules in
@@ -139,7 +139,11 @@ is not, and the options, so it can be picked up cold.
   `voice.humor: 150`, the `TARS can't use its config:` reply; with `voice.humor: 90`, a reply
   starting `Humor at 90%. Running at 75.` Add the `/tars` checks of 1.10: `/tars:tars level deep`
   writes `.tars/config.yml` without asking, `/tars:tars humor 60` asks before it writes the personal
-  file. Natural moment: the Claude Code run of 2.6.
+  file. Also from 2.6 (Junie runs are E18–E20): `/tars:tars-review quick branch` on a branch
+  that seeds a blocker, a major and a nit should save a review with no nit, print the chat block
+  unchanged and delete the draft; `deep` should start `Ran quick: deep is not built yet.`; a
+  clean `main` should answer `Nothing to review: main has no changes.` Needs the VS Code
+  extension or the `claude` CLI.
 
 ## Open questions
 

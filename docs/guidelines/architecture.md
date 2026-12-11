@@ -823,6 +823,50 @@ Detail, evidence, suggestions, related places and sources are only in the file.
    a code span) and `## Warnings`, when any.
 5. `## Sources`: the stacks, then each layer's source ids (with a rule file's `paths`).
 
+## The review skill
+
+`/tars-review` (`extensions/tars/commands/tars-review.md`) takes free text and hands it to the
+`tars-code-review` skill (`extensions/tars/skills/tars-code-review/SKILL.md`), which runs the
+[review flow](#review-flow) with the scripts above. The skill states the rules to the model; a
+test keeps its severity and confidence tables equal to [product.md](product.md#severities-and-confidence)
+and its draft example valid.
+
+**The typed text.** Read by the skill, in any order; anything else is ignored, so any text runs
+the default review (Junie CLI needs some text after a command).
+
+| Text | Meaning |
+|---|---|
+| `quick`, `standard`, `deep` | the level; with none, `review.defaultLevel` |
+| `worktree`, `working tree`, `uncommitted`, `staged` | `--worktree` |
+| `branch` | `--branch` |
+| a range or one revision (`main..HEAD`, `a...b`, `abc1234`) | `--range <as typed>` |
+| `against <ref>`, `base <ref>`, `vs <ref>` | `--base <ref>` |
+| a merge request number or link | refused: `TARS: merge request reviews are not available yet; review the branch instead: /tars-review branch` |
+
+With no kind the `scope` script picks the working tree when it has changes, else the branch.
+After the scope, every call passes the explicit options of the scope's `target.kind`, so the
+`review` script resolves the target the scope did.
+
+**Levels.** Only `quick` is built. For `standard` or `deep` the skill reviews as `quick` and the
+reply says `Ran quick: <level> is not built yet.` (2.9 and 2.10 remove this).
+
+**`quick`.** One pass over every chunk of the scope. It reports blockers and majors at `high` or
+`medium` confidence: no minors, nits or `low` suspicions, since there is no verification pass.
+`dropped` is 0. Files the model does not get to are listed as `not-reached`.
+
+**Procedure.** Project context and voice; `scope` (a failure is `TARS: <first stderr line>`, no
+changed files is `Nothing to review: <label> has no changes.` and nothing is written); each
+chunk's diff by `target --diff -- <files>`; the draft written to `.tars/drafts/review.json`, the
+only file the skill writes; `review`. Exit 1 gets **one repair** (fix the draft by the stderr
+lines, a problem that cannot be fixed removes the finding); a second exit 1 replies
+`TARS could not save the review:`, the stderr lines, and where the draft is kept. Exit 2 replies
+`TARS: <first stderr line>`.
+
+**Reply.** The `chat` string of the script's output, printed exactly. Before it, the humor
+warning line and the `Ran quick:` line when they apply; after it, at most one line under the
+voice rules and none when there is a blocker. Warnings are not repeated: the block lists them.
+With `chat` not in `review.renderers`: `Review saved: <file>` and the counts.
+
 ## Repository layout
 
 Confirmed by the format spike (step 0.4); the formats and what was tested are in

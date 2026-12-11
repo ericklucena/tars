@@ -1,0 +1,139 @@
+---
+name: tars-code-review
+description: "Reviews a change (working tree, branch or commit range) against the project's guidelines and saves a validated review. Use for /tars-review."
+---
+
+# TARS code review
+
+Use the `tars-project-context` skill first, and the `tars-voice` skill for the tone of your
+reply. Run every script below with `--project` set to the absolute path of the user's project
+folder; the script paths are relative to this skill's folder, and you do not change into that
+folder. Write nothing except the draft in section 4.
+
+## 1. Read what the user typed
+
+| Text | Meaning |
+|---|---|
+| `quick`, `standard`, `deep` | the level; with none, `review.defaultLevel` from the config |
+| `worktree`, `working tree`, `uncommitted`, `staged` | target option `--worktree` |
+| `branch` | target option `--branch` |
+| a range or one revision: `main..HEAD`, `a...b`, `HEAD~3..`, `abc1234` | `--range <text as typed>` |
+| `against <ref>`, `base <ref>`, `vs <ref>` | `--base <ref>`, with `--branch` or no kind |
+| a merge request number or link (`!482`, `…/merge_requests/482`) | stop: the whole reply is `TARS: merge request reviews are not available yet; review the branch instead: /tars-review branch` |
+| anything else, or nothing | ignored: any text runs the default review |
+
+With no kind, pass no kind option; the `scope` script picks the working tree when it has changes,
+otherwise the branch.
+
+**Levels.** Only `quick` exists so far. For `standard` or `deep` (including the default), review
+as `quick` and start the reply, after the humor warning line when there is one, with
+`Ran quick: <level> is not built yet.`
+
+## 2. Scope
+
+Run `node ../../scripts/scope.mjs --project <project> <target options>`. Exit 1 or 2: the whole
+reply is `TARS: <first line of stderr>`. When `target.files` is empty, the whole reply is
+`Nothing to review: <target> has no changes.`, with `<target>` the `target.label`, and you write
+nothing.
+
+From here on use the explicit options for `target.kind` in every call: `--worktree`, `--branch`
+(plus `--base <ref>` if the user gave one) or `--range <revisions>` (the `label`). The `review`
+script then resolves the same target the scope did. `chunks` is what you review, `notReviewed`
+is what was left out; the `review` script adds it to the review itself.
+
+## 3. Review each chunk, in order
+
+Read the chunk's diff with
+`node ../../scripts/target.mjs --project <project> <options> --diff -- <the chunk's files>`.
+Check it against the guidelines the context skill loaded. You may read any other file you need:
+callers of a changed function, the definitions it uses, the tests next to it.
+
+What `quick` reports: **blockers and majors only**, at confidence **`high` or `medium`**. Do not
+report minors, nits, or a `low` suspicion. A rule's `Severity` is the usual one; move a finding
+up when the impact here is worse and down when it is contained, and say why in its `detail`.
+
+| Severity | Meaning |
+|---|---|
+| `blocker` | Must not merge. Wrong behaviour on a normal path, data loss or corruption, a security hole, a broken build or failing tests, or a broken public contract with no migration. |
+| `major` | Fix before merging. Wrong behaviour on a reachable edge case, an error that is swallowed or hidden, cost that grows with input on a hot path, risky new behaviour without tests, or a design choice that is expensive to undo. |
+| `minor` | Worth fixing; fine to merge without it. Readability, naming, small duplication, local structure, low-risk test gaps. |
+| `nit` | Taste that tooling does not catch. Never the reason a change waits. |
+
+| Confidence | Meaning |
+|---|---|
+| `high` | The code in the diff shows it; no assumption needed. |
+| `medium` | It rests on code outside the diff that was read, or on a stated assumption. |
+| `low` | Plausible, not confirmed from the code. |
+
+Every finding needs:
+
+- a `location`: `file`, and `startLine`, `endLine` and `side` together. Lines are inside one hunk
+  of the diff, on that side (`new` for added or changed lines, `old` for deleted ones). A finding
+  about a whole file has only `file`.
+- `evidence`: the code it rests on, copied from the file exactly. Write `…` where you leave
+  something out. Never retype from memory.
+- a `rule`: `<folder>/<area>#<id>` for a stack or baseline rule, `baseline/general` when none
+  applies, `project:<source id>` for a project guideline with `ruleText` quoting the sentence
+  you relied on, verbatim.
+- a `detail` that says what is wrong and why it matters here, in Markdown. No humor.
+
+Add `suggestion` (`text`, and `code` replacing the located lines on the `new` side) when you
+know the fix. Add `related` (at most 5 places: `file`, optional lines, `evidence`) when the
+finding rests on code outside its lines, such as a caller of a deleted function.
+
+If you cannot get through a chunk, list its files in `notReviewed` with the reason `not-reached`
+and a `detail`. Never skip a file silently.
+
+## 4. Write the draft
+
+Write `<project>/.tars/drafts/review.json`, creating the folders if they are missing and
+replacing a draft left by an earlier run. It is the only file you write. `level` is `quick`,
+`dropped` is 0, and the `headline` is one line of at most 200 characters, with no humor:
+
+```json
+{
+  "level": "quick",
+  "headline": "One SQL injection in the user lookup.",
+  "findings": [
+    {
+      "severity": "blocker",
+      "area": "security",
+      "title": "User input concatenated into SQL",
+      "detail": "`name` comes from the request and is appended to the query, so a crafted name changes the statement.",
+      "location": { "file": "src/users/lookup", "startLine": 42, "endLine": 44, "side": "new" },
+      "evidence": "query(\"select * from users where name = '\" + name + \"'\")",
+      "suggestion": { "text": "Bind the value as a parameter." },
+      "confidence": "high",
+      "rule": "baseline/security#injection"
+    }
+  ],
+  "dropped": 0,
+  "notReviewed": []
+}
+```
+
+`area` is `correctness`, `security`, `performance`, `maintainability`, `tests` or `general`. No
+findings: `"findings": []` and a headline such as `No blockers or majors.`
+
+## 5. Save it
+
+Run `node ../../scripts/review.mjs --project <project> --draft .tars/drafts/review.json <options>`
+with the target options from section 2.
+
+- **Exit 1:** the draft is refused and kept, with one `draft: <path>: <problem>` line per problem.
+  Fix the draft in place by those lines and run it again, **once**. A problem you cannot fix, such
+  as evidence that is not in the file, removes that finding. A second exit 1: the whole reply is
+  `TARS could not save the review:`, the stderr lines unchanged, one per line, then
+  `The draft is in .tars/drafts/review.json.`
+- **Exit 2:** the whole reply is `TARS: <first line of stderr>`.
+
+## 6. Reply
+
+On exit 0 the script prints one JSON line. Its `chat` is the reply: print it exactly, as
+Markdown with the line breaks restored, and change nothing inside it. The warnings are already
+in it, so do not repeat them.
+
+- Before it, when they apply: the humor warning line, then the `Ran quick:` line.
+- After it, at most one line under the voice rules, and none when the review has a blocker.
+- No `chat` key (`chat` is not in `review.renderers`): `Review saved: <base>.md` (`<base>.json`
+  when there is no `.md` in `files`) and the counts as `blocker 1 · major 2`, or `no findings`.
