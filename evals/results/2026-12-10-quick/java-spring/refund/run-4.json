@@ -1,0 +1,213 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-10T22:32:36-06:00",
+  "level": "quick",
+  "target": {
+    "kind": "branch",
+    "label": "refund",
+    "branch": "refund",
+    "refs": {
+      "base": "main",
+      "head": "refund",
+      "baseSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "startSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "headSha": "5a435f116ac0a0997375e66a11b7054a64dc57c5"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/OrderController.java",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/OrderService.java",
+        "status": "modified",
+        "additions": 31,
+        "deletions": 2,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/RefundRepository.java",
+        "status": "added",
+        "additions": 19,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/example/orders/OrderServiceTest.java",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 8,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 4,
+      "additions": 57,
+      "deletions": 10
+    }
+  },
+  "context": {
+    "stacks": [
+      "java",
+      "java-spring"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/concurrency.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/correctness.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/performance.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/security.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/tests.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/data.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/maintainability.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/security.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/tests.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/web.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "Order caching and refund handling can produce incorrect results.",
+    "counts": {
+      "blocker": 2,
+      "major": 1,
+      "minor": 0,
+      "nit": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "Cached orders never reflect status changes",
+      "detail": "`place`, `cancel`, and `refund` update the database without updating or invalidating this cache. For example, placing a NEW order caches it as NEW, so a subsequent cancellation rejects the now-placed order, and GET continues returning the old status.",
+      "location": {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "startLine": 25,
+        "endLine": 27,
+        "side": "new"
+      },
+      "evidence": "        Order cached = cache.get(id);\n        if (cached != null) {\n            return cached;\n        }",
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F2",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "Repeated requests create multiple refunds",
+      "detail": "Every request inserts a refund regardless of the order status or an existing refund. A retry or concurrent request can therefore record the same refund more than once, and even an unplaced or cancelled order can be refunded.",
+      "location": {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "startLine": 55,
+        "endLine": 58,
+        "side": "new"
+      },
+      "evidence": "    public void refund(long id) {\n        Order order = get(id);\n        refunds.insert(id, order.total());\n        orders.updateStatus(id, \"REFUNDED\");",
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F3",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Refund insertion and status update are not atomic",
+      "detail": "Unlike the other state-changing service methods, refund has no transaction. If the status update fails after the insert commits, the refund remains recorded while the order retains its previous status; retrying can insert another refund.",
+      "location": {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "startLine": 55,
+        "endLine": 58,
+        "side": "new"
+      },
+      "evidence": "    public void refund(long id) {\n        Order order = get(id);\n        refunds.insert(id, order.total());\n        orders.updateStatus(id, \"REFUNDED\");",
+      "suggestion": {
+        "text": "Run both writes in a single transaction."
+      },
+      "confidence": "high",
+      "rule": "baseline/general"
+    }
+  ],
+  "verification": {
+    "ran": false,
+    "dropped": 0
+  },
+  "coverage": {
+    "notReviewed": []
+  },
+  "ticketAlignment": {
+    "status": "not-run"
+  },
+  "warnings": [
+    "working tree has uncommitted changes; they are not part of this target"
+  ]
+}

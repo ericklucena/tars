@@ -1,0 +1,230 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-10T22:44:25-06:00",
+  "level": "quick",
+  "target": {
+    "kind": "branch",
+    "label": "reviews",
+    "branch": "reviews",
+    "refs": {
+      "base": "main",
+      "head": "reviews",
+      "baseSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "startSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "headSha": "93c3ff2690a5a13f3148e5e5408a1786085cb522"
+    },
+    "files": [
+      {
+        "path": "src/components/ReviewList.tsx",
+        "status": "added",
+        "additions": 45,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 1,
+      "additions": 45,
+      "deletions": 0
+    }
+  },
+  "context": {
+    "stacks": [
+      "react-vite"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/components.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/hooks.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/performance.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/security.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/tests.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/typescript.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "Review display is not integrated and exposes unsafe HTML.",
+    "counts": {
+      "blocker": 2,
+      "major": 4,
+      "minor": 0,
+      "nit": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "Review component is never rendered",
+      "detail": "The application renders `ProductList` but never imports or renders `ReviewList`, so this branch does not show reviews to users.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 14,
+        "endLine": 14,
+        "side": "new"
+      },
+      "evidence": "export function ReviewList({ productId }: Props) {",
+      "related": [
+        {
+          "file": "src/App.tsx",
+          "startLine": 10,
+          "endLine": 10,
+          "evidence": "      <ProductList onAdd={add} />"
+        }
+      ],
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F2",
+      "severity": "blocker",
+      "area": "security",
+      "title": "Review body is inserted as unsanitized HTML",
+      "detail": "A review body containing executable HTML can run script in every viewer's browser; no sanitization is performed before insertion.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 39,
+        "endLine": 39,
+        "side": "new"
+      },
+      "evidence": "            <div dangerouslySetInnerHTML={{ __html: review.body }} />",
+      "suggestion": {
+        "text": "Render the body as text, or sanitize it with a suitable HTML sanitizer before insertion."
+      },
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F3",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Failed review requests are not handled",
+      "detail": "Network and JSON errors reject without a handler, while an HTTP error with a JSON object is passed to `setReviews` and causes `reviews.reduce` to throw on the next render. A transient API error can therefore break the review UI or leave it silently stale.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 17,
+        "endLine": 20,
+        "side": "new"
+      },
+      "evidence": "  const load = () =>\n    fetch(`/api/products/${productId}/reviews`)\n      .then((r) => r.json())\n      .then(setReviews);",
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F4",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Product changes keep loading the original product",
+      "detail": "Both effects run only on mount, and the interval closes over the initial `productId`. If the component is reused for another product, it continues showing and polling reviews for the previous one.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 22,
+        "endLine": 28,
+        "side": "new"
+      },
+      "evidence": "  useEffect(() => {\n    load();\n  }, []);\n\n  useEffect(() => {\n    setInterval(load, 10_000);\n  }, []);",
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F5",
+      "severity": "major",
+      "area": "performance",
+      "title": "Polling continues after unmount",
+      "detail": "The interval is never cleared, so every mount leaves a permanent poller behind after unmount. Navigating repeatedly accumulates requests and retains component state closures.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 26,
+        "endLine": 28,
+        "side": "new"
+      },
+      "evidence": "  useEffect(() => {\n    setInterval(load, 10_000);\n  }, []);",
+      "suggestion": {
+        "text": "Return an effect cleanup that clears the interval."
+      },
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F6",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Empty reviews display a NaN rating",
+      "detail": "The initial state and products without reviews have length zero, so the division produces `NaN` and the page displays `Average rating: NaN` instead of an empty or loading state.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 30,
+        "endLine": 30,
+        "side": "new"
+      },
+      "evidence": "  const average = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;",
+      "confidence": "high",
+      "rule": "baseline/general"
+    }
+  ],
+  "verification": {
+    "ran": false,
+    "dropped": 0
+  },
+  "coverage": {
+    "notReviewed": []
+  },
+  "ticketAlignment": {
+    "status": "not-run"
+  },
+  "warnings": [
+    "working tree has uncommitted changes; they are not part of this target"
+  ]
+}

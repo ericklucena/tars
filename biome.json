@@ -2,7 +2,13 @@
   "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
-    "includes": ["**", "!extensions/tars/scripts", "!evals/repos/*/src", "!evals/cases/*/*/files"]
+    "includes": [
+      "**",
+      "!extensions/tars/scripts",
+      "!evals/repos/*/src",
+      "!evals/cases/*/*/files",
+      "!evals/results"
+    ]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 100 },
   "markdown": { "formatter": { "enabled": false }, "linter": { "enabled": false } }

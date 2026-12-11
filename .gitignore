@@ -4,3 +4,4 @@ node_modules/
 .workflow/
 .npm/
 evals/repos/*/target/
+evals/results/**/*.log

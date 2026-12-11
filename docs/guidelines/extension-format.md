@@ -179,6 +179,9 @@ not read personal files or files in subfolders.
   start with no UI (E8). **A task that starts with `/` is not dispatched as a slash command**:
   Junie treated `/ping hi there` as ordinary text (E8). Skills, subagents, guidelines and hooks
   work in a task.
+- **Junie 26.12.1** has `--trust-project`, `--project <dir>`, `--skip-update-check` and `--effort`
+  (`junie --help`); the evaluation runner passes the first three and also sets
+  `JUNIE_TRUST_PROJECT=true`.
 - **Claude Code:** `claude -p "<prompt>" --plugin-dir <plugin>` runs skills, subagents, hooks and
   slash commands such as `/spike:ping hi` (E2).
 - So an evaluation or CI run cannot invoke a TARS command by name in Junie; it must ask for the
@@ -273,6 +276,7 @@ command, a subagent, a hook, a guideline, a `bin/` file) and a scratch project.
 | E18 | Junie 26.12.1, headless, `Use the tars-code-review skill: quick branch` on a scratch copy of `evals/repos/react-vite` with a branch seeding a blocker (parsed input into `dangerouslySetInnerHTML`), a major (`fetch` in a loop, not awaited) and a nit (step 2.6) | Context, scope, the chunk's diff, draft, `review` saved on the first pass: blocker 1, major 2 (the third, an unguarded `JSON.parse`, is a fair major), no nit. All scripts got `--project`. The `chat` block was in the script output, but the final answer was Junie's headless summary (`### Changes`, `### Verification`), as in E17. |
 | E19 | Same, `deep branch` | Reviewed as `quick`; the answer started `Ran quick: deep is not built yet.` Saved on the first pass. The model said it skipped `tars-voice` "because it is hidden"; the skill has no `user-invocable` key, so that was the model's mistake (humor 60, no line was owed). |
 | E20 | Same, `quick` on `main` with a clean tree | The scope (no kind) picked the branch, which is its own base; the whole answer was `Nothing to review: main has no changes.`, not wrapped in a summary, and no review was written. |
+| E21 | Junie 26.12.1, `gpt-6.1-terra` at effort `low`, the evaluation runner: `Use the tars-code-review skill: quick branch` on 6 cases × 5 runs (step 2.8) | All 30 saved a review on the first try, 23–52 s each. None used `tars-project-context`: the model read the review skill, then ran `scope` and `target --diff` directly, so findings cite `baseline/general`. Every script got `--project`. The final answer was Junie's headless summary (`### Changes`, `### Verification`), as in E17. Junie's first stdout line is `Junie version: <version>`; its log banner goes to stderr. |
 | C3 | Claude Code: marketplace added from the VS Code extension, `claude plugin install spike@tars-spike --scope project` | Installs; `enabledPlugins` written to the project's `.claude/settings.json`; copy in the plugin cache by version, executable bits kept. |
 | C2 | Junie `/extensions` screen: add a local marketplace (native manifest only), install at project scope | Works; writes the same `.junie/extensions.json` entry, id `local-<folder>-<hash>`. With a second extension also defining `ping`, `ping2` and `ping3`, Junie shows each name once. |
 

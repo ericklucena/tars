@@ -75,8 +75,10 @@ file fails the test. A change to an expected file is reviewed like code.
 ## Evaluation suite
 
 Measures the review against the N1 targets ([product.md](product.md#non-functional-requirements)).
-It runs model reviews, so it is not part of CI. Built in 2.7 (cases and scorer); the runner that
-produces results is 2.8.
+It runs model reviews, so it is not part of CI. Cases and scorer: 2.7; runner: 2.8.
+A full run (every case, 5 runs) is made at each level step, with the same model and effort so
+scores compare, and before each release. Smaller runs while changing a skill
+(`--case … --runs 1`) are checks, not results: they go to a folder outside `evals/results/`.
 
 **Layout.** The fixtures in `evals/repos/<repo>/` are folders, not git repositories: the **base** of
 a case. A case is `evals/cases/<repo>/<case>/`: `case.json` and `files/`, the changed and added
@@ -135,7 +137,7 @@ no review, a review is not valid (`<file>: not a valid review: <problem>`), a ca
 `case.json` is invalid (`<repo>/<case>/case.json: <problem>`), or an option is unknown.
 
 ```
-eval-score: evals/results/2026-12-10 (6 cases, 30 runs)
+eval-score: evals/results/2026-12-10-quick (6 cases, 30 runs)
 
 quick (6 cases, 30 runs)
   recall, blockers and majors   62% (93/150)   no target at quick
@@ -150,6 +152,67 @@ java-spring/discount (5 runs, quick)
   false positives:
     run-2.json  F3  major  OrderService.java:51  Possible null order
 ```
+
+**The runner.** `node src/dev/eval-run.ts --model <id> [--effort <level>] [--level quick|standard|deep]
+[--runs <n>] [--case <repo>/<case>]… [--cases <dir>] [--out <dir>] [--timeout <minutes>] [--junie <command>]`
+(`src/dev/eval-run.ts`, `src/dev/eval/run.ts`, `src/dev/eval/junie.ts`). Junie only; Claude Code
+is checked by hand at each level step.
+
+| Option | Default | Notes |
+|---|---|---|
+| `--model` | required | passed to Junie; no default, because the score depends on it |
+| `--effort` | not passed | passed to Junie as `--effort` |
+| `--level` | `quick` | the level named in the task |
+| `--runs` | `5` | runs per case |
+| `--case` | every case | repeatable; an unknown case is exit 2 |
+| `--cases` | `evals/cases` | as for the scorer |
+| `--out` | `evals/results/<date>-<level>` | must be missing or empty: results are never overwritten |
+| `--timeout` | `20` | minutes per run; the runner kills Junie after that |
+| `--junie` | `junie` | the executable; tests use a fake |
+
+Cases in order, runs 1 to N, one at a time (Junie refreshes its copy of a local extension at
+start). Each run: `buildCaseRepo` into a temporary folder; write its `.junie/extensions.json`
+installing `tars` from this repository as a local marketplace, with `.junie/` listed in the
+repository's `.git/info/exclude` so the working tree stays clean; run
+`junie --trust-project --skip-update-check --project <repo> --model <id> [--effort <e>] --output-format text "Use the tars-code-review skill: <level> branch"`
+in the repository, with `JUNIE_TRUST_PROJECT=true` and an empty `XDG_CONFIG_HOME` so no personal
+config leaks in; copy the one review in `.tars/reviews/` to the results; remove the folders. The
+task names the skill in words because a headless Junie task is not dispatched as a command. A
+run ends `saved`, `no-review`, `several-reviews` (none copied) or `timeout`; Junie's exit code is
+recorded, not judged. Progress goes to stderr, one line per run.
+
+```
+<out>/eval-run.json               startedAt, finishedAt, level, runs, model, effort, junie, tars,
+                                  commit, dirty, cases[{ repo, case, runs[{ run, outcome, exitCode, seconds }] }]
+<out>/<repo>/<case>/run-<k>.json  each saved review (what the scorer reads)
+<out>/<repo>/<case>/run-<k>.log   Junie's output, for every run (not committed)
+```
+
+Afterwards it prints the scorer's report for `<out>` and `failed runs: <n> of <total>`, one line
+per run that saved no review. Failed runs are not scored: a tool failure is not an empty review.
+With no saved review, only the failures. Exit 0 when it finishes, failures or not; exit 2 with
+`eval-run: <message>` on stderr for a bad option, unknown case, non-empty `--out`, a Junie that
+cannot be started (checked before any case is built), or a case that does not build.
+
+`evals/results/` is tracked so versions can be compared, and Biome ignores it (the reviews are
+kept as the `review` script wrote them). The logs are not committed (`.gitignore`): they hold
+paths from the machine that ran them and repeat what the reviews already say. They stay on disk
+for debugging; a failure or behaviour worth keeping is written up in the
+[spike log](extension-format.md#spike-log). No secret is passed through the runner (Junie's login
+stays in `~/.junie`). Check a baseline for tokens before committing it.
+
+**Baseline** (`evals/results/2026-12-10-quick/`, step 2.8): `quick`, `gpt-6.1-terra` at effort
+`low`, Junie 26.12.1, TARS 0.0.0 at `8a6353d` plus the uncommitted runner. 30 runs of 6 cases, all
+saved, 23–52 s each. Recall 79% (67/85); stable blockers 4/5 (`refund` E2, the missing
+`@PreAuthorize`, found in 2 of 5); false positives 0.5 per run, none on the two `rename` cases;
+duplicates 0.4 per run; severity exact 79%; rule agreement 1%. Rule agreement is low because no
+run used `tars-project-context`: no rules were loaded and 105 of 106 findings cite
+`baseline/general`. Most false positives are a blocker saying the new component is never
+rendered (the fixtures do not wire it in). `refund` E3 (query in a loop), E4 (shared `HashMap`;
+found every run, but at the lines that read it, 25–27, outside the seed's range) and E5 (test
+deleted) were never matched. Its reviews carry the warning `working tree has uncommitted
+changes`, from the runner's own `.junie/` file before it was excluded; no score depends on it.
+2.9 and 2.10 run with the same model and effort.
 
 The cases are in `evals/cases/`: `java-spring/discount` and `refund`, `react-vite/reviews` and
 `checkout`, each with several seeds, and a clean `rename` case per repository for false positives.

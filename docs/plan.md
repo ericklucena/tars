@@ -77,7 +77,7 @@ so both are measured as they are built.
   and React fixture repositories in `evals/repos/`, with expected findings (file, line range,
   severity, rule) for each, and a scorer in `src/dev/` that compares review JSON with them:
   recall, false positives, stability across runs. The spec defines what counts as a match.
-- [ ] **2.8 Evaluation runner and first baseline (S, spec).** A runner that has Junie run the
+- [x] **2.8 Evaluation runner and first baseline (S, spec).** A runner that has Junie run the
   review skill non-interactively N times per fixture (Junie only; Claude Code is checked by hand
   at each level step), stores the results and scores them. First baseline at `quick`.
 - [ ] **2.9 `standard` level and verification pass (M).** The full checklist at every severity,

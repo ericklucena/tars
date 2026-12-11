@@ -104,7 +104,8 @@ the steps in [plan.md](plan.md) create them.
 |---|---|
 | Fixture bases | `evals/repos/` |
 | Seeded cases (a case file and the changed files for each) | `evals/cases/` |
-| Code | `src/dev/eval/` (case loader, repository builder, matcher, scores), `src/dev/eval-score.ts` |
+| Code | `src/dev/eval/` (case loader, repository builder, matcher, scores, Junie and run helpers, fake Junie), `src/dev/eval-score.ts`, `src/dev/eval-run.ts` |
+| Results (committed baselines) | `evals/results/` |
 | Guidelines | [testing.md](guidelines/testing.md) § Evaluation suite, [product.md](guidelines/product.md) N1 |
 
 ### Output

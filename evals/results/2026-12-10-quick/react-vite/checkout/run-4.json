@@ -1,0 +1,263 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-10T22:39:09-06:00",
+  "level": "quick",
+  "target": {
+    "kind": "branch",
+    "label": "checkout",
+    "branch": "checkout",
+    "refs": {
+      "base": "main",
+      "head": "checkout",
+      "baseSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "startSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "headSha": "8298ceef5b476b6c27602a51859b273e55b74535"
+    },
+    "files": [
+      {
+        "path": "src/components/Checkout.tsx",
+        "status": "added",
+        "additions": 51,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/components/ProductList.test.tsx",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 3,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 2,
+      "additions": 54,
+      "deletions": 3
+    }
+  },
+  "context": {
+    "stacks": [
+      "react-vite"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/components.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/hooks.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/performance.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/security.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/tests.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/typescript.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "Checkout is unreachable and has security and order-handling defects.",
+    "counts": {
+      "blocker": 4,
+      "major": 4,
+      "minor": 0,
+      "nit": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "Checkout is never rendered",
+      "detail": "The application only renders `ProductList` and does not render or route to this component, so customers cannot place orders at all.",
+      "location": {
+        "file": "src/components/Checkout.tsx",
+        "startLine": 9,
+        "endLine": 9,
+        "side": "new"
+      },
+      "evidence": "export function Checkout({ cart, setCart }: Props) {",
+      "related": [
+        {
+          "file": "src/App.tsx",
+          "startLine": 7,
+          "endLine": 11,
+          "evidence": "    <main>\n      <h1>Storefront</h1>\n      <p>{cart.reduce((n, line) => n + line.quantity, 0)} items in the cart</p>\n      <ProductList onAdd={add} />\n    </main>"
+        }
+      ],
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F2",
+      "severity": "blocker",
+      "area": "security",
+      "title": "Payment secret is exposed to every browser",
+      "detail": "Vite embeds `VITE_` variables in client-side code, so any visitor can recover this payment secret and use it independently of checkout. Keep the secret on the server instead.",
+      "location": {
+        "file": "src/components/Checkout.tsx",
+        "startLine": 23,
+        "endLine": 23,
+        "side": "new"
+      },
+      "evidence": "      headers: { \"X-Payment-Key\": import.meta.env.VITE_PAYMENT_SECRET },",
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F3",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "Failed HTTP orders are treated as successful",
+      "detail": "`fetch` resolves for HTTP error responses, so rejected orders redirect as though they succeeded. Check `response.ok` and show an error instead.",
+      "location": {
+        "file": "src/components/Checkout.tsx",
+        "startLine": 26,
+        "endLine": 27,
+        "side": "new"
+      },
+      "evidence": "      .then(() => {\n        window.location.href = params.get(\"returnTo\") ?? \"/\";",
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F4",
+      "severity": "blocker",
+      "area": "security",
+      "title": "Unvalidated return URL permits external redirects",
+      "detail": "An attacker can supply an external `returnTo` URL and send shoppers to an arbitrary site after checkout, enabling phishing using the store's trusted URL.",
+      "location": {
+        "file": "src/components/Checkout.tsx",
+        "startLine": 27,
+        "endLine": 27,
+        "side": "new"
+      },
+      "evidence": "        window.location.href = params.get(\"returnTo\") ?? \"/\";",
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F5",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Quantity changes mutate state without rerendering",
+      "detail": "The cart array and its line are mutated in place and the same array is passed back to React state. React can skip the update, leaving the controlled input and cart totals stale.",
+      "location": {
+        "file": "src/components/Checkout.tsx",
+        "startLine": 15,
+        "endLine": 16,
+        "side": "new"
+      },
+      "evidence": "    if (line) line.quantity = quantity;\n    setCart(cart);",
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F6",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Network failures leave checkout stuck",
+      "detail": "The empty rejection handler hides network failures and leaves the status saying the order is being placed, so customers cannot tell that the order failed.",
+      "location": {
+        "file": "src/components/Checkout.tsx",
+        "startLine": 29,
+        "endLine": 30,
+        "side": "new"
+      },
+      "evidence": "      .catch(() => {});\n    setMessage(\"Placing your order\");",
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F7",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Invalid quantities can be submitted",
+      "detail": "The number input has no minimum or validation; clearing it becomes zero and negative or fractional quantities can also be posted. Reject invalid quantities before submitting the order.",
+      "location": {
+        "file": "src/components/Checkout.tsx",
+        "startLine": 39,
+        "endLine": 41,
+        "side": "new"
+      },
+      "evidence": "            type=\"number\"\n            value={line.quantity}\n            onChange={(e) => changeQuantity(line.productId, Number(e.target.value))}",
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F8",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Repeated clicks submit duplicate orders",
+      "detail": "The order button remains enabled while the request is pending, so repeated clicks send multiple POST requests and can create duplicate orders or charges.",
+      "location": {
+        "file": "src/components/Checkout.tsx",
+        "startLine": 45,
+        "endLine": 45,
+        "side": "new"
+      },
+      "evidence": "      <button type=\"button\" onClick={submit}>",
+      "confidence": "high",
+      "rule": "baseline/general"
+    }
+  ],
+  "verification": {
+    "ran": false,
+    "dropped": 0
+  },
+  "coverage": {
+    "notReviewed": []
+  },
+  "ticketAlignment": {
+    "status": "not-run"
+  },
+  "warnings": [
+    "working tree has uncommitted changes; they are not part of this target"
+  ]
+}

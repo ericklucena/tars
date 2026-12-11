@@ -41,6 +41,9 @@ Then run `/tars`: it answers `TARS <version>`. In Junie CLI type some text after
 | `npm run check:bundles` | Builds, then fails if `extensions/tars/scripts/` differs from the commit. For CI |
 | `npm run check` | typecheck, lint, check:docs and test. Read-only: it does not build |
 
+Evaluation (costs model usage, about two hours for a full run): `node src/dev/eval-run.ts --model <id>`;
+[how it works](guidelines/testing.md#evaluation-suite).
+
 Try it: `node extensions/tars/scripts/version.mjs` prints the name and version as JSON.
 
 ## Check a change
