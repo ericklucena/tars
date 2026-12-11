@@ -202,7 +202,10 @@ test("a path with spaces and non-ASCII characters, in the target and the finding
     dir,
     draft({
       findings: [
-        finding({ location: { file: "src/olá mundo.ts", startLine: 1, endLine: 2, side: "new" } }),
+        finding({
+          location: { file: "src/olá mundo.ts", startLine: 1, endLine: 2, side: "new" },
+          evidence: "a\nb",
+        }),
       ],
     }),
   );
@@ -401,4 +404,101 @@ test("a finding on a file the scope leaves out is refused", () => {
     r.stderr,
     /^draft: findings\[0\]\.location\.file: yarn\.lock is listed as not reviewed\n/,
   );
+});
+
+test("lines outside the diff are refused with the hunk list", () => {
+  const dir = repo();
+  writeDraft(
+    dir,
+    draft({
+      findings: [
+        finding({ location: { file: "src/main.ts", startLine: 40, endLine: 41, side: "new" } }),
+      ],
+    }),
+  );
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 1);
+  assert.deepEqual(r.stderr.trimEnd().split("\n"), [
+    "draft: findings[0].location: lines 40–41 (new side) are not inside one hunk of src/main.ts (hunks: 1–2); narrow the range, or drop the lines to make the finding about the whole file",
+    `review: 1 problem; fix ${DRAFT} and run again`,
+  ]);
+  assert.ok(existsSync(join(dir, DRAFT)));
+});
+
+test("evidence that is not in the file is refused", () => {
+  const dir = repo();
+  writeDraft(dir, draft({ findings: [finding({ evidence: "total = a + c;" })] }));
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 1);
+  assert.match(
+    r.stderr,
+    /^draft: findings\[0\]\.evidence: not found in src\/main\.ts \(new side\): "total = a \+ c;"; copy the code exactly, and write … where you leave something out\n/,
+  );
+});
+
+test("evidence on the old side of a deleted file is read from the base", () => {
+  const dir = repo();
+  sh(dir, "rm", "-q", "README.md");
+  commitAll(dir, "drop readme");
+  writeDraft(
+    dir,
+    draft({ findings: [finding({ location: { file: "README.md" }, evidence: "hi" })] }),
+  );
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 0, r.stderr);
+});
+
+test("a related place in an unchanged file is saved, as schema 1.1", () => {
+  const dir = repo();
+  put(dir, "src/client.ts", "const x = 1;\nlookup(total);\n");
+  commitAll(dir, "client");
+  sh(dir, "checkout", "-q", "main");
+  sh(dir, "checkout", "-q", "-b", "feature/related", "feature/ABC-1-sum");
+  writeDraft(
+    dir,
+    draft({
+      findings: [
+        finding({
+          related: [
+            { file: "src/client.ts", startLine: 2, endLine: 2, evidence: "lookup(total);" },
+            { file: "README.md", evidence: "hi" },
+          ],
+        }),
+      ],
+    }),
+  );
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 0, r.stderr);
+  const review = JSON.parse(readFileSync(JSON.parse(r.stdout).files[0], "utf8"));
+  assert.equal(review.schemaVersion, "1.1");
+  assert.equal(review.findings[0].related.length, 2);
+  assert.deepEqual(validateReview(review), []);
+});
+
+test("a related place that does not exist is refused", () => {
+  const dir = repo();
+  writeDraft(
+    dir,
+    draft({ findings: [finding({ related: [{ file: "src/nowhere.ts", evidence: "x" }] })] }),
+  );
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 1);
+  assert.equal(
+    r.stderr.split("\n")[0],
+    "draft: findings[0].related[0].file: src/nowhere.ts does not exist in this version",
+  );
+});
+
+test("a worktree target reads the file on disk", () => {
+  const dir = repo();
+  sh(dir, "checkout", "-q", "main");
+  put(dir, "src/main.ts", "const a = 1;\nconst total = a + b + 9;\n");
+  writeDraft(
+    dir,
+    draft({
+      findings: [finding({ evidence: "total = a + b + 9;" })],
+    }),
+  );
+  const r = run(["--draft", DRAFT, "--worktree"], dir);
+  assert.equal(r.status, 0, r.stderr);
 });

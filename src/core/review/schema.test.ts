@@ -29,7 +29,7 @@ const vector = (name: string): Json =>
 const problems = (doc: unknown) =>
   validate(doc) ? [] : (validate.errors ?? []).map((e) => `${e.instancePath} ${e.message}`);
 
-for (const name of ["full", "standard", "quick-empty"]) {
+for (const name of ["full", "standard", "quick-empty", "related"]) {
   test(`vector ${name} validates`, () => {
     assert.deepEqual(problems(vector(name)), []);
   });
@@ -159,6 +159,42 @@ rejects("reviewer general", (r) => {
   f1(r).reviewer = "general";
 });
 
+const rel = (over: Json = {}): Json => ({
+  file: "src/other/Caller.java",
+  startLine: 3,
+  endLine: 4,
+  evidence: "caller.run();",
+  ...over,
+});
+
+accepts("a related place with lines, and one without", (r) => {
+  f1(r).related = [rel(), { file: "src/other/Caller.java", evidence: "caller.run();" }];
+});
+accepts("five related places", (r) => {
+  f1(r).related = [rel(), rel(), rel(), rel(), rel()];
+});
+rejects("six related places", (r) => {
+  f1(r).related = [rel(), rel(), rel(), rel(), rel(), rel()];
+});
+rejects("a related place with startLine only", (r) => {
+  f1(r).related = [rel({ endLine: undefined })];
+});
+rejects("a related place with endLine only", (r) => {
+  f1(r).related = [rel({ startLine: undefined })];
+});
+rejects("a related place with a side", (r) => {
+  f1(r).related = [rel({ side: "new" })];
+});
+rejects("a related place without evidence", (r) => {
+  f1(r).related = [rel({ evidence: undefined })];
+});
+rejects("a related place with an absolute file", (r) => {
+  f1(r).related = [rel({ file: "/etc/passwd" })];
+});
+rejects("related that is not a list", (r) => {
+  f1(r).related = rel();
+});
+
 accepts("schemaVersion 1.3", (r) => {
   r.schemaVersion = "1.3";
 });
@@ -257,6 +293,10 @@ test("a typed review validates, so the types and the schema agree", () => {
         rule: "project:AGENTS.md",
         ruleText: "Test it.",
         reviewer: "tests",
+        related: [
+          { file: "caller.ts", startLine: 3, endLine: 4, evidence: "run();" },
+          { file: "other.ts", evidence: "x" },
+        ],
       },
     ],
     verification: { ran: true, dropped: 0 },

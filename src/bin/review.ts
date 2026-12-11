@@ -10,6 +10,7 @@ import { checkDraft, type DraftProblem } from "../core/review/check.ts";
 import { buildReview, type Draft } from "../core/review/draft.ts";
 import { formatProblems } from "../core/review/errors.ts";
 import { reviewScope } from "../core/review/scope.ts";
+import { gitSource } from "../core/review/source.ts";
 import { validateDraft, validateReview } from "../core/review/validate.ts";
 import { ProfileError } from "../core/stacks/profiles.ts";
 import { GitError, GitMissingError } from "../core/target/git.ts";
@@ -80,6 +81,7 @@ async function main(): Promise<number> {
           ctx.layers,
           ctx.stacks.stacks.map((s) => s.name),
           scope,
+          gitSource(target),
         );
       }
     } catch (e) {

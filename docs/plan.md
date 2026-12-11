@@ -56,7 +56,7 @@ so both are measured as they are built.
   skill the target, the chunks and what was left out; the `review` script computes the same scope
   and writes it into `coverage`. Globs are matched by TARS's own matcher. The diff checks moved
   to 2.4.
-- [ ] **2.4 Diff checks and related locations (M, spec).** The `review` script parses the diff
+- [x] **2.4 Diff checks and related locations (M, spec).** The `review` script parses the diff
   and refuses a finding whose lines are not inside one hunk on their side, or whose `evidence`
   does not appear in the file on that side. A finding may carry
   `related: [{ file, startLine, endLine, evidence }]` pointing at any file of the project, not

@@ -2,7 +2,7 @@ import type { Severity } from "../guidelines/rules.ts";
 import type { Source } from "../guidelines/types.ts";
 import type { Target } from "../target/resolve.ts";
 
-export const REVIEW_SCHEMA_VERSION = "1.0";
+export const REVIEW_SCHEMA_VERSION = "1.1";
 
 export const LEVELS = ["quick", "standard", "deep"] as const;
 export type Level = (typeof LEVELS)[number];
@@ -49,6 +49,14 @@ export interface Suggestion {
   code?: string;
 }
 
+/** A place a finding relies on outside its located lines; read in the new version. */
+export interface Related {
+  file: string;
+  startLine?: number;
+  endLine?: number;
+  evidence: string;
+}
+
 export interface Finding {
   id: string;
   severity: Severity;
@@ -64,6 +72,8 @@ export interface Finding {
   /** The guideline sentence relied on; required when `rule` starts with `project:`. */
   ruleText?: string;
   reviewer?: Exclude<Area, "general">;
+  /** At most 5. */
+  related?: Related[];
 }
 
 export interface NotReviewed {

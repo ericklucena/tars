@@ -3,7 +3,7 @@
   "$id": "https://tars.invalid/schemas/review.v1.json",
   "title": "TARS review",
   "description": "A saved review: .tars/reviews/<timestamp>-<slug>.json.",
-  "x-schemaVersion": "1.0",
+  "x-schemaVersion": "1.1",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -401,6 +401,14 @@
         "reviewer": {
           "description": "The deep specialist that raised the finding.",
           "enum": ["correctness", "security", "performance", "maintainability", "tests"]
+        },
+        "related": {
+          "description": "Other places the finding relies on, such as a caller of a deleted function; the location stays on the diff.",
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/related"
+          }
         }
       },
       "if": {
@@ -408,6 +416,38 @@
         "required": ["rule"]
       },
       "then": { "properties": { "ruleText": { "type": "string" } }, "required": ["ruleText"] }
+    },
+    "related": {
+      "description": "A place outside the located lines that the finding relies on, read in the new version of the project.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "evidence"],
+      "properties": {
+        "file": {
+          "description": "Project-relative path; the file need not be changed by the target.",
+          "$ref": "#/$defs/relPath"
+        },
+        "startLine": {
+          "description": "First line.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "endLine": {
+          "description": "Last line, not before startLine.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "evidence": {
+          "description": "The code the finding rests on there, copied verbatim.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      },
+      "dependentRequired": {
+        "startLine": ["endLine"],
+        "endLine": ["startLine"]
+      }
     }
   }
 }

@@ -23,7 +23,8 @@ test("a draft finding is the review finding without its id", () => {
 });
 
 test("the draft schema is 1.0 and its top level is as agreed", () => {
-  assert.equal(draftSchema["x-schemaVersion"], "1.0");
+  assert.equal(draftSchema["x-schemaVersion"], "1.1");
+  assert.equal(reviewSchema["x-schemaVersion"], "1.1");
   assert.deepEqual(draftSchema.required, ["level", "headline", "findings", "dropped"]);
   assert.deepEqual(Object.keys(draftSchema.properties).sort(), [
     "dropped",
@@ -40,7 +41,7 @@ test("the draft schema is 1.0 and its top level is as agreed", () => {
 });
 
 test("the findings of the vectors, without ids, are valid in a draft", () => {
-  for (const name of ["full", "standard", "quick-empty"]) {
+  for (const name of ["full", "standard", "quick-empty", "related"]) {
     const v = JSON.parse(readFileSync(`src/core/review/vectors/${name}.json`, "utf8")) as Json;
     const findings = v.findings.map(({ id: _id, ...f }: Json) => f);
     const draft = {
@@ -52,6 +53,24 @@ test("the findings of the vectors, without ids, are valid in a draft", () => {
     };
     assert.deepEqual(validateDraft(draft), [], name);
   }
+});
+
+test("related places are accepted in a draft, five at most", () => {
+  const v = JSON.parse(readFileSync("src/core/review/vectors/related.json", "utf8")) as Json;
+  const { id: _id, ...finding } = v.findings[0] as Json;
+  const draft = (related: Json[]) => ({
+    level: "standard",
+    headline: "h",
+    findings: [{ ...finding, related }],
+    dropped: 0,
+  });
+  const place = { file: "a/B.java", evidence: "x" };
+  assert.deepEqual(validateDraft(draft([place])), []);
+  assert.equal(validateDraft(draft(Array(6).fill(place))).length > 0, true);
+});
+
+test("the draft's notReviewed description says only not-reached belongs there", () => {
+  assert.match(draftSchema.properties.notReviewed.description, /not-reached/);
 });
 
 test("a finding with an id, or a draft with an unknown key, is refused", () => {

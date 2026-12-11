@@ -4,7 +4,9 @@ import { parseRuleFile } from "../guidelines/rules.ts";
 import type { Resolved, Source } from "../guidelines/types.ts";
 import type { ChangedFile, Target } from "../target/resolve.ts";
 import type { Draft, DraftFinding } from "./draft.ts";
+import { missingPiece } from "./evidence.ts";
 import { parseFindingRuleRef } from "./rule-ref.ts";
+import type { CodeSource, Hunk, Side } from "./source.ts";
 import type { NotReviewed } from "./types.ts";
 
 export interface DraftProblem {
@@ -67,6 +69,102 @@ function locationProblems(
       path: `${at}.suggestion.code`,
       message: "needs lines on the new side",
     });
+  }
+  return out;
+}
+
+/** The lines a hunk holds on one side; none for a hunk that has no line there. */
+function span(h: Hunk, side: Side): [number, number] | null {
+  const [start, count] = side === "new" ? [h.newStart, h.newLines] : [h.oldStart, h.oldLines];
+  return count > 0 ? [start, start + count - 1] : null;
+}
+
+const range = (a: number, b: number): string => (a === b ? `${a}` : `${a}–${b}`);
+
+async function hunkProblems(
+  f: DraftFinding,
+  at: string,
+  changed: ChangedFile,
+  source: CodeSource,
+): Promise<DraftProblem[]> {
+  const { file, startLine, endLine, side } = f.location;
+  if (startLine === undefined || endLine === undefined || side === undefined) return [];
+  const spans = (await source.hunks(changed)).map((h) => span(h, side)).filter((s) => s !== null);
+  if (spans.some(([a, b]) => a <= startLine && endLine <= b)) return [];
+  const where =
+    spans.length > 0 ? spans.map(([a, b]) => range(a, b)).join(", ") : `none on the ${side} side`;
+  const lines =
+    startLine === endLine
+      ? `line ${startLine} (${side} side) is`
+      : `lines ${range(startLine, endLine)} (${side} side) are`;
+  return [
+    {
+      path: `${at}.location`,
+      message: `${lines} not inside one hunk of ${file} (hunks: ${where}); narrow the range, or drop the lines to make the finding about the whole file`,
+    },
+  ];
+}
+
+const COPY_EXACTLY = "copy the code exactly, and write … where you leave something out";
+
+async function evidenceProblems(
+  f: DraftFinding,
+  at: string,
+  changed: ChangedFile,
+  source: CodeSource,
+): Promise<DraftProblem[]> {
+  if (changed.binary) return [];
+  const { file, startLine, side } = f.location;
+  const where: Side =
+    startLine !== undefined && side ? side : changed.status === "deleted" ? "old" : "new";
+  const text = await source.text(file, where);
+  if (text === null) {
+    return [{ path: `${at}.evidence`, message: `cannot read ${file} (${where} side)` }];
+  }
+  const piece = missingPiece(f.evidence, text);
+  if (piece === undefined) return [];
+  return [
+    {
+      path: `${at}.evidence`,
+      message: `not found in ${file} (${where} side): "${piece}"; ${COPY_EXACTLY}`,
+    },
+  ];
+}
+
+const lineCount = (text: string): number =>
+  text === "" ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+
+async function relatedProblems(
+  f: DraftFinding,
+  at: string,
+  source: CodeSource,
+): Promise<DraftProblem[]> {
+  const out: DraftProblem[] = [];
+  for (const [j, r] of (f.related ?? []).entries()) {
+    const here = `${at}.related[${j}]`;
+    const text = await source.text(r.file, "new");
+    if (text === null) {
+      out.push({ path: `${here}.file`, message: `${r.file} does not exist in this version` });
+      continue;
+    }
+    if (r.startLine !== undefined && r.endLine !== undefined) {
+      const total = lineCount(text);
+      if (r.startLine > r.endLine) {
+        out.push({ path: here, message: `startLine ${r.startLine} is after endLine ${r.endLine}` });
+      } else if (r.endLine > total) {
+        out.push({
+          path: here,
+          message: `endLine ${r.endLine} is past the end of ${r.file} (${total} lines)`,
+        });
+      }
+    }
+    const piece = missingPiece(r.evidence, text);
+    if (piece !== undefined) {
+      out.push({
+        path: `${here}.evidence`,
+        message: `not found in ${r.file}: "${piece}"; ${COPY_EXACTLY}`,
+      });
+    }
   }
   return out;
 }
@@ -136,7 +234,8 @@ async function ruleProblems(
 
 /**
  * The checks a schema cannot express. Run on a draft that passed its schema. `scope` is what
- * the review scope leaves out; `read` gives a file's text and is called at most once per path.
+ * the review scope leaves out; `source` gives the hunks and file texts the diff checks read;
+ * `read` gives a guideline file's text and is called at most once per path.
  */
 export async function checkDraft(
   draft: Draft,
@@ -144,6 +243,7 @@ export async function checkDraft(
   layers: Resolved["layers"],
   stacks: string[],
   scope: NotReviewed[],
+  source: CodeSource,
   read: (path: string) => Promise<string> = (p) => readFile(p, "utf8"),
 ): Promise<DraftProblem[]> {
   const files = new Map(target.files.map((f) => [f.path, f]));
@@ -154,7 +254,15 @@ export async function checkDraft(
 
   for (const [i, f] of draft.findings.entries()) {
     const at = `findings[${i}]`;
-    out.push(...locationProblems(f, at, files, notReviewed));
+    const located = locationProblems(f, at, files, notReviewed);
+    out.push(...located);
+    const changed = files.get(f.location.file);
+    const badLocation = located.some((p) => p.path.startsWith(`${at}.location`));
+    if (!badLocation && changed) {
+      out.push(...(await hunkProblems(f, at, changed, source)));
+      out.push(...(await evidenceProblems(f, at, changed, source)));
+    }
+    out.push(...(await relatedProblems(f, at, source)));
     out.push(...(await ruleProblems(f, at, layers, stacks, reader)));
     if (draft.level === "quick" && (f.severity === "minor" || f.severity === "nit")) {
       out.push({

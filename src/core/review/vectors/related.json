@@ -1,0 +1,118 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.3.0"
+  },
+  "createdAt": "2026-12-10T14:30:05+01:00",
+  "level": "standard",
+  "target": {
+    "kind": "branch",
+    "label": "feature/ABC-123-login",
+    "branch": "feature/ABC-123-login",
+    "refs": {
+      "base": "origin/main",
+      "head": "feature/ABC-123-login",
+      "baseSha": "1111111111111111111111111111111111111111",
+      "startSha": "2222222222222222222222222222222222222222",
+      "headSha": "3333333333333333333333333333333333333333"
+    },
+    "files": [
+      {
+        "path": "src/main/java/app/UserRepo.java",
+        "status": "modified",
+        "additions": 12,
+        "deletions": 3,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/app/UserService.java",
+        "status": "modified",
+        "additions": 20,
+        "deletions": 4,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/app/UserServiceTest.java",
+        "status": "added",
+        "additions": 40,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 3,
+      "additions": 72,
+      "deletions": 7
+    }
+  },
+  "context": {
+    "stacks": ["java", "java-spring"],
+    "sources": [
+      {
+        "layer": "project",
+        "id": "AGENTS.md",
+        "kind": "agents"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/security.md",
+        "profile": "java"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "A removed method is still called from the client.",
+    "counts": {
+      "blocker": 1,
+      "major": 0,
+      "minor": 0,
+      "nit": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "Removed lookup is still called",
+      "detail": "`UserRepo.findByName` is deleted here, but the client still calls it, so the page fails to load.",
+      "location": {
+        "file": "src/main/java/app/UserRepo.java",
+        "startLine": 42,
+        "endLine": 44,
+        "side": "old"
+      },
+      "evidence": "public User findByName(String name) {",
+      "confidence": "high",
+      "rule": "baseline/correctness#contract-change",
+      "related": [
+        {
+          "file": "src/main/java/app/UserController.java",
+          "startLine": 18,
+          "endLine": 18,
+          "evidence": "userRepo.findByName(request.name())"
+        },
+        {
+          "file": "src/main/java/app/UserController.java",
+          "evidence": "class UserController"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "ran": true,
+    "dropped": 0
+  },
+  "coverage": {
+    "notReviewed": []
+  },
+  "ticketAlignment": {
+    "status": "not-run"
+  },
+  "warnings": []
+}

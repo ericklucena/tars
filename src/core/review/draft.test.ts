@@ -203,7 +203,7 @@ test("a built review validates, and so does one with no findings", () => {
 });
 
 test("the findings of each vector, without ids, build a valid review", () => {
-  for (const name of ["full", "standard", "quick-empty"]) {
+  for (const name of ["full", "standard", "quick-empty", "related"]) {
     const vector = JSON.parse(readFileSync(`src/core/review/vectors/${name}.json`, "utf8"));
     const findings = vector.findings.map(({ id: _id, ...f }: { id: string }) => f);
     const review = buildReview({

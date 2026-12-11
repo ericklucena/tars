@@ -8759,9 +8759,9 @@ ${indent}`) + "'";
         return quotedString(value, ctx);
       }
       const indent = ctx.indent || (ctx.forceBlockIndent || containsDocumentMarker(value) ? "  " : "");
-      const literal = blockQuote === "literal" ? true : blockQuote === "folded" || type === Scalar.Scalar.BLOCK_FOLDED ? false : type === Scalar.Scalar.BLOCK_LITERAL ? true : !lineLengthOverLimit(value, lineWidth, indent.length);
+      const literal2 = blockQuote === "literal" ? true : blockQuote === "folded" || type === Scalar.Scalar.BLOCK_FOLDED ? false : type === Scalar.Scalar.BLOCK_LITERAL ? true : !lineLengthOverLimit(value, lineWidth, indent.length);
       if (!value)
-        return literal ? "|\n" : ">\n";
+        return literal2 ? "|\n" : ">\n";
       let chomp;
       let endStart;
       for (endStart = value.length; endStart > 0; --endStart) {
@@ -8810,7 +8810,7 @@ ${indent}`) + "'";
         if (onComment)
           onComment();
       }
-      if (!literal) {
+      if (!literal2) {
         const foldedValue = value.replace(/\n+/g, "\n$&").replace(/(?:^|\n)([\t ].*)(?:([\n\t ]*)\n(?![\n\t ]))?/g, "$1$2").replace(/\n+/g, `$&${indent}`);
         let literalFallback = false;
         const foldOptions = getFoldOptions(ctx, true);
@@ -11479,10 +11479,10 @@ var require_resolve_block_map = __commonJS({
       let offset = bm.offset;
       let commentEnd = null;
       for (const collItem of bm.items) {
-        const { start, key, sep: sep2, value } = collItem;
+        const { start, key, sep: sep3, value } = collItem;
         const keyProps = resolveProps.resolveProps(start, {
           indicator: "explicit-key-ind",
-          next: key ?? sep2?.[0],
+          next: key ?? sep3?.[0],
           offset,
           onError,
           parentIndent: bm.indent,
@@ -11496,7 +11496,7 @@ var require_resolve_block_map = __commonJS({
             else if ("indent" in key && key.indent !== bm.indent)
               onError(offset, "BAD_INDENT", startColMsg);
           }
-          if (!keyProps.anchor && !keyProps.tag && !sep2) {
+          if (!keyProps.anchor && !keyProps.tag && !sep3) {
             commentEnd = keyProps.end;
             if (keyProps.comment) {
               if (map.comment)
@@ -11520,7 +11520,7 @@ var require_resolve_block_map = __commonJS({
         ctx.atKey = false;
         if (utilMapIncludes.mapIncludes(ctx, map.items, keyNode))
           onError(keyStart, "DUPLICATE_KEY", "Map keys must be unique");
-        const valueProps = resolveProps.resolveProps(sep2 ?? [], {
+        const valueProps = resolveProps.resolveProps(sep3 ?? [], {
           indicator: "map-value-ind",
           next: value,
           offset: keyNode.range[2],
@@ -11536,7 +11536,7 @@ var require_resolve_block_map = __commonJS({
             if (ctx.options.strict && keyProps.start < valueProps.found.offset - 1024)
               onError(keyNode.range, "KEY_OVER_1024_CHARS", "The : indicator must be at most 1024 chars after the start of an implicit block mapping key");
           }
-          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : composeEmptyNode(ctx, offset, sep2, null, valueProps, onError);
+          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : composeEmptyNode(ctx, offset, sep3, null, valueProps, onError);
           if (ctx.schema.compat)
             utilFlowIndentCheck.flowIndentCheck(bm.indent, value, onError);
           offset = valueNode.range[2];
@@ -11627,7 +11627,7 @@ var require_resolve_end = __commonJS({
       let comment = "";
       if (end) {
         let hasSpace = false;
-        let sep2 = "";
+        let sep3 = "";
         for (const token of end) {
           const { source, type } = token;
           switch (type) {
@@ -11641,13 +11641,13 @@ var require_resolve_end = __commonJS({
               if (!comment)
                 comment = cb;
               else
-                comment += sep2 + cb;
-              sep2 = "";
+                comment += sep3 + cb;
+              sep3 = "";
               break;
             }
             case "newline":
               if (comment)
-                sep2 += source;
+                sep3 += source;
               hasSpace = true;
               break;
             default:
@@ -11690,18 +11690,18 @@ var require_resolve_flow_collection = __commonJS({
       let offset = fc.offset + fc.start.source.length;
       for (let i = 0; i < fc.items.length; ++i) {
         const collItem = fc.items[i];
-        const { start, key, sep: sep2, value } = collItem;
+        const { start, key, sep: sep3, value } = collItem;
         const props = resolveProps.resolveProps(start, {
           flow: fcName,
           indicator: "explicit-key-ind",
-          next: key ?? sep2?.[0],
+          next: key ?? sep3?.[0],
           offset,
           onError,
           parentIndent: fc.indent,
           startOnNewline: false
         });
         if (!props.found) {
-          if (!props.anchor && !props.tag && !sep2 && !value) {
+          if (!props.anchor && !props.tag && !sep3 && !value) {
             if (i === 0 && props.comma)
               onError(props.comma, "UNEXPECTED_TOKEN", `Unexpected , in ${fcName}`);
             else if (i < fc.items.length - 1)
@@ -11755,8 +11755,8 @@ var require_resolve_flow_collection = __commonJS({
             }
           }
         }
-        if (!isMap2 && !sep2 && !props.found) {
-          const valueNode = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, sep2, null, props, onError);
+        if (!isMap2 && !sep3 && !props.found) {
+          const valueNode = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, sep3, null, props, onError);
           coll.items.push(valueNode);
           offset = valueNode.range[2];
           if (isBlock(value))
@@ -11768,7 +11768,7 @@ var require_resolve_flow_collection = __commonJS({
           if (isBlock(key))
             onError(keyNode.range, "BLOCK_IN_FLOW", blockMsg);
           ctx.atKey = false;
-          const valueProps = resolveProps.resolveProps(sep2 ?? [], {
+          const valueProps = resolveProps.resolveProps(sep3 ?? [], {
             flow: fcName,
             indicator: "map-value-ind",
             next: value,
@@ -11779,8 +11779,8 @@ var require_resolve_flow_collection = __commonJS({
           });
           if (valueProps.found) {
             if (!isMap2 && !props.found && ctx.options.strict) {
-              if (sep2)
-                for (const st of sep2) {
+              if (sep3)
+                for (const st of sep3) {
                   if (st === valueProps.found)
                     break;
                   if (st.type === "newline") {
@@ -11797,7 +11797,7 @@ var require_resolve_flow_collection = __commonJS({
             else
               onError(valueProps.start, "MISSING_CHAR", `Missing , or : between ${fcName} items`);
           }
-          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : valueProps.found ? composeEmptyNode(ctx, valueProps.end, sep2, null, valueProps, onError) : null;
+          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : valueProps.found ? composeEmptyNode(ctx, valueProps.end, sep3, null, valueProps, onError) : null;
           if (valueNode) {
             if (isBlock(value))
               onError(valueNode.range, "BLOCK_IN_FLOW", blockMsg);
@@ -11977,7 +11977,7 @@ var require_resolve_block_scalar = __commonJS({
           chompStart = i + 1;
       }
       let value = "";
-      let sep2 = "";
+      let sep3 = "";
       let prevMoreIndented = false;
       for (let i = 0; i < contentStart; ++i)
         value += lines[i][0].slice(trimIndent) + "\n";
@@ -11994,24 +11994,24 @@ var require_resolve_block_scalar = __commonJS({
           indent = "";
         }
         if (type === Scalar.Scalar.BLOCK_LITERAL) {
-          value += sep2 + indent.slice(trimIndent) + content;
-          sep2 = "\n";
+          value += sep3 + indent.slice(trimIndent) + content;
+          sep3 = "\n";
         } else if (indent.length > trimIndent || content[0] === "	") {
-          if (sep2 === " ")
-            sep2 = "\n";
-          else if (!prevMoreIndented && sep2 === "\n")
-            sep2 = "\n\n";
-          value += sep2 + indent.slice(trimIndent) + content;
-          sep2 = "\n";
+          if (sep3 === " ")
+            sep3 = "\n";
+          else if (!prevMoreIndented && sep3 === "\n")
+            sep3 = "\n\n";
+          value += sep3 + indent.slice(trimIndent) + content;
+          sep3 = "\n";
           prevMoreIndented = true;
         } else if (content === "") {
-          if (sep2 === "\n")
+          if (sep3 === "\n")
             value += "\n";
           else
-            sep2 = "\n";
+            sep3 = "\n";
         } else {
-          value += sep2 + content;
-          sep2 = " ";
+          value += sep3 + content;
+          sep3 = " ";
           prevMoreIndented = false;
         }
       }
@@ -12194,25 +12194,25 @@ var require_resolve_flow_scalar = __commonJS({
         trimBoth = /^[ \t]+|[ \t]+$/g;
       }
       let res = match[1].replace(trimEnd, "");
-      let sep2 = " ";
+      let sep3 = " ";
       let pos = line.lastIndex;
       while (match = line.exec(source)) {
         const lm = match[1].replace(trimBoth, "");
         if (lm === "") {
-          if (sep2 === "\n")
-            res += sep2;
+          if (sep3 === "\n")
+            res += sep3;
           else
-            sep2 = "\n";
+            sep3 = "\n";
         } else {
-          res += sep2 + lm;
-          sep2 = " ";
+          res += sep3 + lm;
+          sep3 = " ";
         }
         pos = line.lastIndex;
       }
       const last = /[ \t]*(.*)/sy;
       last.lastIndex = pos;
       match = last.exec(source);
-      return res + sep2 + (match?.[1] ?? "");
+      return res + sep3 + (match?.[1] ?? "");
     }
     function doubleQuotedValue(source, onError) {
       let res = "";
@@ -12334,7 +12334,7 @@ var require_compose_scalar = __commonJS({
     var resolveBlockScalar = require_resolve_block_scalar();
     var resolveFlowScalar = require_resolve_flow_scalar();
     function composeScalar(ctx, token, tagToken, onError) {
-      const { value, type, comment, range } = token.type === "block-scalar" ? resolveBlockScalar.resolveBlockScalar(ctx, token, onError) : resolveFlowScalar.resolveFlowScalar(token, ctx.options.strict, onError);
+      const { value, type, comment, range: range2 } = token.type === "block-scalar" ? resolveBlockScalar.resolveBlockScalar(ctx, token, onError) : resolveFlowScalar.resolveFlowScalar(token, ctx.options.strict, onError);
       const tagName = tagToken ? ctx.directives.tagName(tagToken.source, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg)) : null;
       let tag;
       if (ctx.options.stringKeys && ctx.atKey) {
@@ -12354,7 +12354,7 @@ var require_compose_scalar = __commonJS({
         onError(tagToken ?? token, "TAG_RESOLVE_FAILED", msg);
         scalar = new Scalar.Scalar(value);
       }
-      scalar.range = range;
+      scalar.range = range2;
       scalar.source = value;
       if (type)
         scalar.type = type;
@@ -13022,14 +13022,14 @@ var require_cst_stringify = __commonJS({
         }
       }
     }
-    function stringifyItem({ start, key, sep: sep2, value }) {
+    function stringifyItem({ start, key, sep: sep3, value }) {
       let res = "";
       for (const st of start)
         res += st.source;
       if (key)
         res += stringifyToken(key);
-      if (sep2)
-        for (const st of sep2)
+      if (sep3)
+        for (const st of sep3)
           res += st.source;
       if (value)
         res += stringifyToken(value);
@@ -14196,18 +14196,18 @@ var require_parser = __commonJS({
         if (this.type === "map-value-ind") {
           const prev = getPrevProps(this.peek(2));
           const start = getFirstKeyStartProps(prev);
-          let sep2;
+          let sep3;
           if (scalar.end) {
-            sep2 = scalar.end;
-            sep2.push(this.sourceToken);
+            sep3 = scalar.end;
+            sep3.push(this.sourceToken);
             delete scalar.end;
           } else
-            sep2 = [this.sourceToken];
+            sep3 = [this.sourceToken];
           const map = {
             type: "block-map",
             offset: scalar.offset,
             indent: scalar.indent,
-            items: [{ start, key: scalar, sep: sep2 }]
+            items: [{ start, key: scalar, sep: sep3 }]
           };
           this.onKeyLine = true;
           this.stack[this.stack.length - 1] = map;
@@ -14360,15 +14360,15 @@ var require_parser = __commonJS({
                 } else if (isFlowToken(it.key) && !includesToken(it.sep, "newline")) {
                   const start2 = getFirstKeyStartProps(it.start);
                   const key = it.key;
-                  const sep2 = it.sep;
-                  sep2.push(this.sourceToken);
+                  const sep3 = it.sep;
+                  sep3.push(this.sourceToken);
                   delete it.key;
                   delete it.sep;
                   this.stack.push({
                     type: "block-map",
                     offset: this.offset,
                     indent: this.indent,
-                    items: [{ start: start2, key, sep: sep2 }]
+                    items: [{ start: start2, key, sep: sep3 }]
                   });
                 } else if (start.length > 0) {
                   it.sep = it.sep.concat(start, this.sourceToken);
@@ -14562,13 +14562,13 @@ var require_parser = __commonJS({
             const prev = getPrevProps(parent);
             const start = getFirstKeyStartProps(prev);
             fixFlowSeqItems(fc);
-            const sep2 = fc.end.splice(1, fc.end.length);
-            sep2.push(this.sourceToken);
+            const sep3 = fc.end.splice(1, fc.end.length);
+            sep3.push(this.sourceToken);
             const map = {
               type: "block-map",
               offset: fc.offset,
               indent: fc.indent,
-              items: [{ start, key: fc, sep: sep2 }]
+              items: [{ start, key: fc, sep: sep3 }]
             };
             this.onKeyLine = true;
             this.stack[this.stack.length - 1] = map;
@@ -14847,9 +14847,9 @@ var require_dist = __commonJS({
 });
 
 // src/bin/review.ts
-import { readFile as readFile7, realpath as realpath2, unlink as unlink2 } from "node:fs/promises";
+import { readFile as readFile8, realpath as realpath3, unlink as unlink2 } from "node:fs/promises";
 import { homedir } from "node:os";
-import { resolve as resolve4, sep } from "node:path";
+import { resolve as resolve4, sep as sep2 } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -15970,6 +15970,22 @@ function parseRuleFile(text) {
   return { file: { title, rules }, problems };
 }
 
+// src/core/review/evidence.ts
+var MAX_SHOWN2 = 40;
+var squash = (text) => text.replace(/\s+/g, " ").trim();
+function missingPiece(evidence, text) {
+  const haystack = squash(text);
+  for (const line of evidence.split(/\r?\n/)) {
+    for (const part of line.split("\u2026")) {
+      const piece = squash(part);
+      if (piece !== "" && !haystack.includes(piece)) {
+        return piece.length > MAX_SHOWN2 ? `${piece.slice(0, MAX_SHOWN2)}\u2026` : piece;
+      }
+    }
+  }
+  return void 0;
+}
+
 // src/core/review/rule-ref.ts
 var PROJECT = "project:";
 function parseFindingRuleRef(ref) {
@@ -15986,7 +16002,7 @@ function parseFindingRuleRef(ref) {
 // src/core/review/check.ts
 var LIST_MAX = 8;
 var list = (names) => names.length > LIST_MAX ? `${names.slice(0, LIST_MAX).join(", ")}, \u2026` : names.join(", ");
-var squash = (text) => text.replace(/\s+/g, " ").trim();
+var squash2 = (text) => text.replace(/\s+/g, " ").trim();
 function cachedReader(read) {
   const cache = /* @__PURE__ */ new Map();
   return (path) => {
@@ -16032,6 +16048,74 @@ function locationProblems(f, at, files, notReviewed) {
   }
   return out;
 }
+function span(h, side) {
+  const [start, count] = side === "new" ? [h.newStart, h.newLines] : [h.oldStart, h.oldLines];
+  return count > 0 ? [start, start + count - 1] : null;
+}
+var range = (a, b) => a === b ? `${a}` : `${a}\u2013${b}`;
+async function hunkProblems(f, at, changed, source) {
+  const { file, startLine, endLine, side } = f.location;
+  if (startLine === void 0 || endLine === void 0 || side === void 0) return [];
+  const spans = (await source.hunks(changed)).map((h) => span(h, side)).filter((s) => s !== null);
+  if (spans.some(([a, b]) => a <= startLine && endLine <= b)) return [];
+  const where = spans.length > 0 ? spans.map(([a, b]) => range(a, b)).join(", ") : `none on the ${side} side`;
+  const lines = startLine === endLine ? `line ${startLine} (${side} side) is` : `lines ${range(startLine, endLine)} (${side} side) are`;
+  return [
+    {
+      path: `${at}.location`,
+      message: `${lines} not inside one hunk of ${file} (hunks: ${where}); narrow the range, or drop the lines to make the finding about the whole file`
+    }
+  ];
+}
+var COPY_EXACTLY = "copy the code exactly, and write \u2026 where you leave something out";
+async function evidenceProblems(f, at, changed, source) {
+  if (changed.binary) return [];
+  const { file, startLine, side } = f.location;
+  const where = startLine !== void 0 && side ? side : changed.status === "deleted" ? "old" : "new";
+  const text = await source.text(file, where);
+  if (text === null) {
+    return [{ path: `${at}.evidence`, message: `cannot read ${file} (${where} side)` }];
+  }
+  const piece = missingPiece(f.evidence, text);
+  if (piece === void 0) return [];
+  return [
+    {
+      path: `${at}.evidence`,
+      message: `not found in ${file} (${where} side): "${piece}"; ${COPY_EXACTLY}`
+    }
+  ];
+}
+var lineCount = (text) => text === "" ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+async function relatedProblems(f, at, source) {
+  const out = [];
+  for (const [j, r] of (f.related ?? []).entries()) {
+    const here = `${at}.related[${j}]`;
+    const text = await source.text(r.file, "new");
+    if (text === null) {
+      out.push({ path: `${here}.file`, message: `${r.file} does not exist in this version` });
+      continue;
+    }
+    if (r.startLine !== void 0 && r.endLine !== void 0) {
+      const total = lineCount(text);
+      if (r.startLine > r.endLine) {
+        out.push({ path: here, message: `startLine ${r.startLine} is after endLine ${r.endLine}` });
+      } else if (r.endLine > total) {
+        out.push({
+          path: here,
+          message: `endLine ${r.endLine} is past the end of ${r.file} (${total} lines)`
+        });
+      }
+    }
+    const piece = missingPiece(r.evidence, text);
+    if (piece !== void 0) {
+      out.push({
+        path: `${here}.evidence`,
+        message: `not found in ${r.file}: "${piece}"; ${COPY_EXACTLY}`
+      });
+    }
+  }
+  return out;
+}
 async function ruleProblems(f, at, layers, stacks, read) {
   const ref = parseFindingRuleRef(f.rule);
   if (!ref) return [];
@@ -16050,7 +16134,7 @@ async function ruleProblems(f, at, layers, stacks, read) {
     }
     if (f.ruleText !== void 0) {
       const text2 = await read(source2.path);
-      if (text2 === null || !squash(text2).includes(squash(f.ruleText))) {
+      if (text2 === null || !squash2(text2).includes(squash2(f.ruleText))) {
         return [
           {
             path: `${at}.ruleText`,
@@ -16088,7 +16172,7 @@ async function ruleProblems(f, at, layers, stacks, read) {
   }
   return [];
 }
-async function checkDraft(draft2, target, layers, stacks, scope, read = (p) => readFile5(p, "utf8")) {
+async function checkDraft(draft2, target, layers, stacks, scope, source, read = (p) => readFile5(p, "utf8")) {
   const files = new Map(target.files.map((f) => [f.path, f]));
   const scoped = new Map(scope.map((n) => [n.path, n]));
   const notReviewed = /* @__PURE__ */ new Set([...scoped.keys(), ...(draft2.notReviewed ?? []).map((n) => n.path)]);
@@ -16096,7 +16180,15 @@ async function checkDraft(draft2, target, layers, stacks, scope, read = (p) => r
   const out = [];
   for (const [i, f] of draft2.findings.entries()) {
     const at = `findings[${i}]`;
-    out.push(...locationProblems(f, at, files, notReviewed));
+    const located = locationProblems(f, at, files, notReviewed);
+    out.push(...located);
+    const changed = files.get(f.location.file);
+    const badLocation = located.some((p) => p.path.startsWith(`${at}.location`));
+    if (!badLocation && changed) {
+      out.push(...await hunkProblems(f, at, changed, source));
+      out.push(...await evidenceProblems(f, at, changed, source));
+    }
+    out.push(...await relatedProblems(f, at, source));
     out.push(...await ruleProblems(f, at, layers, stacks, reader));
     if (draft2.level === "quick" && (f.severity === "minor" || f.severity === "nit")) {
       out.push({
@@ -16137,7 +16229,7 @@ async function checkDraft(draft2, target, layers, stacks, scope, read = (p) => r
 }
 
 // src/core/review/types.ts
-var REVIEW_SCHEMA_VERSION = "1.0";
+var REVIEW_SCHEMA_VERSION = "1.1";
 
 // src/core/review/draft.ts
 var byCodePoint = (a, b) => a < b ? -1 : a > b ? 1 : 0;
@@ -16330,6 +16422,381 @@ function reviewScope(files, ignore) {
   return { chunks, notReviewed };
 }
 
+// src/core/review/source.ts
+import { readFile as readFile7, realpath as realpath2 } from "node:fs/promises";
+import { join as join9, sep } from "node:path";
+
+// src/core/target/git.ts
+import { execFile } from "node:child_process";
+var EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+var GitMissingError = class extends Error {
+};
+var GitError = class extends Error {
+  status;
+  stderr;
+  constructor(message2, status, stderr) {
+    super(message2);
+    this.status = status;
+    this.stderr = stderr;
+  }
+};
+function git(cwd, args, opts = {}) {
+  return new Promise((resolve5, reject) => {
+    execFile(
+      "git",
+      ["--no-pager", "-c", "core.quotePath=false", "-c", "color.ui=never", ...args],
+      {
+        cwd,
+        encoding: "utf8",
+        maxBuffer: 512 * 1024 * 1024,
+        env: { ...process.env, GIT_PAGER: "cat", LC_ALL: "C", GIT_OPTIONAL_LOCKS: "0" }
+      },
+      (error, stdout, stderr) => {
+        if (!error) return resolve5(stdout);
+        const code2 = error.code;
+        if (code2 === "ENOENT") return reject(new GitMissingError("git not found"));
+        const status = typeof code2 === "number" ? code2 : null;
+        if (status !== null && opts.okCodes?.includes(status)) return resolve5(stdout);
+        const first = stderr.trim().split("\n")[0] ?? "";
+        reject(new GitError(`git ${args[0]} failed: ${first}`, status, stderr));
+      }
+    );
+  });
+}
+async function gitTry(cwd, args) {
+  try {
+    return await git(cwd, args);
+  } catch (e) {
+    if (e instanceof GitError) return void 0;
+    throw e;
+  }
+}
+
+// src/core/target/resolve.ts
+import { lstat as lstat2, readFile as readFile6 } from "node:fs/promises";
+import { join as join8 } from "node:path";
+
+// src/core/target/base.ts
+var NAMES = ["main", "master"];
+async function defaultBase(cwd) {
+  const exists = async (ref) => await gitTry(cwd, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]) !== void 0;
+  const remotes = (await gitTry(cwd, ["remote"]) ?? "").split("\n").filter(Boolean);
+  const remote = remotes.includes("origin") ? "origin" : remotes.length === 1 ? remotes[0] : void 0;
+  if (remote !== void 0) {
+    const head = (await gitTry(cwd, ["symbolic-ref", "--quiet", "--short", `refs/remotes/${remote}/HEAD`]))?.trim();
+    if (head && await exists(`refs/remotes/${head}`)) return head;
+    for (const name of NAMES) {
+      if (await exists(`refs/remotes/${remote}/${name}`)) return `${remote}/${name}`;
+    }
+  }
+  for (const name of NAMES) if (await exists(`refs/heads/${name}`)) return name;
+  return void 0;
+}
+
+// src/core/target/resolve.ts
+var TargetError = class extends Error {
+};
+var MAX_COMMITS = 500;
+var OWN_FILE = ".tars/.gitignore";
+var STATUS = {
+  A: "added",
+  M: "modified",
+  D: "deleted",
+  R: "renamed",
+  C: "copied",
+  T: "type-changed"
+};
+function parseNameStatus(z) {
+  const parts = z.split("\0");
+  const out = [];
+  let i = 0;
+  while (i < parts.length) {
+    const code2 = parts[i++];
+    if (code2 === "") continue;
+    const letter = code2.charAt(0);
+    if (letter === "R" || letter === "C") {
+      const oldPath = parts[i++];
+      const path = parts[i++];
+      out.push({ path, oldPath, status: STATUS[letter] });
+    } else {
+      out.push({ path: parts[i++], status: STATUS[letter] ?? "modified" });
+    }
+  }
+  return out;
+}
+function parseNumstat(z) {
+  const parts = z.split("\0");
+  const out = /* @__PURE__ */ new Map();
+  let i = 0;
+  while (i < parts.length) {
+    const entry = parts[i++];
+    const m = /^(\d+|-)\t(\d+|-)\t([\s\S]*)$/.exec(entry);
+    if (!m) continue;
+    let path = m[3];
+    if (path === "") {
+      i++;
+      path = parts[i++];
+    }
+    const binary = m[1] === "-";
+    out.set(path, {
+      additions: binary ? 0 : Number(m[1]),
+      deletions: binary ? 0 : Number(m[2]),
+      binary
+    });
+  }
+  return out;
+}
+var DIFF = ["diff", "--relative", "-M", "--no-ext-diff", "--no-color"];
+async function diffFiles(root, revs) {
+  const [names, counts] = await Promise.all([
+    git(root, [...DIFF, "--name-status", "-z", ...revs, "--"]),
+    git(root, [...DIFF, "--numstat", "-z", ...revs, "--"])
+  ]);
+  const numbers = parseNumstat(counts);
+  return parseNameStatus(names).map((f) => {
+    const n = numbers.get(f.path) ?? { additions: 0, deletions: 0, binary: false };
+    const file = { path: f.path, status: f.status, ...n };
+    if (f.oldPath !== void 0) file.oldPath = f.oldPath;
+    return file;
+  });
+}
+async function untracked(root, paths = []) {
+  const out = await git(root, ["ls-files", "--others", "--exclude-standard", "-z", "--", ...paths]);
+  return out.split("\0").filter((f) => f !== "" && !f.endsWith("/") && f !== OWN_FILE);
+}
+async function untrackedFile(root, path) {
+  const full = join8(root, path);
+  const info = await lstat2(full).catch(() => null);
+  if (info === null) return void 0;
+  const file = { path, status: "added", additions: 0, deletions: 0, binary: false };
+  if (info.isSymbolicLink()) return { ...file, additions: 1 };
+  if (!info.isFile()) return void 0;
+  const bytes = await readFile6(full);
+  if (bytes.subarray(0, 8192).includes(0)) return { ...file, binary: true };
+  let lines = 0;
+  for (const b of bytes) if (b === 10) lines++;
+  if (bytes.length > 0 && bytes[bytes.length - 1] !== 10) lines++;
+  return { ...file, additions: lines };
+}
+var byPath2 = (a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
+function stats(files) {
+  return {
+    files: files.length,
+    additions: files.reduce((n, f) => n + f.additions, 0),
+    deletions: files.reduce((n, f) => n + f.deletions, 0)
+  };
+}
+function checkRev(rev) {
+  if (rev === "" || rev.startsWith("-")) throw new TargetError(`invalid revision: ${rev}`);
+}
+async function commitSha(root, rev) {
+  checkRev(rev);
+  const out = await gitTry(root, ["rev-parse", "--verify", "--quiet", `${rev}^{commit}`]);
+  if (out === void 0 || out.trim() === "") throw new TargetError(`unknown revision: ${rev}`);
+  return out.trim();
+}
+async function currentBranch(root) {
+  const out = await gitTry(root, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
+  return out === void 0 ? null : out.trim();
+}
+async function headSha(root) {
+  const out = await gitTry(root, ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"]);
+  return out === void 0 ? void 0 : out.trim();
+}
+async function listCommits(root, spec) {
+  const total = Number((await git(root, ["rev-list", "--count", spec])).trim());
+  const skip = Math.max(0, total - MAX_COMMITS);
+  const out = await git(root, ["log", "--reverse", `--skip=${skip}`, "--format=%H%x1f%s", spec]);
+  const commits = out.split("\n").filter(Boolean).map((line) => {
+    const [sha, subject] = line.split("");
+    return { sha, subject: subject ?? "" };
+  });
+  const warnings = skip > 0 ? [`commit list cut: ${total} commits, the ${MAX_COMMITS} oldest are listed`] : [];
+  return { commits, warnings };
+}
+async function worktreeFiles(root, head) {
+  const tracked = await diffFiles(root, [head ?? EMPTY_TREE]);
+  const fresh = (await Promise.all((await untracked(root)).map((f) => untrackedFile(root, f)))).filter((f) => f !== void 0);
+  return [...tracked, ...fresh].sort(byPath2);
+}
+async function resolveWorktree(root) {
+  const head = await headSha(root);
+  const branch = await currentBranch(root);
+  const files = await worktreeFiles(root, head);
+  return {
+    root,
+    kind: "worktree",
+    label: branch === null ? "worktree" : `worktree-${branch}`,
+    branch,
+    refs: { base: "HEAD", head: null, baseSha: head ?? EMPTY_TREE, startSha: null, headSha: null },
+    commits: [],
+    files,
+    stats: stats(files),
+    warnings: []
+  };
+}
+async function resolveBranch(root, baseOpt) {
+  const head = await headSha(root);
+  if (head === void 0) throw new TargetError("no commits yet; use --worktree");
+  const branch = await currentBranch(root);
+  if (branch === null) throw new TargetError("HEAD is detached; use --range or --worktree");
+  const base = baseOpt ?? await defaultBase(root);
+  if (base === void 0) throw new TargetError("no base branch found; pass --base <branch>");
+  const startSha = await commitSha(root, base);
+  const mergeBase = (await gitTry(root, ["merge-base", startSha, head]))?.trim();
+  if (!mergeBase) throw new TargetError(`no common ancestor: ${base} and ${branch}`);
+  const { commits, warnings } = await listCommits(root, `${mergeBase}..${head}`);
+  if (base === branch || base.endsWith(`/${branch}`)) {
+    warnings.unshift("the branch is its base: nothing to compare");
+  }
+  if ((await worktreeFiles(root, head)).length > 0) {
+    warnings.unshift("working tree has uncommitted changes; they are not part of this target");
+  }
+  const files = await diffFiles(root, [mergeBase, head]);
+  return {
+    root,
+    kind: "branch",
+    label: branch,
+    branch,
+    refs: { base, head: branch, baseSha: mergeBase, startSha, headSha: head },
+    commits,
+    files,
+    stats: stats(files),
+    warnings
+  };
+}
+async function resolveRange(root, range2) {
+  const three = range2.indexOf("...");
+  const two3 = range2.indexOf("..");
+  const split = three >= 0 ? three : two3;
+  const branch = await currentBranch(root);
+  let refs;
+  let spec;
+  if (split < 0) {
+    const sha = await commitSha(root, range2);
+    const parent = (await gitTry(root, ["rev-parse", "--verify", "--quiet", `${sha}^1`]))?.trim();
+    refs = { base: null, head: range2, baseSha: parent || EMPTY_TREE, startSha: null, headSha: sha };
+    spec = `${sha}^!`;
+  } else {
+    const a = range2.slice(0, split) || "HEAD";
+    const b = range2.slice(split + (three >= 0 ? 3 : 2)) || "HEAD";
+    const aSha = await commitSha(root, a);
+    const bSha = await commitSha(root, b);
+    if (three >= 0) {
+      const mergeBase = (await gitTry(root, ["merge-base", aSha, bSha]))?.trim();
+      if (!mergeBase) throw new TargetError(`no common ancestor: ${a} and ${b}`);
+      refs = { base: a, head: b, baseSha: mergeBase, startSha: aSha, headSha: bSha };
+      spec = `${mergeBase}..${bSha}`;
+    } else {
+      refs = { base: a, head: b, baseSha: aSha, startSha: null, headSha: bSha };
+      spec = `${aSha}..${bSha}`;
+    }
+  }
+  const { commits, warnings } = await listCommits(root, spec);
+  const files = await diffFiles(root, [refs.baseSha, refs.headSha]);
+  return {
+    root,
+    kind: "range",
+    label: range2,
+    branch,
+    refs,
+    commits,
+    files,
+    stats: stats(files),
+    warnings
+  };
+}
+async function resolveTarget(opts) {
+  const { root } = opts;
+  if (await gitTry(root, ["rev-parse", "--git-dir"]) === void 0) {
+    throw new TargetError(`not a git repository: ${root}`);
+  }
+  if (opts.kind === "worktree") return resolveWorktree(root);
+  if (opts.kind === "branch") return resolveBranch(root, opts.base);
+  if (opts.kind === "range") return resolveRange(root, opts.range ?? "");
+  const dirty = await resolveWorktree(root);
+  return dirty.files.length > 0 ? dirty : resolveBranch(root, opts.base);
+}
+async function targetDiff(target, paths = []) {
+  const { root, refs } = target;
+  if (target.kind !== "worktree") {
+    return git(root, [...DIFF, refs.baseSha, refs.headSha, "--", ...paths]);
+  }
+  let out = await git(root, [...DIFF, refs.baseSha, "--", ...paths]);
+  for (const file of await untracked(root, paths)) {
+    out += await git(
+      root,
+      ["diff", "--no-index", "--no-color", "--no-ext-diff", "--", "/dev/null", file],
+      {
+        okCodes: [1]
+      }
+    );
+  }
+  return out;
+}
+
+// src/core/review/source.ts
+var HEADER = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
+function parseHunks(diff) {
+  const out = [];
+  for (const line of diff.split("\n")) {
+    const m = HEADER.exec(line);
+    if (!m) continue;
+    out.push({
+      oldStart: Number(m[1]),
+      oldLines: m[2] === void 0 ? 1 : Number(m[2]),
+      newStart: Number(m[3]),
+      newLines: m[4] === void 0 ? 1 : Number(m[4])
+    });
+  }
+  return out;
+}
+var literal = (path) => `:(literal)${path}`;
+function memo(fn, keyOf2) {
+  const cache = /* @__PURE__ */ new Map();
+  return (key) => {
+    const id = keyOf2(key);
+    let hit = cache.get(id);
+    if (!hit) {
+      hit = fn(key);
+      cache.set(id, hit);
+    }
+    return hit;
+  };
+}
+function gitSource(target) {
+  const { root, refs } = target;
+  const byPath3 = new Map(target.files.map((f) => [f.path, f]));
+  async function onDisk(path) {
+    try {
+      const [real, base] = await Promise.all([realpath2(join9(root, path)), realpath2(root)]);
+      if (!real.startsWith(base + sep)) return null;
+      return await readFile7(real, "utf8");
+    } catch {
+      return null;
+    }
+  }
+  const hunks = memo(
+    async (file) => {
+      const paths = [file.path, ...file.oldPath ? [file.oldPath] : []].map(literal);
+      return parseHunks(await targetDiff(target, paths));
+    },
+    (file) => file.path
+  );
+  const text = memo(
+    async ([path, side]) => {
+      if (side === "old") {
+        const name = byPath3.get(path)?.oldPath ?? path;
+        return await gitTry(root, ["cat-file", "blob", `${refs.baseSha}:./${name}`]) ?? null;
+      }
+      if (target.kind === "worktree") return onDisk(path);
+      return await gitTry(root, ["cat-file", "blob", `${refs.headSha}:./${path}`]) ?? null;
+    },
+    ([path, side]) => `${side}\0${path}`
+  );
+  return { hunks, text: (path, side) => text([path, side]) };
+}
+
 // src/core/review/validate.ts
 var import__3 = __toESM(require__(), 1);
 
@@ -16339,7 +16806,7 @@ var review_v1_default = {
   $id: "https://tars.invalid/schemas/review.v1.json",
   title: "TARS review",
   description: "A saved review: .tars/reviews/<timestamp>-<slug>.json.",
-  "x-schemaVersion": "1.0",
+  "x-schemaVersion": "1.1",
   type: "object",
   additionalProperties: false,
   required: [
@@ -16737,6 +17204,14 @@ var review_v1_default = {
         reviewer: {
           description: "The deep specialist that raised the finding.",
           enum: ["correctness", "security", "performance", "maintainability", "tests"]
+        },
+        related: {
+          description: "Other places the finding relies on, such as a caller of a deleted function; the location stays on the diff.",
+          type: "array",
+          maxItems: 5,
+          items: {
+            $ref: "#/$defs/related"
+          }
         }
       },
       if: {
@@ -16744,6 +17219,38 @@ var review_v1_default = {
         required: ["rule"]
       },
       then: { properties: { ruleText: { type: "string" } }, required: ["ruleText"] }
+    },
+    related: {
+      description: "A place outside the located lines that the finding relies on, read in the new version of the project.",
+      type: "object",
+      additionalProperties: false,
+      required: ["file", "evidence"],
+      properties: {
+        file: {
+          description: "Project-relative path; the file need not be changed by the target.",
+          $ref: "#/$defs/relPath"
+        },
+        startLine: {
+          description: "First line.",
+          type: "integer",
+          minimum: 1
+        },
+        endLine: {
+          description: "Last line, not before startLine.",
+          type: "integer",
+          minimum: 1
+        },
+        evidence: {
+          description: "The code the finding rests on there, copied verbatim.",
+          type: "string",
+          minLength: 1,
+          maxLength: 4e3
+        }
+      },
+      dependentRequired: {
+        startLine: ["endLine"],
+        endLine: ["startLine"]
+      }
     }
   }
 };
@@ -16754,7 +17261,7 @@ var review_draft_v1_default = {
   $id: "https://tars.invalid/schemas/review-draft.v1.json",
   title: "TARS review draft",
   description: "What the model writes to .tars/drafts/review.json; the review script builds the review from it.",
-  "x-schemaVersion": "1.0",
+  "x-schemaVersion": "1.1",
   type: "object",
   additionalProperties: false,
   required: ["level", "headline", "findings", "dropped"],
@@ -16783,7 +17290,7 @@ var review_draft_v1_default = {
       minimum: 0
     },
     notReviewed: {
-      description: "Files left out, each with the reason; omit when none.",
+      description: "Files the review did not get to (reason not-reached); the scope lists ignored, binary and too-large files itself.",
       type: "array",
       items: {
         type: "object",
@@ -16927,6 +17434,14 @@ var review_draft_v1_default = {
         reviewer: {
           description: "The deep specialist that raised the finding.",
           enum: ["correctness", "security", "performance", "maintainability", "tests"]
+        },
+        related: {
+          description: "Other places the finding relies on, such as a caller of a deleted function; the location stays on the diff.",
+          type: "array",
+          maxItems: 5,
+          items: {
+            $ref: "#/$defs/related"
+          }
         }
       },
       if: {
@@ -16946,6 +17461,38 @@ var review_draft_v1_default = {
         },
         required: ["ruleText"]
       }
+    },
+    related: {
+      description: "A place outside the located lines that the finding relies on, read in the new version of the project.",
+      type: "object",
+      additionalProperties: false,
+      required: ["file", "evidence"],
+      properties: {
+        file: {
+          description: "Project-relative path; the file need not be changed by the target.",
+          $ref: "#/$defs/relPath"
+        },
+        startLine: {
+          description: "First line.",
+          type: "integer",
+          minimum: 1
+        },
+        endLine: {
+          description: "Last line, not before startLine.",
+          type: "integer",
+          minimum: 1
+        },
+        evidence: {
+          description: "The code the finding rests on there, copied verbatim.",
+          type: "string",
+          minLength: 1,
+          maxLength: 4e3
+        }
+      },
+      dependentRequired: {
+        startLine: ["endLine"],
+        endLine: ["startLine"]
+      }
     }
   }
 };
@@ -16960,52 +17507,6 @@ function validateDraft(value) {
 }
 function validateReview(value) {
   return review(value) ? [] : schemaProblems(review.errors ?? []);
-}
-
-// src/core/target/git.ts
-import { execFile } from "node:child_process";
-var EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
-var GitMissingError = class extends Error {
-};
-var GitError = class extends Error {
-  status;
-  stderr;
-  constructor(message2, status, stderr) {
-    super(message2);
-    this.status = status;
-    this.stderr = stderr;
-  }
-};
-function git(cwd, args, opts = {}) {
-  return new Promise((resolve5, reject) => {
-    execFile(
-      "git",
-      ["--no-pager", "-c", "core.quotePath=false", "-c", "color.ui=never", ...args],
-      {
-        cwd,
-        encoding: "utf8",
-        maxBuffer: 512 * 1024 * 1024,
-        env: { ...process.env, GIT_PAGER: "cat", LC_ALL: "C", GIT_OPTIONAL_LOCKS: "0" }
-      },
-      (error, stdout, stderr) => {
-        if (!error) return resolve5(stdout);
-        const code2 = error.code;
-        if (code2 === "ENOENT") return reject(new GitMissingError("git not found"));
-        const status = typeof code2 === "number" ? code2 : null;
-        if (status !== null && opts.okCodes?.includes(status)) return resolve5(stdout);
-        const first = stderr.trim().split("\n")[0] ?? "";
-        reject(new GitError(`git ${args[0]} failed: ${first}`, status, stderr));
-      }
-    );
-  });
-}
-async function gitTry(cwd, args) {
-  try {
-    return await git(cwd, args);
-  } catch (e) {
-    if (e instanceof GitError) return void 0;
-    throw e;
-  }
 }
 
 // src/core/target/options.ts
@@ -17027,252 +17528,6 @@ function targetOptions(values) {
     return { error: "--base cannot be used with --worktree or --range" };
   }
   return { kind, range: values.range, base: values.base };
-}
-
-// src/core/target/resolve.ts
-import { lstat as lstat2, readFile as readFile6 } from "node:fs/promises";
-import { join as join8 } from "node:path";
-
-// src/core/target/base.ts
-var NAMES = ["main", "master"];
-async function defaultBase(cwd) {
-  const exists = async (ref) => await gitTry(cwd, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]) !== void 0;
-  const remotes = (await gitTry(cwd, ["remote"]) ?? "").split("\n").filter(Boolean);
-  const remote = remotes.includes("origin") ? "origin" : remotes.length === 1 ? remotes[0] : void 0;
-  if (remote !== void 0) {
-    const head = (await gitTry(cwd, ["symbolic-ref", "--quiet", "--short", `refs/remotes/${remote}/HEAD`]))?.trim();
-    if (head && await exists(`refs/remotes/${head}`)) return head;
-    for (const name of NAMES) {
-      if (await exists(`refs/remotes/${remote}/${name}`)) return `${remote}/${name}`;
-    }
-  }
-  for (const name of NAMES) if (await exists(`refs/heads/${name}`)) return name;
-  return void 0;
-}
-
-// src/core/target/resolve.ts
-var TargetError = class extends Error {
-};
-var MAX_COMMITS = 500;
-var OWN_FILE = ".tars/.gitignore";
-var STATUS = {
-  A: "added",
-  M: "modified",
-  D: "deleted",
-  R: "renamed",
-  C: "copied",
-  T: "type-changed"
-};
-function parseNameStatus(z) {
-  const parts = z.split("\0");
-  const out = [];
-  let i = 0;
-  while (i < parts.length) {
-    const code2 = parts[i++];
-    if (code2 === "") continue;
-    const letter = code2.charAt(0);
-    if (letter === "R" || letter === "C") {
-      const oldPath = parts[i++];
-      const path = parts[i++];
-      out.push({ path, oldPath, status: STATUS[letter] });
-    } else {
-      out.push({ path: parts[i++], status: STATUS[letter] ?? "modified" });
-    }
-  }
-  return out;
-}
-function parseNumstat(z) {
-  const parts = z.split("\0");
-  const out = /* @__PURE__ */ new Map();
-  let i = 0;
-  while (i < parts.length) {
-    const entry = parts[i++];
-    const m = /^(\d+|-)\t(\d+|-)\t([\s\S]*)$/.exec(entry);
-    if (!m) continue;
-    let path = m[3];
-    if (path === "") {
-      i++;
-      path = parts[i++];
-    }
-    const binary = m[1] === "-";
-    out.set(path, {
-      additions: binary ? 0 : Number(m[1]),
-      deletions: binary ? 0 : Number(m[2]),
-      binary
-    });
-  }
-  return out;
-}
-var DIFF = ["diff", "--relative", "-M", "--no-ext-diff", "--no-color"];
-async function diffFiles(root, revs) {
-  const [names, counts] = await Promise.all([
-    git(root, [...DIFF, "--name-status", "-z", ...revs, "--"]),
-    git(root, [...DIFF, "--numstat", "-z", ...revs, "--"])
-  ]);
-  const numbers = parseNumstat(counts);
-  return parseNameStatus(names).map((f) => {
-    const n = numbers.get(f.path) ?? { additions: 0, deletions: 0, binary: false };
-    const file = { path: f.path, status: f.status, ...n };
-    if (f.oldPath !== void 0) file.oldPath = f.oldPath;
-    return file;
-  });
-}
-async function untracked(root, paths = []) {
-  const out = await git(root, ["ls-files", "--others", "--exclude-standard", "-z", "--", ...paths]);
-  return out.split("\0").filter((f) => f !== "" && !f.endsWith("/") && f !== OWN_FILE);
-}
-async function untrackedFile(root, path) {
-  const full = join8(root, path);
-  const info = await lstat2(full).catch(() => null);
-  if (info === null) return void 0;
-  const file = { path, status: "added", additions: 0, deletions: 0, binary: false };
-  if (info.isSymbolicLink()) return { ...file, additions: 1 };
-  if (!info.isFile()) return void 0;
-  const bytes = await readFile6(full);
-  if (bytes.subarray(0, 8192).includes(0)) return { ...file, binary: true };
-  let lines = 0;
-  for (const b of bytes) if (b === 10) lines++;
-  if (bytes.length > 0 && bytes[bytes.length - 1] !== 10) lines++;
-  return { ...file, additions: lines };
-}
-var byPath2 = (a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
-function stats(files) {
-  return {
-    files: files.length,
-    additions: files.reduce((n, f) => n + f.additions, 0),
-    deletions: files.reduce((n, f) => n + f.deletions, 0)
-  };
-}
-function checkRev(rev) {
-  if (rev === "" || rev.startsWith("-")) throw new TargetError(`invalid revision: ${rev}`);
-}
-async function commitSha(root, rev) {
-  checkRev(rev);
-  const out = await gitTry(root, ["rev-parse", "--verify", "--quiet", `${rev}^{commit}`]);
-  if (out === void 0 || out.trim() === "") throw new TargetError(`unknown revision: ${rev}`);
-  return out.trim();
-}
-async function currentBranch(root) {
-  const out = await gitTry(root, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
-  return out === void 0 ? null : out.trim();
-}
-async function headSha(root) {
-  const out = await gitTry(root, ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"]);
-  return out === void 0 ? void 0 : out.trim();
-}
-async function listCommits(root, spec) {
-  const total = Number((await git(root, ["rev-list", "--count", spec])).trim());
-  const skip = Math.max(0, total - MAX_COMMITS);
-  const out = await git(root, ["log", "--reverse", `--skip=${skip}`, "--format=%H%x1f%s", spec]);
-  const commits = out.split("\n").filter(Boolean).map((line) => {
-    const [sha, subject] = line.split("");
-    return { sha, subject: subject ?? "" };
-  });
-  const warnings = skip > 0 ? [`commit list cut: ${total} commits, the ${MAX_COMMITS} oldest are listed`] : [];
-  return { commits, warnings };
-}
-async function worktreeFiles(root, head) {
-  const tracked = await diffFiles(root, [head ?? EMPTY_TREE]);
-  const fresh = (await Promise.all((await untracked(root)).map((f) => untrackedFile(root, f)))).filter((f) => f !== void 0);
-  return [...tracked, ...fresh].sort(byPath2);
-}
-async function resolveWorktree(root) {
-  const head = await headSha(root);
-  const branch = await currentBranch(root);
-  const files = await worktreeFiles(root, head);
-  return {
-    root,
-    kind: "worktree",
-    label: branch === null ? "worktree" : `worktree-${branch}`,
-    branch,
-    refs: { base: "HEAD", head: null, baseSha: head ?? EMPTY_TREE, startSha: null, headSha: null },
-    commits: [],
-    files,
-    stats: stats(files),
-    warnings: []
-  };
-}
-async function resolveBranch(root, baseOpt) {
-  const head = await headSha(root);
-  if (head === void 0) throw new TargetError("no commits yet; use --worktree");
-  const branch = await currentBranch(root);
-  if (branch === null) throw new TargetError("HEAD is detached; use --range or --worktree");
-  const base = baseOpt ?? await defaultBase(root);
-  if (base === void 0) throw new TargetError("no base branch found; pass --base <branch>");
-  const startSha = await commitSha(root, base);
-  const mergeBase = (await gitTry(root, ["merge-base", startSha, head]))?.trim();
-  if (!mergeBase) throw new TargetError(`no common ancestor: ${base} and ${branch}`);
-  const { commits, warnings } = await listCommits(root, `${mergeBase}..${head}`);
-  if (base === branch || base.endsWith(`/${branch}`)) {
-    warnings.unshift("the branch is its base: nothing to compare");
-  }
-  if ((await worktreeFiles(root, head)).length > 0) {
-    warnings.unshift("working tree has uncommitted changes; they are not part of this target");
-  }
-  const files = await diffFiles(root, [mergeBase, head]);
-  return {
-    root,
-    kind: "branch",
-    label: branch,
-    branch,
-    refs: { base, head: branch, baseSha: mergeBase, startSha, headSha: head },
-    commits,
-    files,
-    stats: stats(files),
-    warnings
-  };
-}
-async function resolveRange(root, range) {
-  const three = range.indexOf("...");
-  const two3 = range.indexOf("..");
-  const split = three >= 0 ? three : two3;
-  const branch = await currentBranch(root);
-  let refs;
-  let spec;
-  if (split < 0) {
-    const sha = await commitSha(root, range);
-    const parent = (await gitTry(root, ["rev-parse", "--verify", "--quiet", `${sha}^1`]))?.trim();
-    refs = { base: null, head: range, baseSha: parent || EMPTY_TREE, startSha: null, headSha: sha };
-    spec = `${sha}^!`;
-  } else {
-    const a = range.slice(0, split) || "HEAD";
-    const b = range.slice(split + (three >= 0 ? 3 : 2)) || "HEAD";
-    const aSha = await commitSha(root, a);
-    const bSha = await commitSha(root, b);
-    if (three >= 0) {
-      const mergeBase = (await gitTry(root, ["merge-base", aSha, bSha]))?.trim();
-      if (!mergeBase) throw new TargetError(`no common ancestor: ${a} and ${b}`);
-      refs = { base: a, head: b, baseSha: mergeBase, startSha: aSha, headSha: bSha };
-      spec = `${mergeBase}..${bSha}`;
-    } else {
-      refs = { base: a, head: b, baseSha: aSha, startSha: null, headSha: bSha };
-      spec = `${aSha}..${bSha}`;
-    }
-  }
-  const { commits, warnings } = await listCommits(root, spec);
-  const files = await diffFiles(root, [refs.baseSha, refs.headSha]);
-  return {
-    root,
-    kind: "range",
-    label: range,
-    branch,
-    refs,
-    commits,
-    files,
-    stats: stats(files),
-    warnings
-  };
-}
-async function resolveTarget(opts) {
-  const { root } = opts;
-  if (await gitTry(root, ["rev-parse", "--git-dir"]) === void 0) {
-    throw new TargetError(`not a git repository: ${root}`);
-  }
-  if (opts.kind === "worktree") return resolveWorktree(root);
-  if (opts.kind === "branch") return resolveBranch(root, opts.base);
-  if (opts.kind === "range") return resolveRange(root, opts.range ?? "");
-  const dirty = await resolveWorktree(root);
-  return dirty.files.length > 0 ? dirty : resolveBranch(root, opts.base);
 }
 
 // src/bin/review.ts
@@ -17305,15 +17560,15 @@ async function main() {
     if (!ctx.ok) return fail("invalid config; /tars shows the problems", 2);
     const { gitignoreCreated } = await ensureTars(root);
     const draftPath = resolve4(root, values.draft);
-    const real = await realpath2(draftPath).catch(() => null);
+    const real = await realpath3(draftPath).catch(() => null);
     if (real === null) return fail(`draft not found: ${values.draft}`, 2);
-    const drafts = await realpath2(resolve4(root, ".tars/drafts")).catch(() => null);
-    if (drafts === null || !real.startsWith(drafts + sep)) {
+    const drafts = await realpath3(resolve4(root, ".tars/drafts")).catch(() => null);
+    if (drafts === null || !real.startsWith(drafts + sep2)) {
       return fail(`the draft must be inside ${resolve4(root, ".tars/drafts")}: ${values.draft}`, 2);
     }
     const target = await resolveTarget({ root, ...chosen });
     const scope = reviewScope(target.files, ctx.config.review.ignore).notReviewed;
-    const text = await readFile7(real, "utf8").catch((e) => e);
+    const text = await readFile8(real, "utf8").catch((e) => e);
     if (text instanceof Error) return fail(`cannot read ${values.draft}: ${text.message}`, 2);
     let problems;
     let draft2;
@@ -17327,7 +17582,8 @@ async function main() {
           target,
           ctx.layers,
           ctx.stacks.stacks.map((s) => s.name),
-          scope
+          scope,
+          gitSource(target)
         );
       }
     } catch (e) {

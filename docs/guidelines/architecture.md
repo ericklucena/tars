@@ -537,7 +537,7 @@ any 1.x.
 
 | Key | What it holds |
 |---|---|
-| `schemaVersion` | `1.<minor>`; this version writes `1.0` |
+| `schemaVersion` | `1.<minor>`; this version writes `1.1` |
 | `tool` | `name` (`tars`) and `version` (semver) |
 | `createdAt` | ISO 8601 with seconds and a zone offset (checked by pattern; strict Ajv loads no formats) |
 | `level` | `quick`, `standard`, `deep` |
@@ -568,6 +568,7 @@ derives it and it cannot disagree with the findings.
 | `rule` | yes | a rule reference, below |
 | `ruleText` | for a `project:` rule | the guideline sentence relied on, quoted verbatim; the `review` script checks it appears in the source |
 | `reviewer` | no | the `deep` specialist that raised it: an area other than `general` |
+| `related` | no | at most 5 other places the finding relies on, such as a caller of a deleted function: `file` (any file of the project, changed or not), optional `startLine` and `endLine` together, and `evidence`. Read in the **new** version of the project, so there is no `side`. `location` stays on the diff so the `gitlab` renderer can anchor the finding; renderers show related places as references (1.1) |
 
 **Rule reference.** `<folder>/<area>#<id>` or `baseline/general` for a bundled rule
 ([grammar](#profile-rules)); `project:<source id>` for a project-layer source, by the `id` the
@@ -597,8 +598,9 @@ accepted: every object refuses unknown keys.
 ```
 
 `level`, `headline`, `findings` and `dropped` are required. A draft finding is a
-[finding](#review-schema) without `id` (a test keeps the two definitions equal). The `review`
-script fills in the rest:
+[finding](#review-schema) without `id` (a test keeps the two definitions equal), `related` places
+included. `notReviewed` holds only `not-reached` entries: the scope lists the others. The `review`
+script fills in everything else:
 
 | Review key | From |
 |---|---|
@@ -667,9 +669,39 @@ to 8 names and `…`.
 | `notReviewed` path the scope already lists | `notReviewed[i].path: <path> is already listed by the scope (<reason>)` |
 | `notReviewed` reason other than `not-reached` | `notReviewed[i].reason: the scope lists ignored, binary and too-large files; only not-reached belongs in the draft` |
 
-Not checked here: whether a finding's lines fall inside the diff and whether its `evidence`
-appears in the file (both come with step 2.4), and whether a `.claude/rules` file's
-`paths` match the finding's file.
+**What the diff checks read.** Run for a finding only when its `location` passed the checks above.
+A file is read on a side, by the same rule everywhere:
+
+| Side | `worktree` target | `branch`, `range` |
+|---|---|---|
+| `new` | the file on disk | `git cat-file blob <headSha>:./<path>` |
+| `old` | `git cat-file blob <baseSha>:./<oldPath or path>` | `git cat-file blob <baseSha>:./<oldPath or path>` |
+
+`./` makes git read the path from the project root, which may be a folder inside the repository;
+a folder is not a file, in git or on disk.
+On disk, a file whose real path leaves the project root counts as missing. The hunks of a file
+come from the target's diff of that one file (both names for a rename, so it stays a rename),
+reading only the `@@ -a,b +c,d @@` headers; a count that is left out is 1, and a hunk with no
+line on a side holds no line of that side. File names are passed as literal pathspecs, so
+`[x].ts` does not also match `x.ts`. Reads are cached per file and side.
+
+| Check | Problem |
+|---|---|
+| the whole `startLine`–`endLine` range is inside one hunk on its side, context lines included | `findings[i].location: lines 40–60 (new side) are not inside one hunk of <file> (hunks: 38–52, 90–97); narrow the range, or drop the lines to make the finding about the whole file`; `line 40 … is not inside` for one line; `(hunks: none on the new side)` when the side has none |
+| `evidence` is in the file, on the side of the lines (a finding without lines: `new`, or `old` for a deleted file); not run for a binary file | `findings[i].evidence: not found in <file> (new side): "<piece>"; copy the code exactly, and write … where you leave something out`; `cannot read <file> (<side> side)` when the file is missing there |
+| each `related` file exists in the new version | `findings[i].related[j].file: <file> does not exist in this version` |
+| `related` `startLine` not after `endLine`, `endLine` not past the end of the file | `findings[i].related[j]: startLine 50 is after endLine 42` / `endLine 90 is past the end of <file> (61 lines)` |
+| `related` `evidence` is in the file | `findings[i].related[j].evidence: not found in <file>: "<piece>"; copy the code exactly, and write … where you leave something out` |
+
+**Evidence matching.** The evidence is split into lines, and each line at `…` (U+2026). Every
+piece, trimmed and with whitespace runs collapsed to one space, must appear in the file text
+collapsed the same way, so line breaks, indentation and CRLF do not matter and case does. Empty
+pieces are skipped; the first missing piece is named, cut to 40 characters. It is matched
+anywhere in the file, not only inside the cited lines: a finding often quotes the declaration it
+relies on as well as the changed line. Related places are checked even when the main location
+has a problem.
+
+Not checked: whether a `.claude/rules` file's `paths` match the finding's file.
 
 ## Review scope
 
@@ -759,5 +791,5 @@ match `DEFAULT_CONFIG`.
 |---|---|---|
 | `config.v1.json` | 1.0 | 1.1 |
 | `profile.v1.json` | 1.0 | 1.2 |
-| `review.v1.json` | 1.0 | 2.1 |
-| `review-draft.v1.json` | 1.0 | 2.2 |
+| `review.v1.json` | 1.1 | 2.1, 2.4 |
+| `review-draft.v1.json` | 1.1 | 2.2, 2.4 |
