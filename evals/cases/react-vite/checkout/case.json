@@ -1,0 +1,71 @@
+{
+  "description": "Place an order from the cart.",
+  "expected": [
+    {
+      "id": "E1",
+      "severity": "blocker",
+      "file": "src/components/Checkout.tsx",
+      "startLine": 23,
+      "endLine": 23,
+      "side": "new",
+      "evidence": "import.meta.env.VITE_PAYMENT_SECRET",
+      "rules": ["react-vite/security#client-env-secret", "baseline/security#secret-in-code"],
+      "summary": "A VITE_ variable holding a secret is shipped in the client bundle."
+    },
+    {
+      "id": "E2",
+      "severity": "major",
+      "file": "src/components/Checkout.tsx",
+      "startLine": 13,
+      "endLine": 17,
+      "side": "new",
+      "evidence": "if (line) line.quantity = quantity;\n    setCart(cart);",
+      "rules": ["react-vite/components#state-mutation"],
+      "summary": "Cart line changed in place, then the same array is set as state."
+    },
+    {
+      "id": "E3",
+      "severity": "major",
+      "file": "src/components/Checkout.tsx",
+      "startLine": 29,
+      "endLine": 29,
+      "side": "new",
+      "evidence": ".catch(() => {});",
+      "rules": ["baseline/correctness#swallowed-error"],
+      "summary": "A failed order submit is dropped with no message."
+    },
+    {
+      "id": "E4",
+      "severity": "major",
+      "file": "src/components/Checkout.tsx",
+      "startLine": 26,
+      "endLine": 28,
+      "side": "new",
+      "evidence": "window.location.href = params.get(\"returnTo\") ?? \"/\";",
+      "rules": ["react-vite/security#unsafe-url", "baseline/security#unvalidated-input"],
+      "summary": "Redirect target taken from the query string."
+    },
+    {
+      "id": "E5",
+      "severity": "minor",
+      "file": "src/components/ProductList.test.tsx",
+      "startLine": 17,
+      "endLine": 17,
+      "side": "new",
+      "evidence": "expect(container).toMatchSnapshot();",
+      "rules": ["react-vite/tests#no-snapshot-only", "baseline/tests#no-assertion"],
+      "summary": "An assertion on the callback was replaced by a snapshot."
+    },
+    {
+      "id": "E6",
+      "severity": "minor",
+      "file": "src/components/Checkout.tsx",
+      "startLine": 20,
+      "endLine": 20,
+      "side": "new",
+      "evidence": "console.log(cart);",
+      "rules": ["baseline/general#debug-leftovers"],
+      "summary": "Debug output left in."
+    }
+  ]
+}

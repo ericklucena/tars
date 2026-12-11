@@ -72,11 +72,93 @@ The renderer tests compare each vector's chat block and Markdown file with the s
 `src/core/review/render/expected/`. `TARS_UPDATE_EXPECTED=1 npm test` rewrites them; a missing
 file fails the test. A change to an expected file is reviewed like code.
 
+## Evaluation suite
+
+Measures the review against the N1 targets ([product.md](product.md#non-functional-requirements)).
+It runs model reviews, so it is not part of CI. Built in 2.7 (cases and scorer); the runner that
+produces results is 2.8.
+
+**Layout.** The fixtures in `evals/repos/<repo>/` are folders, not git repositories: the **base** of
+a case. A case is `evals/cases/<repo>/<case>/`: `case.json` and `files/`, the changed and added
+files in full, at their project paths. `buildCaseRepo` (`src/dev/eval/repo.ts`) makes a temporary
+git repository with the base (only the files git would keep, so build output such as `target/`
+is left out; `.gitignore` ignores `evals/repos/*/target/`) on `main` and branch `<case>` with `files/` copied over it and the
+`deleted` paths removed. Identity and dates are fixed and the developer's git configuration is
+ignored, so the commits are the same on every build. The bases add no `README.md`, `AGENTS.md`,
+`CLAUDE.md` or `CONTRIBUTING.md`. Biome ignores `evals/repos/*/src` and `evals/cases/*/*/files`:
+the fixture code breaks rules on purpose.
+
+**`case.json`** (checked by `src/dev/eval/case.ts`; no schema file, the format is only for dev tools):
+
+| Key | Required | What it holds |
+|---|---|---|
+| `description` | yes | one line; also the branch's commit message |
+| `deleted` | no | project paths removed on the branch |
+| `expected` | yes | the seeded defects; empty for a clean case |
+| `acceptable` | no | fair findings that were not seeded: neither recall nor a false positive |
+
+An entry has `id` (`E1`, `E2`, … in `expected`; `A1`, … in `acceptable`; unique), `severity`
+(required for a seed, optional for an acceptable entry), `file`, `startLine`, `endLine`, `side`,
+`evidence` (verbatim; `…` allowed as in the review script), `rules` (one or more accepted bundled
+rule references) and `summary` (one line). Unknown keys are refused. A seed's severity is its
+rule's `Severity` unless the `summary` says why it differs. `src/dev/eval/cases.test.ts` builds
+every case on each `npm test` and checks that each entry's lines lie inside one hunk on its side,
+its evidence is in those lines, its rules exist, and the branch changes something.
+
+**What counts as a match.** A finding matches an entry when it has the same `file` and `side`
+(a finding with no lines matches nothing), its lines overlap the entry's lines widened by 3 on
+each side, and its severity is at most one step from the entry's (blocker, major, minor, nit; an
+acceptable entry with no severity takes any). Rule and area are not part of it. Assignment is one
+to one and independent of the order of findings: entries in case order, `expected` before
+`acceptable`; each takes the free matching finding with the largest overlap of the unwidened
+ranges, then the smallest gap, then the lowest finding number. A free finding that would match a
+taken entry is a **duplicate**; any other free finding is a **false positive**.
+
+**Scores**, per level over all runs of all cases at that level:
+
+| Score | Definition | Target |
+|---|---|---|
+| Recall | matched blocker and major seeds / blocker and major seeds × runs | `standard` 70%, `deep` 80%, none at `quick` |
+| Stable blockers | blocker seeds found in at least ⌈0.8 × runs⌉ runs of their case / blocker seeds | all, at every level |
+| False positives per run | unmatched findings / runs, also by severity | none yet |
+| Duplicates per run, severity exact, rule agreement | duplicates / runs; matched findings with the seed's severity; matched findings whose `rule` is in the seed's `rules` | none |
+
+Recall with no blocker or major seeds is `—`.
+
+**The scorer.** `node src/dev/eval-score.ts <results> [--cases <dir>] [--json]`. It reads
+`<results>/<repo>/<case>/*.json`, each a saved review, and `--cases` (default `evals/cases`);
+all reviews of a case must share one level. It writes nothing. Exit 0 prints the report (with
+`--json`, `{ levels, cases }`); a score under its target is marked `BELOW` and does not change the
+exit code. Exit 2, with `eval-score: <message>` on stderr: the results folder is missing or holds
+no review, a review is not valid (`<file>: not a valid review: <problem>`), a case has no
+`case.json` (`<repo>/<case>: no case.json in <dir>`), a case has reviews at two levels, a
+`case.json` is invalid (`<repo>/<case>/case.json: <problem>`), or an option is unknown.
+
+```
+eval-score: evals/results/2026-12-10 (6 cases, 30 runs)
+
+quick (6 cases, 30 runs)
+  recall, blockers and majors   62% (93/150)   no target at quick
+  stable blockers               5/6   target: all  BELOW
+  false positives per run       0.8 (blocker 0.1, major 0.5, minor 0.2, nit 0.0)
+  duplicates per run            0.1
+  severity exact                71%
+  rule agreement                64%
+
+java-spring/discount (5 runs, quick)
+  E1  blocker  5/5  DiscountRepository.java:17  Discount code concatenated into SQL.
+  false positives:
+    run-2.json  F3  major  OrderService.java:51  Possible null order
+```
+
+The cases are in `evals/cases/`: `java-spring/discount` and `refund`, `react-vite/reviews` and
+`checkout`, each with several seeds, and a clean `rename` case per repository for false positives.
+
 ## Before each release (manual)
 
 1. **macOS check** on the author's Mac: the bundled scripts' `git` and `glab` calls, since CI has
    no macOS runners.
-2. **Evaluation suite:** fixture repositories with seeded defects in every category, for Java and
+2. **[Evaluation suite](#evaluation-suite):** fixture repositories with seeded defects, for Java and
    React. Records recall, false positives and stability across repeated runs against the N1
    targets. Kept out of per-commit CI because it costs model usage and varies between runs.
    Results are stored to compare versions.

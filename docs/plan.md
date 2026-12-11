@@ -73,7 +73,7 @@ so both are measured as they are built.
   from free text (`deep`, `branch`, `main..HEAD`), following the command rules in
   `extension-format.md`. Run in Junie and in Claude Code; the Claude Code run closes the
   Housekeeping item on running the shared skills there.
-- [ ] **2.7 Evaluation fixtures and scorer (M, spec).** Seeded defects on branches of the Java
+- [x] **2.7 Evaluation fixtures and scorer (M, spec).** Seeded defects on branches of the Java
   and React fixture repositories in `evals/repos/`, with expected findings (file, line range,
   severity, rule) for each, and a scorer in `src/dev/` that compares review JSON with them:
   recall, false positives, stability across runs. The spec defines what counts as a match.

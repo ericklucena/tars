@@ -884,7 +884,7 @@ src/
   core/       library code
   dev/        dev tools, never bundled
 schemas/
-evals/        fixture repositories and the evaluation runner
+evals/        fixture repositories (repos/), seeded cases (cases/), the evaluation runner
 docs/
 ```
 

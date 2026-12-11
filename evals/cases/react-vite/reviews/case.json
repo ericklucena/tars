@@ -1,0 +1,60 @@
+{
+  "description": "Show product reviews.",
+  "expected": [
+    {
+      "id": "E1",
+      "severity": "blocker",
+      "file": "src/components/ReviewList.tsx",
+      "startLine": 39,
+      "endLine": 39,
+      "side": "new",
+      "evidence": "dangerouslySetInnerHTML={{ __html: review.body }}",
+      "rules": ["react-vite/security#raw-html"],
+      "summary": "Review text written by users is put on the page as HTML."
+    },
+    {
+      "id": "E2",
+      "severity": "major",
+      "file": "src/components/ReviewList.tsx",
+      "startLine": 22,
+      "endLine": 24,
+      "side": "new",
+      "evidence": "load();\n  }, []);",
+      "rules": ["react-vite/hooks#effect-deps"],
+      "summary": "Effect reads productId through load but lists no dependencies."
+    },
+    {
+      "id": "E3",
+      "severity": "major",
+      "file": "src/components/ReviewList.tsx",
+      "startLine": 26,
+      "endLine": 28,
+      "side": "new",
+      "evidence": "setInterval(load, 10_000);",
+      "rules": ["react-vite/hooks#effect-cleanup"],
+      "summary": "Polling interval is never cleared."
+    },
+    {
+      "id": "E4",
+      "severity": "major",
+      "file": "src/components/ReviewList.tsx",
+      "startLine": 30,
+      "endLine": 30,
+      "side": "new",
+      "evidence": "/ reviews.length;",
+      "rules": ["baseline/correctness#missing-empty-case"],
+      "summary": "Average of no reviews divides by zero and shows NaN."
+    },
+    {
+      "id": "E5",
+      "severity": "minor",
+      "file": "src/components/ReviewList.tsx",
+      "startLine": 36,
+      "endLine": 37,
+      "side": "new",
+      "evidence": "<li key={index}>",
+      "rules": ["react-vite/components#stable-keys"],
+      "summary": "Index used as key; lowered from the rule's major because the list is only replaced as a whole."
+    }
+  ]
+}

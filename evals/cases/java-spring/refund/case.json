@@ -1,0 +1,86 @@
+{
+  "description": "Refund an order.",
+  "expected": [
+    {
+      "id": "E1",
+      "severity": "blocker",
+      "file": "src/main/java/example/orders/OrderService.java",
+      "startLine": 55,
+      "endLine": 59,
+      "side": "new",
+      "evidence": "refunds.insert(id, order.total());\n        orders.updateStatus(id, \"REFUNDED\");",
+      "rules": ["java-spring/data#transaction-boundary", "baseline/correctness#partial-write"],
+      "summary": "Refund row and order status written with no transaction; raised from the rule's major because money is at stake."
+    },
+    {
+      "id": "E2",
+      "severity": "blocker",
+      "file": "src/main/java/example/orders/OrderController.java",
+      "startLine": 47,
+      "endLine": 51,
+      "side": "new",
+      "evidence": "@PostMapping(\"/{id}/refund\")",
+      "rules": [
+        "java-spring/security#endpoint-authorization",
+        "baseline/security#missing-authorization"
+      ],
+      "summary": "Refund endpoint has no @PreAuthorize."
+    },
+    {
+      "id": "E3",
+      "severity": "major",
+      "file": "src/main/java/example/orders/OrderService.java",
+      "startLine": 63,
+      "endLine": 65,
+      "side": "new",
+      "evidence": "items.forOrder(order.id())",
+      "rules": ["baseline/performance#query-in-loop", "java-spring/data#lazy-loading-in-loop"],
+      "summary": "Items fetched once per order in a loop."
+    },
+    {
+      "id": "E4",
+      "severity": "major",
+      "file": "src/main/java/example/orders/OrderService.java",
+      "startLine": 16,
+      "endLine": 16,
+      "side": "new",
+      "evidence": "Map<Long, Order> cache = new HashMap<>();",
+      "rules": ["java/concurrency#unsafe-shared-object", "baseline/correctness#shared-state-race"],
+      "summary": "HashMap cache shared by every request thread of a singleton."
+    },
+    {
+      "id": "E5",
+      "severity": "major",
+      "file": "src/test/java/example/orders/OrderServiceTest.java",
+      "startLine": 31,
+      "endLine": 36,
+      "side": "old",
+      "evidence": "void cancelMarksAPlacedOrderCancelled()",
+      "rules": ["baseline/tests#test-removed"],
+      "summary": "The cancel test was deleted with no reason."
+    },
+    {
+      "id": "E6",
+      "severity": "minor",
+      "file": "src/main/java/example/orders/OrderService.java",
+      "startLine": 68,
+      "endLine": 68,
+      "side": "new",
+      "evidence": "System.out.println(\"refundable total: \" + sum);",
+      "rules": ["baseline/general#debug-leftovers"],
+      "summary": "Debug output left in."
+    }
+  ],
+  "acceptable": [
+    {
+      "id": "A1",
+      "file": "src/main/java/example/orders/OrderService.java",
+      "startLine": 22,
+      "endLine": 31,
+      "side": "new",
+      "evidence": "cache.put(id, full);",
+      "rules": ["baseline/correctness#shared-state-race"],
+      "summary": "The cache is never invalidated, so a status change is not seen."
+    }
+  ]
+}

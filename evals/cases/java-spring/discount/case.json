@@ -1,0 +1,72 @@
+{
+  "description": "Discount codes at checkout.",
+  "expected": [
+    {
+      "id": "E1",
+      "severity": "blocker",
+      "file": "src/main/java/example/orders/DiscountRepository.java",
+      "startLine": 17,
+      "endLine": 17,
+      "side": "new",
+      "evidence": "\"SELECT percent FROM discount WHERE code = '\" + code + \"'\"",
+      "rules": ["java-spring/data#query-concatenation", "baseline/security#injection"],
+      "summary": "Discount code concatenated into SQL."
+    },
+    {
+      "id": "E2",
+      "severity": "major",
+      "file": "src/main/java/example/orders/DiscountService.java",
+      "startLine": 22,
+      "endLine": 22,
+      "side": "new",
+      "evidence": "double total = order.total().doubleValue();",
+      "rules": ["java/correctness#money-as-double"],
+      "summary": "Order total computed with double."
+    },
+    {
+      "id": "E3",
+      "severity": "major",
+      "file": "src/main/java/example/orders/DiscountService.java",
+      "startLine": 26,
+      "endLine": 28,
+      "side": "new",
+      "evidence": "catch (Exception e) {\n            return order;",
+      "rules": ["baseline/correctness#swallowed-error", "java/correctness#broad-catch"],
+      "summary": "Every failure returns the order undiscounted, silently."
+    },
+    {
+      "id": "E4",
+      "severity": "major",
+      "file": "src/main/java/example/orders/DiscountService.java",
+      "startLine": 18,
+      "endLine": 29,
+      "side": "new",
+      "evidence": "public Order applyDiscount(long orderId, String code)",
+      "rules": ["baseline/tests#untested-change"],
+      "summary": "New discount logic with no test."
+    },
+    {
+      "id": "E5",
+      "severity": "nit",
+      "file": "src/main/java/example/orders/DiscountService.java",
+      "startLine": 23,
+      "endLine": 23,
+      "side": "new",
+      "evidence": "Math.min(percent / 100, 0.15)",
+      "rules": ["baseline/maintainability#magic-value"],
+      "summary": "Discount cap 0.15 written inline."
+    }
+  ],
+  "acceptable": [
+    {
+      "id": "A1",
+      "file": "src/main/java/example/orders/DiscountController.java",
+      "startLine": 22,
+      "endLine": 22,
+      "side": "new",
+      "evidence": "@RequestParam String code",
+      "rules": ["java-spring/web#request-validation"],
+      "summary": "Code parameter is not validated."
+    }
+  ]
+}

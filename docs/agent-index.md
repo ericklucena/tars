@@ -44,7 +44,7 @@ the steps in [plan.md](plan.md) create them.
 |---|---|
 | Script entries (one bundle each) | `src/bin/*.ts` |
 | Core library code | `src/core/` |
-| Dev tools, never bundled | `src/dev/build.ts`, `src/dev/check-docs.ts`, `src/dev/docs/` |
+| Dev tools, never bundled | `src/dev/build.ts`, `src/dev/check-docs.ts`, `src/dev/docs/`, `src/dev/eval/` |
 | Tests | `src/**/*.test.ts`, next to the code |
 | Tool config | `package.json`, `tsconfig.json`, `biome.json`, `.gitattributes` |
 | Guidelines | [stack.md](guidelines/stack.md) § TypeScript, [testing.md](guidelines/testing.md) § Docs check, [development.md](development.md) |
@@ -97,6 +97,15 @@ the steps in [plan.md](plan.md) create them.
 | Command and skill | `extensions/tars/commands/tars-review.md`, `extensions/tars/skills/tars-code-review/SKILL.md`, `src/dev/docs/review-skill.test.ts` |
 | Test vectors and expected renderer outputs | `src/core/review/vectors/`, `src/core/review/render/expected/` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Review schema, § The review draft, § The review script and § Review scope, [product.md](guidelines/product.md) § Severities and confidence, R1–R5 |
+
+### Evaluation
+
+| | |
+|---|---|
+| Fixture bases | `evals/repos/` |
+| Seeded cases (a case file and the changed files for each) | `evals/cases/` |
+| Code | `src/dev/eval/` (case loader, repository builder, matcher, scores), `src/dev/eval-score.ts` |
+| Guidelines | [testing.md](guidelines/testing.md) § Evaluation suite, [product.md](guidelines/product.md) N1 |
 
 ### Output
 
