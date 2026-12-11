@@ -29,6 +29,7 @@ export interface ReviewContext {
 }
 
 const byCodePoint = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+const byNotReviewedPath = (a: NotReviewed, b: NotReviewed): number => byCodePoint(a.path, b.path);
 
 /**
  * Severity first, then file, then first line (a finding about a whole file comes first), then
@@ -77,6 +78,8 @@ export const TICKET_SKIPPED_REASON = "ticket reading is not available yet";
 export function buildReview(opts: {
   draft: Draft;
   target: Target;
+  /** What the scope left out; the draft's own entries are added to it. */
+  scope: NotReviewed[];
   context: ReviewContext;
   version: string;
   now: Date;
@@ -102,7 +105,9 @@ export function buildReview(opts: {
     summary: { headline: draft.headline, counts },
     findings,
     verification: { ran: draft.level !== "quick", dropped: draft.dropped },
-    coverage: { notReviewed: draft.notReviewed ?? [] },
+    coverage: {
+      notReviewed: [...opts.scope, ...(draft.notReviewed ?? [])].sort(byNotReviewedPath),
+    },
     ticketAlignment:
       draft.level === "deep"
         ? { status: "skipped", reason: TICKET_SKIPPED_REASON }

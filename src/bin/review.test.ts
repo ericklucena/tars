@@ -324,3 +324,81 @@ test("a second review in the same second is saved under a new name", () => {
   assert.equal(names.size, 2);
   assert.equal(readdirSync(join(dir, ".tars/reviews")).length, 2);
 });
+
+test("files the scope leaves out are in the saved coverage without the draft naming them", () => {
+  const dir = repo();
+  sh(dir, "checkout", "-q", "main");
+  sh(dir, "checkout", "-q", "-b", "feature/locks");
+  put(dir, "yarn.lock", "x\n");
+  put(dir, "logo.png", Buffer.from([0, 1, 2]));
+  put(dir, "src/main.ts", "const a = 1;\nconst total = a + b + 2;\n");
+  commitAll(dir, "more");
+  writeDraft(dir, draft({ findings: [] }));
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.notReviewed, 2);
+  const review = JSON.parse(readFileSync(out.files[0], "utf8"));
+  assert.deepEqual(review.coverage.notReviewed, [
+    { path: "logo.png", reason: "binary" },
+    { path: "yarn.lock", reason: "ignored", detail: "**/*.lock" },
+  ]);
+  assert.deepEqual(validateReview(review), []);
+});
+
+test("a not-reached entry in the draft is merged with the scope's, sorted by path", () => {
+  const dir = repo();
+  put(dir, "yarn.lock", "x\n");
+  commitAll(dir, "lock");
+  writeDraft(
+    dir,
+    draft({
+      findings: [],
+      notReviewed: [{ path: "src/main.ts", reason: "not-reached", detail: "chunk 2 of 2" }],
+    }),
+  );
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 0, r.stderr);
+  const review = JSON.parse(readFileSync(JSON.parse(r.stdout).files[0], "utf8"));
+  assert.deepEqual(review.coverage.notReviewed, [
+    { path: "src/main.ts", reason: "not-reached", detail: "chunk 2 of 2" },
+    { path: "yarn.lock", reason: "ignored", detail: "**/*.lock" },
+  ]);
+});
+
+test("a draft entry with another reason, or for a file the scope lists, is refused", () => {
+  const dir = repo();
+  put(dir, "yarn.lock", "x\n");
+  commitAll(dir, "lock");
+  writeDraft(
+    dir,
+    draft({
+      findings: [],
+      notReviewed: [
+        { path: "yarn.lock", reason: "not-reached" },
+        { path: "src/main.ts", reason: "ignored" },
+      ],
+    }),
+  );
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 1);
+  assert.deepEqual(r.stderr.trimEnd().split("\n"), [
+    "draft: notReviewed[0].path: yarn.lock is already listed by the scope (ignored)",
+    "draft: notReviewed[1].reason: the scope lists ignored, binary and too-large files; only not-reached belongs in the draft",
+    `review: 2 problems; fix ${DRAFT} and run again`,
+  ]);
+  assert.ok(existsSync(join(dir, DRAFT)));
+});
+
+test("a finding on a file the scope leaves out is refused", () => {
+  const dir = repo();
+  put(dir, "yarn.lock", "x\n");
+  commitAll(dir, "lock");
+  writeDraft(dir, draft({ findings: [finding({ location: { file: "yarn.lock" } })] }));
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 1);
+  assert.match(
+    r.stderr,
+    /^draft: findings\[0\]\.location\.file: yarn\.lock is listed as not reviewed\n/,
+  );
+});

@@ -370,7 +370,7 @@ neither file sets. Every key of the result records its origin: `default`, `perso
 | `voice.humor` | integer 0–100 | `30` |
 | `review.defaultLevel` | `quick`, `standard`, `deep` | `standard` |
 | `review.renderers` | non-empty list, no repeats, of `chat`, `md`, `html`, `gitlab` | `[chat, md]` |
-| `review.ignore` | list of globs | `["**/generated/**", "**/*.lock", "**/dist/**"]` |
+| `review.ignore` | list of [globs](#review-scope) | `["**/generated/**", "**/*.lock", "**/dist/**"]` |
 | `stacks` | `auto`, or a non-empty list of profile names (lowercase words joined by `-`) | `auto` |
 | `guidelines.extra` | list of paths, relative to the project root | `[]` |
 | `vcs.host` | `gitlab` | `gitlab` |
@@ -610,7 +610,7 @@ script fills in the rest:
 | `summary.counts` | the script counts the findings |
 | `findings` | the draft's, sorted by severity, then file, then first line (a finding about a whole file first), then title, equal ones in draft order; numbered `F1`, `F2`, … in that order, so the same findings always get the same ids |
 | `verification` | `ran` is `false` at `quick`, else `true`; `dropped` from the draft |
-| `coverage.notReviewed` | the draft's, `[]` when absent |
+| `coverage.notReviewed` | the [scope's](#review-scope) entries and the draft's `not-reached` ones, sorted by path |
 | `ticketAlignment` | `not-run` at `quick` and `standard`; at `deep` `skipped` with the reason `ticket reading is not available yet` (until R9) |
 | `warnings` | the target's, then the context's |
 
@@ -664,10 +664,66 @@ to 8 names and `…`.
 | `quick` with `dropped` above 0 | `dropped: quick has no verification pass; use 0` |
 | `reviewer` below `deep` | `findings[i].reviewer: only deep reviews have reviewers` |
 | `notReviewed` path not changed, or listed twice | `notReviewed[i].path: <path> is not changed by this target` / `is listed twice` |
+| `notReviewed` path the scope already lists | `notReviewed[i].path: <path> is already listed by the scope (<reason>)` |
+| `notReviewed` reason other than `not-reached` | `notReviewed[i].reason: the scope lists ignored, binary and too-large files; only not-reached belongs in the draft` |
 
 Not checked here: whether a finding's lines fall inside the diff and whether its `evidence`
-appears in the file (both come with the review scope, 2.3), and whether a `.claude/rules` file's
+appears in the file (both come with step 2.4), and whether a `.claude/rules` file's
 `paths` match the finding's file.
+
+## Review scope
+
+What a review looks at, decided by a script before the model sees any diff (R7). The `scope`
+script gives the skill the target, the chunks and the files left out; the `review` script
+computes the same scope and writes it into `coverage.notReviewed`, so the model cannot forget an
+ignored file. Code: `src/core/review/scope.ts`, `src/core/glob.ts`, `src/bin/scope.ts`.
+
+**Left out.** Each changed file, in path order, is tested in this order and the first reason
+wins: `ignored` (a `review.ignore` glob matches; `detail` is the first glob that did), `binary`
+(git marks it binary), `too-large` (more than 2000 added plus deleted lines; `detail` is
+`2450 changed lines; the limit is 2000`). Generated files are left out through `review.ignore`;
+no file is opened to look for a "generated" header.
+
+**Chunks.** The files that remain, in path order, are packed greedily: a file joins the current
+chunk when the chunk's changed lines plus its own stay within 800, else it starts a new one. A
+file over 800 gets a chunk of its own. Path order keeps a folder's files together. A file with 0
+changed lines (a pure rename) joins a chunk and counts 0. No reviewed files is `"chunks": []`.
+The two numbers are constants (`CHUNK_LINES`, `MAX_FILE_LINES`), not config keys.
+
+**Chunks set what is reviewed, not what may be read.** A chunk is the set of changes the model
+must look at and account for; a file it does not get to is listed as `not-reached`. While
+reviewing a chunk the model reads whatever else it needs: callers of a changed function, the
+definitions it uses, the tests next to it. A finding that rests on such code has `medium`
+confidence ([definitions](product.md#severities-and-confidence)).
+
+**Globs** (`review.ignore`). TARS matches them itself and does not use `path.matchesGlob`, which
+is stable only from Node 24.8 (TARS supports 24.0 on) and whose `*` and `**` never match a name
+that starts with `.`, so `**/*.lock` would miss `.github/x.lock`.
+
+- A glob is matched against the whole project-relative path, `/`-separated, case-sensitive.
+- `**` as a whole segment: `**/` is any number of folders, zero included (`**/dist/**` matches
+  `dist/a.js`); a trailing `/**` is anything inside the folder.
+- `*` is any characters except `/`, `?` one character except `/`. A name that starts with `.`
+  matches like any other. `{a,b}` is alternatives, not nested.
+- Everything else is literal, `[` included. There is no negation, and an empty glob matches
+  nothing.
+- A glob with no `/` is not matched at any depth: `*.lock` matches only a root `yarn.lock`. Write
+  `**/*.lock` for any depth, as the defaults do.
+
+**The `scope` script:**
+`node ../../scripts/scope.mjs [--project <dir>] [--worktree | --branch | --range <revs>] [--base <ref>]`
+(`src/bin/scope.ts`). Target options as the `target` script, same rules. It reads the config and
+git, and writes nothing.
+
+- **Exit 0:** one JSON line: `target` (exactly what the `target` script prints), `chunks` (each
+  `{ "files": [...], "lines": 640 }`) and `notReviewed` (as in the [review](#review-schema):
+  `path`, `reason`, optional `detail`). The skill reads each chunk's diff with
+  `target.mjs <same options> --diff -- <the chunk's files>`.
+- **Exit 1:** invalid config (stderr as `config.mjs`), or a target that cannot be resolved
+  (`scope: target: <message>`, the `target` script's messages).
+- **Exit 2:** the script cannot run: an unknown or conflicting option, `--project` not a
+  directory, a config file or profile that cannot be read, `git not found`. Stderr is
+  `scope: <message>`.
 
 ## Repository layout
 

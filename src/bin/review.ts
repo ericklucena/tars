@@ -9,6 +9,7 @@ import { ensureTars, OutputError, writeOutput } from "../core/output/store.ts";
 import { checkDraft, type DraftProblem } from "../core/review/check.ts";
 import { buildReview, type Draft } from "../core/review/draft.ts";
 import { formatProblems } from "../core/review/errors.ts";
+import { reviewScope } from "../core/review/scope.ts";
 import { validateDraft, validateReview } from "../core/review/validate.ts";
 import { ProfileError } from "../core/stacks/profiles.ts";
 import { GitError, GitMissingError } from "../core/target/git.ts";
@@ -62,6 +63,7 @@ async function main(): Promise<number> {
     }
 
     const target = await resolveTarget({ root, ...chosen });
+    const scope = reviewScope(target.files, ctx.config.review.ignore).notReviewed;
 
     const text = await readFile(real, "utf8").catch((e: Error) => e);
     if (text instanceof Error) return fail(`cannot read ${values.draft}: ${text.message}`, 2);
@@ -77,6 +79,7 @@ async function main(): Promise<number> {
           target,
           ctx.layers,
           ctx.stacks.stacks.map((s) => s.name),
+          scope,
         );
       }
     } catch (e) {
@@ -91,6 +94,7 @@ async function main(): Promise<number> {
     const review = buildReview({
       draft,
       target,
+      scope,
       context: {
         stacks: ctx.stacks.stacks.map((s) => s.name),
         layers: ctx.layers,

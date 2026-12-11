@@ -16088,9 +16088,10 @@ async function ruleProblems(f, at, layers, stacks, read) {
   }
   return [];
 }
-async function checkDraft(draft2, target, layers, stacks, read = (p) => readFile5(p, "utf8")) {
+async function checkDraft(draft2, target, layers, stacks, scope, read = (p) => readFile5(p, "utf8")) {
   const files = new Map(target.files.map((f) => [f.path, f]));
-  const notReviewed = new Set((draft2.notReviewed ?? []).map((n) => n.path));
+  const scoped = new Map(scope.map((n) => [n.path, n]));
+  const notReviewed = /* @__PURE__ */ new Set([...scoped.keys(), ...(draft2.notReviewed ?? []).map((n) => n.path)]);
   const reader = cachedReader(read);
   const out = [];
   for (const [i, f] of draft2.findings.entries()) {
@@ -16113,12 +16114,24 @@ async function checkDraft(draft2, target, layers, stacks, read = (p) => readFile
   const seen = /* @__PURE__ */ new Set();
   for (const [i, n] of (draft2.notReviewed ?? []).entries()) {
     const at = `notReviewed[${i}].path`;
+    const listed = scoped.get(n.path);
     if (!files.has(n.path)) {
       out.push({ path: at, message: `${n.path} is not changed by this target` });
+    } else if (listed) {
+      out.push({
+        path: at,
+        message: `${n.path} is already listed by the scope (${listed.reason})`
+      });
     } else if (seen.has(n.path)) {
       out.push({ path: at, message: `${n.path} is listed twice` });
     }
     seen.add(n.path);
+    if (n.reason !== "not-reached") {
+      out.push({
+        path: `notReviewed[${i}].reason`,
+        message: "the scope lists ignored, binary and too-large files; only not-reached belongs in the draft"
+      });
+    }
   }
   return out;
 }
@@ -16128,6 +16141,7 @@ var REVIEW_SCHEMA_VERSION = "1.0";
 
 // src/core/review/draft.ts
 var byCodePoint = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+var byNotReviewedPath = (a, b) => byCodePoint(a.path, b.path);
 function sortFindings(findings) {
   return findings.map((finding, index) => ({ finding, index })).sort((a, b) => {
     const x = a.finding;
@@ -16174,7 +16188,9 @@ function buildReview(opts) {
     summary: { headline: draft2.headline, counts },
     findings,
     verification: { ran: draft2.level !== "quick", dropped: draft2.dropped },
-    coverage: { notReviewed: draft2.notReviewed ?? [] },
+    coverage: {
+      notReviewed: [...opts.scope, ...draft2.notReviewed ?? []].sort(byNotReviewedPath)
+    },
     ticketAlignment: draft2.level === "deep" ? { status: "skipped", reason: TICKET_SKIPPED_REASON } : { status: "not-run" },
     warnings: [...targetWarnings, ...context.warnings]
   };
@@ -16236,6 +16252,82 @@ function formatProblems(problems, draftPath) {
   lines.push(`review: ${n} ${n === 1 ? "problem" : "problems"}; fix ${draftPath} and run again`);
   return `${lines.join("\n")}
 `;
+}
+
+// src/core/glob.ts
+var SPECIAL = /[\\^$.|+()[\]{}*?]/g;
+var escapeChar = (text) => text.replace(SPECIAL, "\\$&");
+function convert(glob) {
+  let out = "";
+  let i = 0;
+  while (i < glob.length) {
+    const c = glob[i];
+    if (c === "*" && glob[i + 1] === "*") {
+      const atStart = i === 0 || glob[i - 1] === "/";
+      const slash = glob[i + 2] === "/";
+      if (atStart && (slash || i + 2 === glob.length)) {
+        out += slash ? "(?:.*/)?" : ".*";
+        i += slash ? 3 : 2;
+        continue;
+      }
+    }
+    if (c === "*") {
+      out += "[^/]*";
+    } else if (c === "?") {
+      out += "[^/]";
+    } else if (c === "{") {
+      const end = glob.indexOf("}", i);
+      if (end < 0) {
+        out += escapeChar(c);
+      } else {
+        out += `(?:${glob.slice(i + 1, end).split(",").map(convert).join("|")})`;
+        i = end + 1;
+        continue;
+      }
+    } else {
+      out += escapeChar(c);
+    }
+    i++;
+  }
+  return out;
+}
+function globToRegExp(glob) {
+  if (glob === "") return /(?!)/;
+  return new RegExp(`^${convert(glob)}$`, "s");
+}
+
+// src/core/review/scope.ts
+var CHUNK_LINES = 800;
+var MAX_FILE_LINES = 2e3;
+var byPath = (a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
+function reviewScope(files, ignore) {
+  const globs = ignore.map((glob) => ({ glob, re: globToRegExp(glob) }));
+  const notReviewed = [];
+  const chunks = [];
+  for (const file of [...files].sort(byPath)) {
+    const lines = file.additions + file.deletions;
+    const hit = globs.find((g) => g.re.test(file.path));
+    if (hit) {
+      notReviewed.push({ path: file.path, reason: "ignored", detail: hit.glob });
+    } else if (file.binary) {
+      notReviewed.push({ path: file.path, reason: "binary" });
+    } else if (lines > MAX_FILE_LINES) {
+      notReviewed.push({
+        path: file.path,
+        reason: "too-large",
+        detail: `${lines} changed lines; the limit is ${MAX_FILE_LINES}`
+      });
+    } else {
+      const last = chunks[chunks.length - 1];
+      if (last && last.lines + lines <= CHUNK_LINES) {
+        last.files.push(file.path);
+        last.lines += lines;
+      } else {
+        chunks.push({ files: [file.path], lines });
+      }
+    }
+  }
+  return { chunks, notReviewed };
 }
 
 // src/core/review/validate.ts
@@ -17043,7 +17135,7 @@ async function untrackedFile(root, path) {
   if (bytes.length > 0 && bytes[bytes.length - 1] !== 10) lines++;
   return { ...file, additions: lines };
 }
-var byPath = (a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
+var byPath2 = (a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
 function stats(files) {
   return {
     files: files.length,
@@ -17082,7 +17174,7 @@ async function listCommits(root, spec) {
 async function worktreeFiles(root, head) {
   const tracked = await diffFiles(root, [head ?? EMPTY_TREE]);
   const fresh = (await Promise.all((await untracked(root)).map((f) => untrackedFile(root, f)))).filter((f) => f !== void 0);
-  return [...tracked, ...fresh].sort(byPath);
+  return [...tracked, ...fresh].sort(byPath2);
 }
 async function resolveWorktree(root) {
   const head = await headSha(root);
@@ -17220,6 +17312,7 @@ async function main() {
       return fail(`the draft must be inside ${resolve4(root, ".tars/drafts")}: ${values.draft}`, 2);
     }
     const target = await resolveTarget({ root, ...chosen });
+    const scope = reviewScope(target.files, ctx.config.review.ignore).notReviewed;
     const text = await readFile7(real, "utf8").catch((e) => e);
     if (text instanceof Error) return fail(`cannot read ${values.draft}: ${text.message}`, 2);
     let problems;
@@ -17233,7 +17326,8 @@ async function main() {
           draft2,
           target,
           ctx.layers,
-          ctx.stacks.stacks.map((s) => s.name)
+          ctx.stacks.stacks.map((s) => s.name),
+          scope
         );
       }
     } catch (e) {
@@ -17247,6 +17341,7 @@ async function main() {
     const review2 = buildReview({
       draft: draft2,
       target,
+      scope,
       context: {
         stacks: ctx.stacks.stacks.map((s) => s.name),
         layers: ctx.layers,

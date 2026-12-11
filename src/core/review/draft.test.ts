@@ -101,6 +101,7 @@ const build = (d: Draft, now = new Date(2026, 11, 10, 14, 30, 5)) =>
   buildReview({
     draft: d,
     target,
+    scope: [],
     context: { stacks: ["react-vite"], layers, warnings: ["guidelines.extra: not found: x.md"] },
     version: "0.3.0",
     now,
@@ -174,10 +175,26 @@ test("warnings: the target's first, then the context's", () => {
   ]);
 });
 
-test("notReviewed defaults to an empty list and is kept when given", () => {
+test("notReviewed: the scope's entries and the draft's, merged and sorted by path", () => {
   assert.deepEqual(build(draft()).coverage, { notReviewed: [] });
-  const nr = [{ path: "a.ts", reason: "ignored" as const, detail: "**/*.ts" }];
-  assert.deepEqual(build(draft({ notReviewed: nr })).coverage, { notReviewed: nr });
+  const mine = [{ path: "src/z.ts", reason: "not-reached" as const, detail: "chunk 2" }];
+  const scope = [
+    { path: "yarn.lock", reason: "ignored" as const, detail: "**/*.lock" },
+    { path: "a.png", reason: "binary" as const },
+  ];
+  const review = buildReview({
+    draft: draft({ notReviewed: mine }),
+    target,
+    scope,
+    context: { stacks: [], layers: [], warnings: [] },
+    version: "0.3.0",
+    now: new Date(),
+  });
+  assert.deepEqual(
+    review.coverage.notReviewed.map((n) => n.path),
+    ["a.png", "src/z.ts", "yarn.lock"],
+  );
+  assert.deepEqual(validateReview(review), []);
 });
 
 test("a built review validates, and so does one with no findings", () => {
@@ -192,6 +209,7 @@ test("the findings of each vector, without ids, build a valid review", () => {
     const review = buildReview({
       draft: { level: vector.level, headline: vector.summary.headline, findings, dropped: 0 },
       target: { ...target, ...vector.target, root: "/r", commits: [], warnings: [] },
+      scope: [],
       context: { stacks: vector.context.stacks, layers: [], warnings: [] },
       version: "0.3.0",
       now: new Date(),

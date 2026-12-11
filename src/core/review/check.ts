@@ -5,6 +5,7 @@ import type { Resolved, Source } from "../guidelines/types.ts";
 import type { ChangedFile, Target } from "../target/resolve.ts";
 import type { Draft, DraftFinding } from "./draft.ts";
 import { parseFindingRuleRef } from "./rule-ref.ts";
+import type { NotReviewed } from "./types.ts";
 
 export interface DraftProblem {
   /** `findings[2].location.side` form. */
@@ -134,18 +135,20 @@ async function ruleProblems(
 }
 
 /**
- * The checks a schema cannot express. Run on a draft that passed its schema. `read` gives a
- * file's text and is called at most once per path.
+ * The checks a schema cannot express. Run on a draft that passed its schema. `scope` is what
+ * the review scope leaves out; `read` gives a file's text and is called at most once per path.
  */
 export async function checkDraft(
   draft: Draft,
   target: Target,
   layers: Resolved["layers"],
   stacks: string[],
+  scope: NotReviewed[],
   read: (path: string) => Promise<string> = (p) => readFile(p, "utf8"),
 ): Promise<DraftProblem[]> {
   const files = new Map(target.files.map((f) => [f.path, f]));
-  const notReviewed = new Set((draft.notReviewed ?? []).map((n) => n.path));
+  const scoped = new Map(scope.map((n) => [n.path, n]));
+  const notReviewed = new Set([...scoped.keys(), ...(draft.notReviewed ?? []).map((n) => n.path)]);
   const reader = cachedReader(read);
   const out: DraftProblem[] = [];
 
@@ -169,12 +172,25 @@ export async function checkDraft(
   const seen = new Set<string>();
   for (const [i, n] of (draft.notReviewed ?? []).entries()) {
     const at = `notReviewed[${i}].path`;
+    const listed = scoped.get(n.path);
     if (!files.has(n.path)) {
       out.push({ path: at, message: `${n.path} is not changed by this target` });
+    } else if (listed) {
+      out.push({
+        path: at,
+        message: `${n.path} is already listed by the scope (${listed.reason})`,
+      });
     } else if (seen.has(n.path)) {
       out.push({ path: at, message: `${n.path} is listed twice` });
     }
     seen.add(n.path);
+    if (n.reason !== "not-reached") {
+      out.push({
+        path: `notReviewed[${i}].reason`,
+        message:
+          "the scope lists ignored, binary and too-large files; only not-reached belongs in the draft",
+      });
+    }
   }
   return out;
 }

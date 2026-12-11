@@ -4,6 +4,7 @@ import type { Resolved } from "../guidelines/types.ts";
 import type { ChangedFile, Target } from "../target/resolve.ts";
 import { checkDraft, type DraftProblem } from "./check.ts";
 import type { Draft, DraftFinding } from "./draft.ts";
+import type { NotReviewed } from "./types.ts";
 
 const SECURITY = `# Security
 
@@ -128,8 +129,9 @@ async function problems(
   d: Draft,
   stacks: string[] = ["react-vite"],
   reads: string[] = [],
+  scope: NotReviewed[] = [],
 ): Promise<DraftProblem[]> {
-  return checkDraft(d, target, layers, stacks, async (path) => {
+  return checkDraft(d, target, layers, stacks, scope, async (path) => {
     reads.push(path);
     const text = files[path];
     if (text === undefined) throw new Error("ENOENT");
@@ -162,7 +164,7 @@ test("a file the target does not change", async () => {
 
 test("a file listed as not reviewed", async () => {
   const f = finding({ location: { file: "src/skip.ts" } });
-  const nr = [{ path: "src/skip.ts", reason: "ignored" as const }];
+  const nr = [{ path: "src/skip.ts", reason: "not-reached" as const }];
   assert.deepEqual(await one(f, { notReviewed: nr }), [
     "findings[0].location.file: src/skip.ts is listed as not reviewed",
   ]);
@@ -283,9 +285,9 @@ test("a reviewer only at deep", async () => {
 
 test("notReviewed: a path the target does not change, and a path listed twice", async () => {
   const nr = [
-    { path: "src/zzz.ts", reason: "ignored" as const },
-    { path: "src/skip.ts", reason: "ignored" as const },
-    { path: "src/skip.ts", reason: "binary" as const },
+    { path: "src/zzz.ts", reason: "not-reached" as const },
+    { path: "src/skip.ts", reason: "not-reached" as const },
+    { path: "src/skip.ts", reason: "not-reached" as const },
   ];
   assert.deepEqual(
     (await problems(draft([], { notReviewed: nr }))).map((p) => `${p.path}: ${p.message}`),
@@ -315,12 +317,58 @@ test("each source file is read once, however many findings cite it", async () =>
 
 test("a source that cannot be read is a problem, not a crash", async () => {
   const f = finding({ rule: "project:AGENTS.md", ruleText: "x" });
-  const out = await checkDraft(draft([f]), target, layers, [], async () => {
+  const out = await checkDraft(draft([f]), target, layers, [], [], async () => {
     throw new Error("EACCES");
   });
   assert.equal(out[0]?.message, "not found in AGENTS.md; quote the sentence exactly");
-  const g = await checkDraft(draft([finding()]), target, layers, [], async () => {
+  const g = await checkDraft(draft([finding()]), target, layers, [], [], async () => {
     throw new Error("EACCES");
   });
   assert.match(g[0]?.message ?? "", /^no rule injection in baseline\/security/);
+});
+
+const ignored: NotReviewed = { path: "src/skip.ts", reason: "ignored", detail: "**/skip.ts" };
+
+test("a finding on a file the scope lists is refused", async () => {
+  const f = finding({ location: { file: "src/skip.ts" } });
+  const out = await problems(draft([f]), ["react-vite"], [], [ignored]);
+  assert.deepEqual(out, [
+    { path: "findings[0].location.file", message: "src/skip.ts is listed as not reviewed" },
+  ]);
+});
+
+test("a draft entry the scope already lists is refused", async () => {
+  const nr = [{ path: "src/skip.ts", reason: "not-reached" as const }];
+  const out = await problems(draft([], { notReviewed: nr }), ["react-vite"], [], [ignored]);
+  assert.deepEqual(out, [
+    {
+      path: "notReviewed[0].path",
+      message: "src/skip.ts is already listed by the scope (ignored)",
+    },
+  ]);
+});
+
+test("a draft entry may only be not-reached", async () => {
+  const nr = [{ path: "src/a.ts", reason: "ignored" as const }];
+  assert.deepEqual(await problems(draft([], { notReviewed: nr })), [
+    {
+      path: "notReviewed[0].reason",
+      message:
+        "the scope lists ignored, binary and too-large files; only not-reached belongs in the draft",
+    },
+  ]);
+});
+
+test("a not-reached entry for a changed file the scope does not list is accepted", async () => {
+  const nr = [{ path: "src/a.ts", reason: "not-reached" as const, detail: "chunk 2 of 2" }];
+  assert.deepEqual(await problems(draft([], { notReviewed: nr })), []);
+});
+
+test("a not-reached file cannot carry a finding", async () => {
+  const nr = [{ path: "src/a.ts", reason: "not-reached" as const }];
+  const out = await problems(draft([finding()], { notReviewed: nr }));
+  assert.deepEqual(
+    out.map((p) => p.message),
+    ["src/a.ts is listed as not reviewed"],
+  );
 });

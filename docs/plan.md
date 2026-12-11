@@ -50,37 +50,44 @@ so both are measured as they are built.
   script), prints errors short enough for the model's one repair attempt (R2), and saves a valid
   review with `writeOutput`. Whether lines fall inside the diff, and whether the evidence is in
   the file, move to 2.3. The spec covers options, error format and exit codes.
-- [ ] **2.3 Review scope (M, spec).** What is reviewed, decided before the model sees the diff:
-  `review.ignore` applied, binary and generated files left out, a large diff split into chunks by
-  file or folder within a line budget (R7). Everything left out is listed with its reason and
-  goes into `coverage`. The parsed diff it builds also feeds two checks of the `review` script:
-  every finding's lines fall inside one hunk on their side, and each line of its `evidence`
-  appears in the file on that side. The spec decides between an option on `target` and a script
-  of its own.
-- [ ] **2.4 Chat and Markdown renderers (M).** `src/core/review/render/`, wired into the `review`
+- [x] **2.3 Review scope (M, spec).** What is reviewed, decided before the model sees the diff:
+  `review.ignore` applied, binary files and files over 2000 changed lines left out, the rest
+  split into chunks of at most 800 changed lines in path order (R7). A `scope` script gives the
+  skill the target, the chunks and what was left out; the `review` script computes the same scope
+  and writes it into `coverage`. Globs are matched by TARS's own matcher. The diff checks moved
+  to 2.4.
+- [ ] **2.4 Diff checks and related locations (M, spec).** The `review` script parses the diff
+  and refuses a finding whose lines are not inside one hunk on their side, or whose `evidence`
+  does not appear in the file on that side. A finding may carry
+  `related: [{ file, startLine, endLine, evidence }]` pointing at any file of the project, not
+  only changed ones (a caller that still uses a deleted endpoint); the main `location` stays on
+  the diff so GitLab can anchor it, and the script checks that each related file exists and
+  contains its evidence. Both schemas go to 1.1; the draft schema's `notReviewed` description
+  then says that only `not-reached` entries belong there (the scope lists the rest, since 2.3).
+- [ ] **2.5 Chat and Markdown renderers (M).** `src/core/review/render/`, wired into the `review`
   script. The chat block fits one screen (N9) and carries no humor. Snapshot tests on the
   vectors from 2.1.
-- [ ] **2.5 `/tars-review` and the `quick` level (M, spec).** The `/tars-review` command and the
+- [ ] **2.6 `/tars-review` and the `quick` level (M, spec).** The `/tars-review` command and the
   `tars-code-review` skill: project context, scope, one pass reporting blockers and majors only,
   the JSON draft, the `review` script, one repair, the reply. The command reads level and target
   from free text (`deep`, `branch`, `main..HEAD`), following the command rules in
   `extension-format.md`. Run in Junie and in Claude Code; the Claude Code run closes the
   Housekeeping item on running the shared skills there.
-- [ ] **2.6 Evaluation fixtures and scorer (M, spec).** Seeded defects on branches of the Java
+- [ ] **2.7 Evaluation fixtures and scorer (M, spec).** Seeded defects on branches of the Java
   and React fixture repositories in `evals/repos/`, with expected findings (file, line range,
   severity, rule) for each, and a scorer in `src/dev/` that compares review JSON with them:
   recall, false positives, stability across runs. The spec defines what counts as a match.
-- [ ] **2.7 Evaluation runner and first baseline (S, spec).** A runner that has Junie run the
+- [ ] **2.8 Evaluation runner and first baseline (S, spec).** A runner that has Junie run the
   review skill non-interactively N times per fixture (Junie only; Claude Code is checked by hand
   at each level step), stores the results and scores them. First baseline at `quick`.
-- [ ] **2.8 `standard` level and verification pass (M).** The full checklist at every severity,
+- [ ] **2.9 `standard` level and verification pass (M).** The full checklist at every severity,
   and a verification pass that drops findings the code does not back up and records how many
   (R5); in the same agent or a `tars-review-verifier` subagent, decided in its plan. Evaluation
   run against the 70% target.
-- [ ] **2.9 `deep` level (M, spec).** Five `tars-review-<area>` subagents, one per baseline area,
+- [ ] **2.10 `deep` level (M, spec).** Five `tars-review-<area>` subagents, one per baseline area,
   findings merged and de-duplicated, then verification. Ticket alignment recorded as skipped
   (R9 waits for T3). Evaluation run against the 80% and 4-of-5 targets.
-- [ ] **2.10 HTML renderer (S).** The `html` renderer, written to `.tars/reviews/`; the reply
+- [ ] **2.11 HTML renderer (S).** The `html` renderer, written to `.tars/reviews/`; the reply
   names the file and how to open it, the script opens nothing. Snapshot test.
 
 ## Later
@@ -89,8 +96,13 @@ Wanted but not planned into steps yet. Each says what it is and what it waits fo
 
 - **Guidelines in subfolders.** `AGENTS.md` and `CLAUDE.md` below the project root (both vendors
   read them for files in that folder). Not read since 1.3: a review would have to apply each one
-  only to changed files under its folder. Waits for the review scope of 2.3 and the first
-  evaluation runs.
+  only to changed files under its folder. Waits for the first evaluation runs; the per-file
+  scoping it needs can build on the review scope of 2.3.
+- **Generated files by header.** Leaving out files that say `@generated` or `DO NOT EDIT` in their
+  first lines, besides the `review.ignore` globs. Needs a read of each changed file; waits for a
+  generated file that the globs miss in practice.
+- **Chunk limits as config keys.** `CHUNK_LINES` (800) and `MAX_FILE_LINES` (2000) are constants.
+  Waits for the evaluation runs to show a need.
 - **Slice 3 in detail.** Planned into steps when slice 2 is close to done.
 - **Dogfood and pilot.** Two weeks of the author's own use, tuning rubric, profiles and voice, then
   one or two teammates through the private marketplace. Waits for slice 3.
@@ -119,7 +131,7 @@ is not, and the options, so it can be picked up cold.
   `voice.humor: 150`, the `TARS can't use its config:` reply; with `voice.humor: 90`, a reply
   starting `Humor at 90%. Running at 75.` Add the `/tars` checks of 1.10: `/tars:tars level deep`
   writes `.tars/config.yml` without asking, `/tars:tars humor 60` asks before it writes the personal
-  file. Natural moment: the Claude Code run of 2.5.
+  file. Natural moment: the Claude Code run of 2.6.
 
 ## Open questions
 
