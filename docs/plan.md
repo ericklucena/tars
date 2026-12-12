@@ -60,12 +60,13 @@ embed them.
 - [x] **3.7a Test-gaps draft and script (M, spec).** `schemas/test-gaps-draft.v1.json`, the
   checks (a gap may be in any file; evidence and lines read in the new version), the build, the
   `test-gaps` script and `.tars/test-gaps/`. Split from 3.7 (about 450 lines of main code).
-- [ ] **3.7b `/tars-test-gaps` (M, spec).** Command and skill over a target, suggested tests in
+- [x] **3.7b `/tars-test-gaps` (M, spec).** Command and skill over a target, suggested tests in
   the stack's test style (the `tests` rule files of the stacks in effect, the project guidelines,
   one existing test as the model), the risk table quoted, saved to `.tars/test-gaps/`.
 - [ ] **3.7c Test-gap cases and checker (M, spec).** Cases on `evals/repos/` with seeded gaps and
-  tested code that must not be reported, a checker for the fixed parts, the runner learning
-  `--skill test-gaps`; runs and a baseline.
+  tested code that must not be reported, a checker for the fixed parts (also: text after the chat
+  block, here and in the MR checker; see Housekeeping), the runner learning `--skill test-gaps`;
+  runs and a baseline.
 - [ ] **3.8 Diagram schema and renderer (S, spec).** Mermaid source only (D1): sequence,
   component, C4 and ER. A schema the model fills, a script that writes the Mermaid text and
   checks it is well formed, snapshots per diagram kind.
@@ -181,6 +182,20 @@ is not, and the options, so it can be picked up cold.
   behaves the same. Options: ask JetBrains; try `--agent-location` or a project `.junie/agents/`
   copy in a spike; have the `review` script record which areas ran in a specialist (a draft key,
   schema 1.2), so the fallback is counted in every saved review.
+
+- **Claude Code adds a closing paragraph after the chat block (from 3.3 and 3.7b).** With
+  `claude-haiku-5-5` at effort `low`, the MR skill (E30) and the test-gap skill (E34) are followed
+  by a paragraph after the script's chat block, though the skill allows at most one line, and none
+  after a `high` gap. Junie, the main target, adds none (E31, E33). Two wording changes in 3.7b
+  removed a preamble and a misplaced gap but not the paragraph; its content was plain, not humor,
+  and often useful (in E34 it repeated a broken test already in the report). **Decided:** no more
+  wording changes for now. The 3.7c checker records, per run, whether text follows the chat block
+  and whether it is more than one line, and the MR checker gets the same check, so the rate per
+  tool and model is measured. Only if the rate is high, or Junie starts doing it, put "your answer
+  ends with the block" first in the reply section and measure again. Ending the skill on the
+  script's output is not an option: in both tools the answer is the model's last message, not the
+  last tool output. The rule itself (at most one line, none after a `high` gap or a blocker) stays
+  until the numbers say otherwise.
 
 ## Open questions
 

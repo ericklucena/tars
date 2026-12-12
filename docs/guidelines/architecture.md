@@ -1165,10 +1165,10 @@ the humor warning line before it when it applies, and at most one line after it.
 ## Test gaps
 
 What `/tars-test-gaps` produces (TG1): code that no test reaches, ranked by risk, each with the
-tests to write. This section is the schema, the renderers (3.6), the draft and the script (3.7a);
-the command and skill are 3.7b. Code: `src/core/test-gaps/` (`types.ts`, `render/words.ts`, `render/chat.ts`,
-`render/markdown.ts`, `draft.ts`, `check.ts`, `validate.ts`), `src/bin/test-gaps.ts`; vectors in
-`src/core/test-gaps/vectors/`.
+tests to write. This section is the schema, the renderers (3.6), the draft and the script (3.7a),
+and the command and skill (3.7b). Code: `src/core/test-gaps/` (`types.ts`, `render/words.ts`,
+`render/chat.ts`, `render/markdown.ts`, `draft.ts`, `check.ts`, `validate.ts`),
+`src/bin/test-gaps.ts`; vectors in `src/core/test-gaps/vectors/`.
 
 **Against the review's `tests` area.** They answer different questions and neither reads the
 other. The review judges whether the change can merge: findings with a severity, a place in the
@@ -1290,7 +1290,38 @@ writes only under `.tars/`. The draft's place is checked as the `review` and `mr
   `the target has no changes: <label>`, `git not found`, an output store error, or
   `internal error: <path>: <problem>` when the built report fails its own schema.
 
-The command and skill that write the draft are 3.7b.
+**The skill** (`tars-test-gap-report`, run by the `/tars-test-gaps` command; the names differ
+because a name is used once across commands, skills and subagents). Code: none, it is extension
+content (`extensions/tars/commands/tars-test-gaps.md`,
+`extensions/tars/skills/tars-test-gap-report/SKILL.md`); a test keeps its risk table equal to
+[product.md](product.md#risk-in-a-test-gap-report) and its draft example valid.
+
+- **The typed text** is the review's without a level: `worktree`, `branch`, a range, `against
+  <ref>`; a merge request number or link stops with `TARS: test gaps for a merge request need
+  GitLab, which is not available yet; use the branch instead: /tars-test-gaps branch`; any other
+  text is a **focus**, which orders the work and does not narrow the report. With no kind the
+  `scope` script picks the working tree when it has changes, otherwise the branch.
+- **No changes:** the whole reply is `Nothing to check: <label> has no changes.` and nothing is
+  written.
+- **Test style.** The skill reads the project layer's guideline sources and the stack and
+  baseline sources whose id ends in `/tests.md`, and no other guideline file, then one or two
+  existing tests nearest the changed code. The suggested tests copy that framework, placement,
+  naming and assertion style. There is no profile section for it: only the profiles' `tests` rule
+  files name a stack. With no test in the project the skill follows those rules and says in
+  `checks` which framework it assumes.
+- **Limits.** What counts as a gap and what does not is in the skill; a test that no longer
+  builds after the change is not a gap of its own but a note in `existing` (E34). At most 5 gaps in files the
+  target does not change (code the change relies on) and at most 15 in all; with more, the
+  riskiest are kept and the `headline` says how many were left out. 1 to 3 suggested tests per
+  gap; a `code` sketch only for the first test of each `high` gap, since it is text no script
+  checks. Tuned with the 3.7c runs.
+- **Save and reply.** One repair after exit 1 (a gap that cannot be fixed is removed); a second
+  exit 1 replies `TARS could not save the test-gap report:`, the stderr lines, and where the
+  draft is kept; exit 2 replies `TARS: <first stderr line>`. The reply is the script's `chat`
+  copied exactly, the humor warning line before it when it applies (the level from the scope's
+  `config`), and at most one line after it under the voice rules, none when there is a `high` gap.
+  Claude Code on a small model adds a paragraph after the block anyway (E34; Housekeeping in
+  plan.md).
 
 **Renderers** are pure functions of the saved JSON (R6, N6), no humor, `md` and `chat` only.
 Wording: counts as `high 2 · low 1`, zeros left out, `no gaps` for none; the lead is

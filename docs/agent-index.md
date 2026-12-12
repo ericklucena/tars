@@ -141,6 +141,7 @@ the steps in [plan.md](plan.md) create them.
 |---|---|
 | Schemas | `schemas/test-gaps.v1.json`, `schemas/test-gaps-draft.v1.json` |
 | Code | `src/core/test-gaps/types.ts`, `src/core/test-gaps/render/words.ts`, `src/core/test-gaps/render/chat.ts`, `src/core/test-gaps/render/markdown.ts`, `src/core/test-gaps/draft.ts`, `src/core/test-gaps/check.ts`, `src/core/test-gaps/validate.ts`, `src/bin/test-gaps.ts` |
+| Extension | `extensions/tars/commands/tars-test-gaps.md`, `extensions/tars/skills/tars-test-gap-report/SKILL.md`, `src/dev/docs/test-gap-skill.test.ts` |
 | Tests and vectors | `src/core/test-gaps/*.test.ts`, `src/bin/test-gaps.test.ts`, `src/core/test-gaps/render/render.test.ts`, `src/core/test-gaps/vectors/`, `src/core/test-gaps/render/expected/` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Test gaps, [product.md](guidelines/product.md) TG1 and § Risk in a test-gap report |
 
