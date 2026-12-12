@@ -1,0 +1,7 @@
+**MR description drafted.** feat · SHOP-310 · risk medium
+Title: `SHOP-310 feat: Show product reviews`
+branch `SHOP-310-product-reviews` against `main` · 3 files, +47 -0
+Sections: Summary, Ticket, Changes (1 area), Reviewer guide, How it was tested, Risk and rollback, Screenshots
+Based on review: `.tars/reviews/2026-01-02T02-00-00-shop-310-product-reviews.json`
+Open in that review: major 1. The description does not list them.
+Draft: `.tars/mr/2026-12-12T02-31-15-shop-310-product-reviews.md`

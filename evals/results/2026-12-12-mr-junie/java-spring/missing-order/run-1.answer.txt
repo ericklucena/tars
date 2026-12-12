@@ -1,0 +1,6 @@
+Drafted the MR description for SHOP-77 and saved it as `.tars/mr/2026-12-12T02-27-10-fix-missing-order.md`.
+### Changes
+- Describes the missing-order HTTP 404 response and test coverage.
+- Includes reviewer guidance, evidence, and rollback risk.
+### Verification
+- Validated and rendered successfully with the TARS MR script.

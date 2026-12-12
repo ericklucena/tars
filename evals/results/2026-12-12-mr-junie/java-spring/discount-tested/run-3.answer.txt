@@ -1,0 +1,9 @@
+**MR description drafted.** feat · SHOP-142 · risk medium
+Title: `SHOP-142 feat: Apply discount codes to orders`
+branch `feature/SHOP-142-discount-codes` against `main` · 4 files, +121 -0
+Sections: Summary, Ticket, Changes (1 area), Reviewer guide, How it was tested, Risk and rollback
+Draft: `.tars/mr/2026-12-12T02-26-36-feature-shop-142-discount-codes.md`
+### Changes
+- Created and validated the branch MR description draft.
+### Verification
+- TARS MR script completed successfully.

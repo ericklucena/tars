@@ -1,0 +1,10 @@
+**MR description drafted.** feat · risk medium
+Title: `feat: Add order refunds`
+branch `refund-endpoint` against `main` · 4 files, +61 -2
+Sections: Summary, Ticket, Changes (2 areas), Reviewer guide, How it was tested, Risk and rollback, Migrations and deployment
+No evidence of testing found.
+Draft: `.tars/mr/2026-12-12T02-29-24-refund-endpoint.md`
+### Changes
+- Generated the branch MR description from the refund endpoint and migration changes.
+### Verification
+- MR draft script completed successfully; no testing evidence was found.

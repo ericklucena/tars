@@ -1,0 +1,6 @@
+MR description generated and saved.
+### Changes
+- Drafted the MR description for SHOP-77, covering the 404 response and missing-order test.
+### Verification
+- TARS MR script completed successfully.
+- Draft: `.tars/mr/2026-12-12T02-27-39-fix-missing-order.md`

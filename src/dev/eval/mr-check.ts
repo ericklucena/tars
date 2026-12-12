@@ -6,10 +6,12 @@ import { join } from "node:path";
 import { parse } from "yaml";
 import { isPlaceholder, texts } from "../../core/mr/check.ts";
 import type { MrDraft } from "../../core/mr/draft.ts";
+import { renderMrChat } from "../../core/mr/render/chat.ts";
 import { buildTitle } from "../../core/mr/title.ts";
 import { type MrDescription, RISK_LEVELS } from "../../core/mr/types.ts";
 import { validateMr } from "../../core/mr/validate.ts";
 import { formatProblems } from "../../core/review/errors.ts";
+import { ANSWER_SUFFIX, linesAfterBlock } from "./answer.ts";
 import { listCases } from "./case.ts";
 import { loadMrCase, type MrCase } from "./mr-case.ts";
 import { UsageError } from "./results.ts";
@@ -25,6 +27,7 @@ export const CHECKS = [
   "screenshots",
   "risk",
   "review",
+  "answer",
 ] as const;
 export type CheckId = (typeof CHECKS)[number];
 
@@ -51,15 +54,36 @@ export function titleFormatOf(c: MrCase): string {
   return typeof format === "string" ? format : DEFAULT_TITLE_FORMAT;
 }
 
-/** The checks that apply to a case: `review` only when the case has a saved review. */
+/** The checks that apply to a case: `review` only with a saved review; `answer` is per run. */
 export const checksOf = (c: MrCase): CheckId[] =>
-  CHECKS.filter((id) => id !== "review" || c.review !== null);
+  CHECKS.filter((id) => id !== "answer" && (id !== "review" || c.review !== null));
+
+/** The checks that apply to one run: the case's, and `answer` when the run has an answer file. */
+export const runChecksOf = (c: MrCase, hasAnswer: boolean): CheckId[] =>
+  hasAnswer ? [...checksOf(c), "answer"] : checksOf(c);
+
+export const MAX_AFTER_LINE = 200;
+const SAVED = "<saved>";
+
+/**
+ * What follows the chat block in the answer: `null` when the description is not valid or no line
+ * of the answer is the block's last line.
+ */
+export function afterOf(json: unknown, answer: string): { after: number; longest: number } | null {
+  if (json === undefined || validateMr(json).length > 0) return null;
+  return linesAfterBlock(answer, renderMrChat(json as MrDescription, SAVED), SAVED);
+}
 
 /**
  * Checks one saved run: its JSON (`undefined` when it did not parse) and the Markdown beside it
  * (`null` when missing). A run that is not a valid description fails every check.
  */
-export function checkRun(c: MrCase, json: unknown, md: string | null): Failure[] {
+export function checkRun(
+  c: MrCase,
+  json: unknown,
+  md: string | null,
+  answer: string | null = null,
+): Failure[] {
   const problems = json === undefined ? [] : validateMr(json);
   if (json === undefined || problems.length > 0 || md === null) {
     const why =
@@ -68,7 +92,7 @@ export function checkRun(c: MrCase, json: unknown, md: string | null): Failure[]
         : problems.length > 0
           ? (formatProblems(problems, "mr").split("\n")[0] ?? "").replace(/^draft: /, "")
           : "the Markdown file is missing";
-    return checksOf(c).map((check) => ({
+    return runChecksOf(c, answer !== null).map((check) => ({
       check,
       problem: check === "valid" ? why : "not a valid description",
     }));
@@ -164,12 +188,31 @@ export function checkRun(c: MrCase, json: unknown, md: string | null): Failure[]
     );
     if (leak !== undefined) fail("review", `the Markdown names the review (${leak.source})`);
   }
+
+  // answer
+  if (answer !== null) {
+    const found = afterOf(mr, answer);
+    if (found === null) fail("answer", "no chat block in the answer");
+    else if (found.after > 1) fail("answer", `${found.after} lines after the block; at most 1`);
+    else if (found.longest > MAX_AFTER_LINE) {
+      fail(
+        "answer",
+        `the line after the block is ${found.longest} characters; at most ${MAX_AFTER_LINE}`,
+      );
+    } else if (found.after > 0 && (mr.review?.open.blocker ?? 0) > 0) {
+      fail("answer", "a line after the block; none when a blocker is open");
+    }
+  }
   return out;
 }
 
 export interface RunResult {
   file: string;
   failed: Failure[];
+  /** The checks that applied to this run: the case's, and `answer` with an answer file. */
+  checks: CheckId[];
+  /** Non-blank lines after the chat block; `null` with no answer file or no block found. */
+  after: number | null;
 }
 export interface MrCaseResult {
   repo: string;
@@ -201,7 +244,14 @@ export async function checkMrResults(results: string, casesDir: string): Promise
         json = undefined;
       }
       const md = existsSync(`${base}.md`) ? await readFile(`${base}.md`, "utf8") : null;
-      runs.push({ file, failed: checkRun(c, json, md) });
+      const answerFile = `${base}${ANSWER_SUFFIX}`;
+      const answer = existsSync(answerFile) ? await readFile(answerFile, "utf8") : null;
+      runs.push({
+        file,
+        failed: checkRun(c, json, md, answer),
+        checks: runChecksOf(c, answer !== null),
+        after: answer === null ? null : (afterOf(json, answer)?.after ?? null),
+      });
     }
     out.push({ repo, case: name, checks: checksOf(c), runs });
   }
@@ -221,7 +271,7 @@ export function totals(cases: MrCaseResult[]): MrTotals {
     for (const r of c.runs) {
       all.runs++;
       if (r.failed.length === 0) all.passed++;
-      for (const id of c.checks) {
+      for (const id of r.checks) {
         const t = checks[id] ?? { passed: 0, runs: 0 };
         checks[id] = t;
         t.runs++;
@@ -246,6 +296,14 @@ export function formatMrReport(results: string, cases: MrCaseResult[]): string {
   rows.push(["all checks", count(t.all)]);
   const numWidth = Math.max(...rows.map(([, n]) => n.length));
   for (const [name, n] of rows) lines.push(`  ${name.padEnd(width)}   ${n.padStart(numWidth)}`);
+  const afters = cases.flatMap((c) => c.runs).flatMap((r) => (r.after === null ? [] : [r.after]));
+  if (afters.length > 0) {
+    const text = afters.filter((n) => n > 0).length;
+    const long = afters.filter((n) => n > 1).length;
+    lines.push(
+      `  text after the block   ${text}/${afters.length} runs (more than one line: ${long})`,
+    );
+  }
   for (const c of cases) {
     const bad = c.runs.filter((r) => r.failed.length > 0);
     if (bad.length === 0) continue;

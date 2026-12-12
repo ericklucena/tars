@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
+import { renderMrChat } from "../core/mr/render/chat.ts";
 import { mrCase, passingRun } from "./eval/mr-fixtures.ts";
 
 const script = resolve("src/dev/eval-mr-check.ts");
@@ -81,4 +82,22 @@ test("usage problems exit 2 with one line on stderr", () => {
   fail(run(other.results, "--cases", other.cases), /r\/c: no case\.json/);
   const invalid = setup({ "run-1.json": "{}" }, { ...CASE, extra: 1 });
   fail(run(invalid.results, "--cases", invalid.cases), /r\/c\/case\.json: unknown key extra/);
+});
+
+test("--json has after per run, and the answer check only with an answer file", () => {
+  const block = renderMrChat(good.json, ".tars/mr/a.md");
+  const { cases, results } = setup({
+    "run-1.json": JSON.stringify(good.json),
+    "run-1.md": good.md,
+    "run-1.answer.txt": `${block}\nDone.\n`,
+    "run-2.json": JSON.stringify(good.json),
+    "run-2.md": good.md,
+  });
+  const out = JSON.parse(run(results, "--cases", cases, "--json").stdout);
+  assert.deepEqual(
+    out.cases[0].runs.map((r: { after: number | null }) => r.after),
+    [1, null],
+  );
+  assert.deepEqual(out.checks.answer, { passed: 1, runs: 1 });
+  assert.deepEqual(out.checks.title, { passed: 2, runs: 2 });
 });

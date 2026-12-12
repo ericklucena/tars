@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Level } from "../../core/review/types.ts";
 import { claudeArgs, runAgent, type Skill, type Tool, taskText } from "./agent.ts";
+import { writeAnswer } from "./answer.ts";
 import type { EvalCase } from "./case.ts";
 import { junieArgs, writeExtensionsFile } from "./junie.ts";
 import type { MrCase } from "./mr-case.ts";
@@ -116,6 +117,7 @@ export async function runCase(c: EvalCase | MrCase, k: number, o: RunOptions): P
     });
     let outcome: Outcome = "timeout";
     if (!ran.timedOut) {
+      await writeAnswer(base, o.tool);
       const got = await collectOne(
         dir,
         o.skill === "mr" ? "mr" : "reviews",

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { renderMrChat } from "../../core/mr/render/chat.ts";
 import type { MrDescription } from "../../core/mr/types.ts";
 import { checkRun, checksOf, formatMrReport, NO_EVIDENCE, titleFormatOf } from "./mr-check.ts";
 import { mrCase, passingRun } from "./mr-fixtures.ts";
@@ -242,8 +243,8 @@ test("the report counts each check and lists the failures", () => {
       case: "c",
       checks: checksOf(c),
       runs: [
-        { file: "run-1.json", failed: good },
-        { file: "run-2.json", failed: bad },
+        { file: "run-1.json", failed: good, checks: checksOf(c), after: null },
+        { file: "run-2.json", failed: bad, checks: checksOf(c), after: null },
       ],
     },
   ]);
@@ -252,4 +253,61 @@ test("the report counts each check and lists the failures", () => {
   assert.match(report, /all checks\s+1\/2/);
   assert.match(report, /r\/c \(2 runs\)\n {2}run-2\.json {2}placeholder\s+risk\.rollback: "n\/a"/);
   assert.doesNotMatch(report, /review/);
+});
+
+test("answer: applies only with an answer file", () => {
+  const c = mrCase();
+  const run = passingRun();
+  const block = renderMrChat(run.json, ".tars/mr/a.md");
+  const check = (answer: string | null, json: unknown = run.json) =>
+    checkRun(c, json, run.md, answer).map((f) => f.problem);
+  assert.deepEqual(check(null), []);
+  assert.deepEqual(check(block), []);
+  assert.deepEqual(check(`${block}\nOne line.`), []);
+  assert.deepEqual(check(`${block}\na\nb`), ["2 lines after the block; at most 1"]);
+  assert.deepEqual(check(`${block}\n${"x".repeat(250)}`), [
+    "the line after the block is 250 characters; at most 200",
+  ]);
+  assert.deepEqual(check("Something else"), ["no chat block in the answer"]);
+  assert.equal(check(block, { nope: true }).at(-1), "not a valid description");
+  const blocker = passingRun((mr) => {
+    mr.review = {
+      file: ".tars/reviews/x.json",
+      level: "standard",
+      createdAt: "2026-01-02T09:00:00Z",
+      open: { blocker: 1, major: 0 },
+    };
+  });
+  const text = renderMrChat(blocker.json, ".tars/mr/a.md");
+  const c2 = mrCase({ review: { createdAt: "2026-01-02T09:00:00Z" } });
+  const f = checkRun(c2, blocker.json, blocker.md, `${text}\nOne line.`);
+  assert.ok(f.some((x) => x.problem === "a line after the block; none when a blocker is open"));
+});
+
+test("answer: the report counts runs with text after the block", () => {
+  const c = mrCase();
+  const run = (file: string, after: number | null) => ({
+    file,
+    failed: [],
+    checks: checksOf(c),
+    after,
+  });
+  const none = formatMrReport("out", [
+    { repo: "r", case: "c", checks: checksOf(c), runs: [run("run-1.json", null)] },
+  ]);
+  assert.doesNotMatch(none, /text after/);
+  const some = formatMrReport("out", [
+    {
+      repo: "r",
+      case: "c",
+      checks: checksOf(c),
+      runs: [
+        run("run-1.json", 0),
+        run("run-2.json", 1),
+        run("run-3.json", 4),
+        run("run-4.json", null),
+      ],
+    },
+  ]);
+  assert.match(some, /text after the block {3}2\/3 runs \(more than one line: 1\)/);
 });

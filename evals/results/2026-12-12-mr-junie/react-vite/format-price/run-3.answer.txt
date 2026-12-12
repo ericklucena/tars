@@ -1,0 +1,5 @@
+**MR description drafted.** refactor · SHOP-5 · risk low
+Title: `SHOP-5 refactor: Extract price formatting into a utility`
+branch `chore/SHOP-5-format-price` against `main` · 3 files, +12 -1
+Sections: Summary, Ticket, Changes (1 area), Reviewer guide, How it was tested, Risk and rollback, Screenshots
+Draft: `.tars/mr/2026-12-12T02-30-51-chore-shop-5-format-price.md`

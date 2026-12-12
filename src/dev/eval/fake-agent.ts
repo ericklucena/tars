@@ -2,6 +2,7 @@
 // FAKE_JUNIE_RECORD: a file; each call appends one JSON line with its argv, cwd and XDG_CONFIG_HOME.
 // FAKE_JUNIE_MODE: comma-separated modes, one per call (the last repeats):
 //   save | none | two | sleep | exit3 (saves, then exits 3)
+//   answer (prints a TASK RESULT section naming the project folder)
 //   mr | mr-two | mr-nomd (an MR description, two, or the JSON only)
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -60,6 +61,9 @@ function saveMr(name: string, md: boolean): void {
 }
 
 process.stdout.write("fake junie output\n");
+if (mode === "answer") {
+  process.stdout.write(`\u001b[1mTASK RESULT\u001b[0m\nDone in ${project}/.tars/x.md\n`);
+}
 if (mode === "mr" || mode === "mr-two" || mode === "mr-nomd") {
   saveMr("2026-01-01T00-00-00-a", mode !== "mr-nomd");
 }

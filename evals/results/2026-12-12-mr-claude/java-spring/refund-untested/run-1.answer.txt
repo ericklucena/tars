@@ -1,0 +1,7 @@
+TARS could not save the MR description:
+draft: reviewerGuide.start[0].file: not a changed file of the target: src/main/java/example/orders/OrderService
+mr: 1 problem; fix .tars/drafts/mr.json and run again
+
+The draft is in .tars/drafts/mr.json.
+
+The save failed twice, so I stopped there as the skill directs. The first refusal was `deployment` needing to be a string, which I fixed. The second was the start file path missing its `.java` extension, which I also fixed in the draft after the second run. The draft on disk now has both fixes, so one more run of `mr.mjs` should pass the validator. The skill allows only one retry, so I have not run it again.

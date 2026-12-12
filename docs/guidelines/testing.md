@@ -204,7 +204,23 @@ per run.
 <out>/<repo>/<case>/run-<k>.json  each saved review or description (what the scorer or checker reads)
 <out>/<repo>/<case>/run-<k>.md    mr only: the Markdown beside the description
 <out>/<repo>/<case>/run-<k>.log   the agent's output, for every run (not committed)
+<out>/<repo>/<case>/run-<k>.answer.txt  the agent's final answer, when it did not time out and there is one
 ```
+
+**The answer file** (3.7c) is the part of the log the user would have read. Junie: the lines
+after the last line that ends with `TASK RESULT`, and no file when there is none. Claude Code: the
+whole log (`-p` prints only the final reply). Colour codes, trailing spaces and blank lines at
+the ends are removed; an empty answer writes no file. Machine paths are scrubbed so the file can
+be committed: a case repository (`<tmpdir>/tars-<word>-<id>`, with or without macOS's `/private`)
+becomes `<project>` and the home folder `~`. It is written for every skill. The MR checker reads
+it (the `answer` check below); the logs stay uncommitted.
+
+`node src/dev/eval-answers.ts <results>` writes the answer file for every run that has a log and
+no answer file, taking the tool from `eval-run.json` (`junie` when it has no `tool`). It writes
+nothing else. Exit 0 prints `eval-answers: <n> written, <m> without an answer`; exit 2, with
+`eval-answers: <message>` on stderr: the folder is missing (`no such folder`), it has no
+`eval-run.json` (`no eval-run.json`) or the usage is wrong (`usage: eval-answers <results>`).
+Read each file before committing a baseline.
 
 Results before step 3.5 have `junie` (the version) and no `skill` or `tool`; nothing reads the
 file back. Afterwards it prints the scorer's report (`review`) or the checker's report (`mr`) for
@@ -357,6 +373,16 @@ non-string, then a reviewer-guide file named without its extension), and the ski
 retry, so nothing was saved and the draft was left in `.tars/drafts/`. The Junie and Claude Code
 numbers are not compared: one run per case is not enough to say which tool is better.
 
+**The answer after the block** (3.7c, from the answer files written by `eval-answers` for both
+baselines; the `answer` check was not part of the runs above). Junie, 15 runs: 8 pass; 4 have no
+chat block, because the `TASK RESULT` is Junie's own summary of the work (`Drafted the … and saved
+it as …`, then `### Changes` and `### Verification`), not the script's block; 3 have 3 to 4 lines
+after the block, the same `### Changes` and `### Verification` trailer. So 7 of 15 Junie answers
+end in text that is not the block, against the 0 expected from E31 and E33. Claude Code, 4 saved
+runs (the lost one has no block to find): 3 have text after the block, one of 2 paragraphs, one of
+a 209-character line, so 2 of 4 pass. The rule is still "at most one short line"; the rates are
+the measure for the next change to the skill's reply section.
+
 **The cases:**
 
 | Case | Covers |
@@ -380,8 +406,12 @@ numbers are not compared: one run per case is not enough to say which tool is be
 | `deployment`, `screenshots` | present, absent or either, as `expect` says |
 | `risk` | `risk.level` is at least `expect.risk` (low, medium, high) |
 | `review` | only for a case with a `review.json`: `review` is the case's review (same `createdAt`), `reviewerGuide.focus` has a point, and the `.md` has no `TARS`, no finding id (`F3`) and no rule reference (`area/area#id`) |
+| `answer` | only for a run with an answer file (3.7c). The chat block is found in the answer: its last line is the last line of `renderMrChat`, and a line matches when it starts with the text before the path (`Draft: ` + a backtick), so a retyped absolute path still counts; the last match ends the block. Text before it (the humor line) is not counted. Fails with `no chat block in the answer`, `<n> lines after the block; at most 1`, `the line after the block is <n> characters; at most 200`, or `a line after the block; none when a blocker is open` (the description's `review.open.blocker` is above 0) |
 
-Summary, changes and focus wording are prose and not checked.
+Summary, changes and focus wording are prose and not checked. With any answer file the report adds
+`text after the block   <k>/<m> runs (more than one line: <j>)` under the counts, over the runs
+where the block was found; `--json` gives each run `after` (the number of lines, `null` with no
+answer file or no block), and `checks.answer` counts only runs with an answer file.
 
 **The checker.** `node src/dev/eval-mr-check.ts <results> [--cases <dir>] [--json]` (`--cases`
 default `evals/mr-cases`; `src/dev/eval-mr-check.ts`, `src/dev/eval/mr-check.ts`). It writes
@@ -407,7 +437,9 @@ eval-mr-check: evals/results/2026-12-13-mr-junie (5 cases, 15 runs)
   screenshots   14/15
   risk          15/15
   review          3/3
-  all checks    11/15
+  answer        10/15
+  all checks     9/15
+  text after the block   4/15 runs (more than one line: 2)
 
 java-spring/discount-tested (3 runs)
   run-2.json  evidence     not cited: src/test/java/example/orders/DiscountServiceTest.java

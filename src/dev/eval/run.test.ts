@@ -148,3 +148,20 @@ test("formatFailures lists every run that saved no review", () => {
   } as Manifest;
   assert.equal(formatFailures(m), "failed runs: 1 of 2\n  r/a run-2: timeout\n");
 });
+
+test("the answer file: the scrubbed final answer, only when there is one", async () => {
+  const claude = await go("answer", 30_000, { tool: "claude" });
+  const text = readFileSync(join(dir(claude.out), "run-1.answer.txt"), "utf8");
+  assert.match(text, /<project>\/\.tars\/x\.md/);
+  assert.doesNotMatch(text, /tars-eval-/);
+  const junie = await go("answer");
+  assert.equal(
+    readFileSync(join(dir(junie.out), "run-1.answer.txt"), "utf8"),
+    "Done in <project>/.tars/x.md\n",
+  );
+  const plain = await go("save");
+  assert.equal(existsSync(join(dir(plain.out), "run-1.answer.txt")), false);
+  const slow = await go("sleep", 1_000);
+  assert.equal(slow.r.outcome, "timeout");
+  assert.equal(existsSync(join(dir(slow.out), "run-1.answer.txt")), false);
+});

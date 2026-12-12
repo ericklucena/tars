@@ -1,0 +1,6 @@
+Drafted the branch merge-request description and saved it as `.tars/mr/2026-12-12T02-26-04-feature-shop-142-discount-codes.md`.
+### Changes
+- Describes SHOP-142 discount codes at checkout, including the 15% cap and authenticated endpoint.
+- Includes reviewer guidance, testing evidence, and medium risk/rollback information.
+### Verification
+- The MR description generator completed successfully.

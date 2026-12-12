@@ -1,0 +1,6 @@
+MR description draft saved as `.tars/mr/2026-12-12T02-32-02-shop-310-product-reviews.md`.
+### Changes
+- Drafted the branch description for SHOP-310, including summary, changes, reviewer guidance, testing evidence, risk, and screenshot guidance.
+- Reflected the open major review concern in the reviewer focus and risk assessment.
+### Verification
+- The TARS MR script completed successfully and returned the draft location.

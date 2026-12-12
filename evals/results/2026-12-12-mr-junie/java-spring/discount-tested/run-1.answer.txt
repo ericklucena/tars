@@ -1,0 +1,5 @@
+**MR description drafted.** feat · SHOP-142 · risk high
+Title: `SHOP-142 feat: Add discount codes at checkout`
+branch `feature/SHOP-142-discount-codes` against `main` · 4 files, +121 -0
+Sections: Summary, Ticket, Changes (2 areas), Reviewer guide, How it was tested, Risk and rollback
+Draft: `.tars/mr/2026-12-12T02-25-41-feature-shop-142-discount-codes.md`
