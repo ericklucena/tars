@@ -3,7 +3,7 @@
   "$id": "https://tars.invalid/schemas/review.v1.json",
   "title": "TARS review",
   "description": "A saved review: .tars/reviews/<timestamp>-<slug>.json.",
-  "x-schemaVersion": "1.1",
+  "x-schemaVersion": "1.2",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -380,8 +380,14 @@
               "description": "Replacement for the located lines on the new side.",
               "type": "string",
               "maxLength": 4000
+            },
+            "original": {
+              "description": "The located lines on the new side, filled in by the review script: what code replaces.",
+              "type": "string",
+              "maxLength": 4000
             }
-          }
+          },
+          "dependentRequired": { "original": ["code"] }
         },
         "confidence": {
           "description": "How sure the review is.",

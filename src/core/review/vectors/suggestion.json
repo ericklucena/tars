@@ -1,0 +1,150 @@
+{
+  "schemaVersion": "1.2",
+  "tool": {
+    "name": "tars",
+    "version": "0.3.0"
+  },
+  "createdAt": "2026-12-10T14:30:05+01:00",
+  "level": "standard",
+  "target": {
+    "kind": "branch",
+    "label": "feature/ABC-123-login",
+    "branch": "feature/ABC-123-login",
+    "refs": {
+      "base": "origin/main",
+      "head": "feature/ABC-123-login",
+      "baseSha": "1111111111111111111111111111111111111111",
+      "startSha": "2222222222222222222222222222222222222222",
+      "headSha": "3333333333333333333333333333333333333333"
+    },
+    "files": [
+      {
+        "path": "src/main/java/app/UserRepo.java",
+        "status": "modified",
+        "additions": 12,
+        "deletions": 3,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/app/UserService.java",
+        "status": "modified",
+        "additions": 20,
+        "deletions": 4,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/app/UserServiceTest.java",
+        "status": "added",
+        "additions": 40,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 3,
+      "additions": 72,
+      "deletions": 7
+    }
+  },
+  "context": {
+    "stacks": ["java", "java-spring"],
+    "sources": [
+      {
+        "layer": "project",
+        "id": "AGENTS.md",
+        "kind": "agents"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/security.md",
+        "profile": "java"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "One SQL injection, with its fix shown as before and after.",
+    "counts": {
+      "blocker": 1,
+      "major": 0,
+      "minor": 2,
+      "nit": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "area": "security",
+      "title": "User input concatenated into SQL",
+      "detail": "`name` comes from the request and is appended to the query, so a crafted name changes the statement.",
+      "location": {
+        "file": "src/main/java/app/UserRepo.java",
+        "startLine": 42,
+        "endLine": 43,
+        "side": "new"
+      },
+      "evidence": "String sql = \"select * from users where name = '\" + name + \"'\";",
+      "suggestion": {
+        "text": "Bind the value as a parameter.",
+        "original": "String sql = \"select * from users where name = '\" + name + \"'\";\n// the old note said: ```select``` is fine\nreturn db.query(sql);",
+        "code": "String sql = \"select * from users where name = ?\";\nreturn db.query(sql, name);"
+      },
+      "confidence": "high",
+      "rule": "baseline/security#injection"
+    },
+    {
+      "id": "F2",
+      "severity": "minor",
+      "area": "general",
+      "title": "Debug output left in the lookup",
+      "detail": "The lookup prints the query to standard output.",
+      "location": {
+        "file": "src/main/java/app/UserService.java",
+        "startLine": 31,
+        "endLine": 31,
+        "side": "new"
+      },
+      "evidence": "System.out.println(sql);",
+      "confidence": "high",
+      "rule": "baseline/general#debug-leftovers",
+      "suggestion": {
+        "text": "Replace the print with a log call. The original lines are not shown here because they were over 4000 characters, so the review script left `original` out.",
+        "code": "log.debug(\"lookup {}\", sql);"
+      }
+    },
+    {
+      "id": "F3",
+      "severity": "minor",
+      "area": "maintainability",
+      "title": "Name says less than the method does",
+      "detail": "`find` also creates the user when none exists.",
+      "location": {
+        "file": "src/main/java/app/UserService.java",
+        "startLine": 50,
+        "endLine": 58,
+        "side": "new"
+      },
+      "evidence": "public User find(String name) { … userRepo.save(new User(name)) … }",
+      "confidence": "medium",
+      "rule": "baseline/general",
+      "suggestion": {
+        "text": "Rename for what it returns."
+      }
+    }
+  ],
+  "verification": {
+    "ran": true,
+    "dropped": 0
+  },
+  "coverage": {
+    "notReviewed": []
+  },
+  "ticketAlignment": {
+    "status": "not-run"
+  },
+  "warnings": []
+}

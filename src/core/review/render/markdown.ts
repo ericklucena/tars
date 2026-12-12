@@ -1,4 +1,4 @@
-import { cell, code, fence } from "../../markdown.ts";
+import { cell, code, fence, fenceLang } from "../../markdown.ts";
 import type { Finding, Review } from "../types.ts";
 import { countsText, locationText, plural, statsText, targetText, verdict } from "./words.ts";
 
@@ -25,10 +25,15 @@ function finding(f: Finding): string[] {
   if (f.ruleText !== undefined) {
     out.push(...f.ruleText.split("\n").map((l) => `> ${l}`), "");
   }
-  out.push(fence(f.evidence), "");
+  const lang = fenceLang(f.location.file);
+  out.push(fence(f.evidence, "", lang), "");
   if (f.suggestion) {
     out.push(`**Suggestion:** ${f.suggestion.text}`, "");
-    if (f.suggestion.code !== undefined) out.push(fence(f.suggestion.code), "");
+    const { original, code: after } = f.suggestion;
+    if (after !== undefined && original !== undefined) {
+      out.push("Before:", "", fence(original, "", lang), "", "After:", "");
+    }
+    if (after !== undefined) out.push(fence(after, "", lang), "");
   }
   if (f.related && f.related.length > 0) {
     out.push("**Related:**", "");
@@ -37,7 +42,7 @@ function finding(f: Finding): string[] {
         r.startLine === undefined || r.endLine === undefined
           ? r.file
           : `${r.file}:${r.startLine === r.endLine ? r.startLine : `${r.startLine}-${r.endLine}`}`;
-      out.push(`- ${code(lines)}`, "", fence(r.evidence, "  "), "");
+      out.push(`- ${code(lines)}`, "", fence(r.evidence, "  ", fenceLang(r.file)), "");
     }
   }
   return out;

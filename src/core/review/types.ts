@@ -2,7 +2,7 @@ import type { Severity } from "../guidelines/rules.ts";
 import type { Source } from "../guidelines/types.ts";
 import type { Target } from "../target/resolve.ts";
 
-export const REVIEW_SCHEMA_VERSION = "1.1";
+export const REVIEW_SCHEMA_VERSION = "1.2";
 
 export const LEVELS = ["quick", "standard", "deep"] as const;
 export type Level = (typeof LEVELS)[number];
@@ -47,6 +47,11 @@ export interface Suggestion {
   text: string;
   /** Replacement for the located lines on the `new` side. */
   code?: string;
+  /**
+   * The located lines on the `new` side, which `code` replaces. Written by the `review` script,
+   * never by the model: the draft schema refuses it. Left out when over 4000 characters.
+   */
+  original?: string;
 }
 
 /** A place a finding relies on outside its located lines; read in the new version. */

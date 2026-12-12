@@ -494,7 +494,7 @@ test("evidence on the old side of a deleted file is read from the base", () => {
   assert.equal(r.status, 0, r.stderr);
 });
 
-test("a related place in an unchanged file is saved, as schema 1.1", () => {
+test("a related place in an unchanged file is saved", () => {
   const dir = repo();
   put(dir, "src/client.ts", "const x = 1;\nlookup(total);\n");
   commitAll(dir, "client");
@@ -516,7 +516,7 @@ test("a related place in an unchanged file is saved, as schema 1.1", () => {
   const r = run(["--draft", DRAFT, "--branch"], dir);
   assert.equal(r.status, 0, r.stderr);
   const review = JSON.parse(readFileSync(JSON.parse(r.stdout).files[0], "utf8"));
-  assert.equal(review.schemaVersion, "1.1");
+  assert.equal(review.schemaVersion, "1.2");
   assert.equal(review.findings[0].related.length, 2);
   assert.deepEqual(validateReview(review), []);
 });
@@ -588,5 +588,80 @@ test("a deep draft without reviewers is refused", () => {
     r.stderr,
     /draft: findings\[0\]\.reviewer: deep findings name the specialist that raised them/,
   );
+  assert.ok(existsSync(join(dir, DRAFT)));
+});
+
+const FIX = { text: "Drop the extra term.", code: "const total = a + b;" };
+const onLine2 = (over: Record<string, unknown> = {}) => finding({ suggestion: FIX, ...over });
+
+test("a suggestion with code gets the located lines as original, and the Markdown shows the pair", () => {
+  const dir = repo();
+  writeDraft(dir, draft({ findings: [onLine2()] }));
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  const review = JSON.parse(readFileSync(out.files[0], "utf8"));
+  assert.deepEqual(validateReview(review), []);
+  assert.equal(review.schemaVersion, "1.2");
+  assert.deepEqual(review.findings[0].suggestion, { ...FIX, original: "const total = a + b + 1;" });
+  const md = readFileSync(out.files[1], "utf8");
+  assert.ok(md.includes("Before:\n\n```ts\nconst total = a + b + 1;\n```\n\nAfter:\n\n```ts\n"));
+  assert.ok(md.includes("```ts\nconst total = a + b;\n```"));
+});
+
+test("a worktree target reads the file on disk: an uncommitted change shows in original", () => {
+  const dir = repo();
+  sh(dir, "checkout", "-q", "main");
+  put(dir, "src/main.ts", "const a = 1;\nconst total = a + b + 2;\n");
+  writeDraft(dir, draft({ findings: [onLine2({ evidence: "total = a + b + 2;" })] }));
+  const r = run(["--draft", DRAFT, "--worktree"], dir);
+  assert.equal(r.status, 0, r.stderr);
+  const review = JSON.parse(readFileSync(JSON.parse(r.stdout).files[0], "utf8"));
+  assert.equal(review.findings[0].suggestion.original, "const total = a + b + 2;");
+});
+
+test("a CRLF file gives an original without carriage returns", () => {
+  const dir = makeRepo();
+  put(dir, "src/main.ts", "const a = 1;\r\nconst total = a + b;\r\n");
+  commitAll(dir, "init");
+  sh(dir, "checkout", "-q", "-b", "feature/ABC-1-crlf");
+  put(dir, "src/main.ts", "const a = 1;\r\nconst total = a + b + 1;\r\nconst z = 0;\r\n");
+  commitAll(dir, "ABC-1 crlf");
+  const lines = { startLine: 2, endLine: 3, side: "new" };
+  writeDraft(
+    dir,
+    draft({
+      findings: [
+        onLine2({ location: { file: "src/main.ts", ...lines }, evidence: "total = a + b + 1;" }),
+      ],
+    }),
+  );
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 0, r.stderr);
+  const review = JSON.parse(readFileSync(JSON.parse(r.stdout).files[0], "utf8"));
+  assert.equal(review.findings[0].suggestion.original, "const total = a + b + 1;\nconst z = 0;");
+});
+
+test("lines over 4000 characters leave original out and the save goes on", () => {
+  const dir = makeRepo();
+  put(dir, "src/main.ts", "const a = 1;\n");
+  commitAll(dir, "init");
+  sh(dir, "checkout", "-q", "-b", "feature/ABC-1-long");
+  put(dir, "src/main.ts", `const a = 1;\nconst s = "${"x".repeat(4000)}";\n`);
+  commitAll(dir, "ABC-1 long");
+  const loc = { file: "src/main.ts", startLine: 2, endLine: 2, side: "new" };
+  writeDraft(dir, draft({ findings: [onLine2({ location: loc, evidence: "const s = " })] }));
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 0, r.stderr);
+  const review = JSON.parse(readFileSync(JSON.parse(r.stdout).files[0], "utf8"));
+  assert.deepEqual(review.findings[0].suggestion, FIX);
+});
+
+test("a draft that carries original is refused: the script writes it, not the model", () => {
+  const dir = repo();
+  writeDraft(dir, draft({ findings: [onLine2({ suggestion: { ...FIX, original: "x" } })] }));
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /draft: findings\[0\]\.suggestion: unknown key: original/);
   assert.ok(existsSync(join(dir, DRAFT)));
 });

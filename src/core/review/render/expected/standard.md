@@ -19,7 +19,7 @@
 
 `name` comes from the request and is appended to the query, so a crafted name changes the statement.
 
-```
+```java
 String sql = "select * from users where name = '" + name + "'";
 ```
 
@@ -31,7 +31,7 @@ String sql = "select * from users where name = '" + name + "'";
 
 The lookup prints the query to standard output.
 
-```
+```java
 System.out.println(sql);
 ```
 
@@ -41,7 +41,7 @@ System.out.println(sql);
 
 `find` also creates the user when none exists.
 
-```
+```java
 public User find(String name) { … userRepo.save(new User(name)) … }
 ```
 

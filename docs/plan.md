@@ -108,14 +108,16 @@ so both are measured as they are built.
   (R9 waits for T3). Evaluation run against the 80% and 4-of-5 targets. Run: recall 95%, stable
   blockers 5/5, 27 of 30 saved; Junie delegated in only 9 of 30 (see Housekeeping), Claude Code
   in every check.
-- [ ] **2.13 Before and after for suggestions (S, spec).** A finding with `suggestion.code`
+- [x] **2.13 Before and after for suggestions (S, spec).** A finding with `suggestion.code`
   gets the exact text of its located lines (new side) as the "before", filled in by the
   `review` script from the file it already reads for the evidence check, never typed by the
   model (`evidence` can be partial, cut with `…`, or quote code outside the lines, so it is not
   a "before"). Proposed key `suggestion.original`, optional, refused in the draft, at most 4000
   characters: review schema to 1.2. The Markdown renderer shows the two as a pair; expected
   outputs regenerated. The spec settles the key name, the size limit and what happens when the
-  lines are longer than it.
+  lines are longer than it. Built as `suggestion.original` (left out over 4000 characters), with
+  `Before:`/`After:` labels; every Markdown code block also got the file's extension as its
+  language tag, at the user's request.
 - [ ] **2.14 HTML renderer (S).** The `html` renderer, written to `.tars/reviews/`; the reply
   names the file and how to open it, the script opens nothing. Snapshot test.
 

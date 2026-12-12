@@ -540,7 +540,7 @@ any 1.x.
 
 | Key | What it holds |
 |---|---|
-| `schemaVersion` | `1.<minor>`; this version writes `1.1` |
+| `schemaVersion` | `1.<minor>`; this version writes `1.2` |
 | `tool` | `name` (`tars`) and `version` (semver) |
 | `createdAt` | ISO 8601 with seconds and a zone offset (checked by pattern; strict Ajv loads no formats) |
 | `level` | `quick`, `standard`, `deep` |
@@ -567,7 +567,7 @@ derives it and it cannot disagree with the findings.
 | `detail` | yes | Markdown, at most 4000 characters: what is wrong and why it matters here |
 | `location` | yes | `file` (project-relative, `/`-separated, no `..`); `startLine`, `endLine` and `side` (`new` or `old`) together or not at all. Without lines the finding is about the whole file, and the `gitlab` renderer puts it in the summary note. `startLine` not after `endLine` is checked by the `review` script |
 | `evidence` | yes | the code the finding rests on, copied verbatim |
-| `suggestion` | no | `text`, and optionally `code`: the replacement for the located lines on the `new` side. `code` needs lines and `side: new` (checked by the `review` script) |
+| `suggestion` | no | `text`, and optionally `code`: the replacement for the located lines on the `new` side. `code` needs lines and `side: new` (checked by the `review` script). `original` (1.2, only with `code`, at most 4000 characters): those located lines as the file has them, the "before" of `code`; written by the script, never by the model, so the draft schema refuses it |
 | `rule` | yes | a rule reference, below |
 | `ruleText` | for a `project:` rule | the guideline sentence relied on, quoted verbatim; the `review` script checks it appears in the source |
 | `reviewer` | no | the `deep` specialist that raised it: an area other than `general` |
@@ -613,6 +613,7 @@ script fills in everything else:
 | `target` | the script resolves it with the options the skill passes, then drops `root`, `commits` and `warnings` |
 | `context` | the script: stack names and the sources without `path` and `bytes` |
 | `summary.counts` | the script counts the findings |
+| `findings[].suggestion.original` | the script, after the checks pass: for a finding with `suggestion.code`, lines `startLine` to `endLine` of the file on the `new` side, read as the evidence check reads it (`src/core/review/original.ts`), each without a trailing `\r`, joined by `\n`. Left out when over 4000 characters (a cut "before" beside a whole "after" would mislead), when the file cannot be read, or when the finding has no lines or is on the old side; the review is saved either way |
 | `findings` | the draft's, sorted by severity, then file, then first line (a finding about a whole file first), then title, equal ones in draft order; numbered `F1`, `F2`, … in that order, so the same findings always get the same ids |
 | `verification` | `ran` is `false` at `quick`, else `true`; `dropped` from the draft |
 | `coverage.notReviewed` | the [scope's](#review-scope) entries and the draft's `not-reached` ones, sorted by path |
@@ -803,9 +804,23 @@ chat block under the voice rules.
 | Location | `` `path:42` ``, `` `path:42-44` ``, `` `path` `` for a whole file; ` (old)` after it on the old side |
 
 Paths, refs, rule references and source ids are code spans whose fence is longer than any
-backtick run inside; table cells escape `|`; evidence and suggestion code are fenced blocks
-with no language tag (a language from an extension would name a stack). Titles and `detail` are
-the model's Markdown, passed through.
+backtick run inside; table cells escape `|`. Titles and `detail` are the model's Markdown, passed
+through.
+
+**Code blocks.** Evidence, suggestion code and related evidence are fenced blocks whose fence is
+longer than any backtick run inside. The opening fence carries a language tag so a viewer can
+highlight the code: **the extension of the file the code is from, lower-cased**, when it is
+letters and digits only (`Repo.java` gives `java`, `App.tsx` `tsx`); none for a file with no
+extension (`Dockerfile`), a dotfile (`.gitignore`) or an extension such as `c++`. The file is the
+finding's `location.file`, or the related place's own `file`. There is no table of languages
+(`fenceLang` in `src/core/markdown.ts`): `java` is also a stack profile name, and only profiles
+name a stack, so the tag is a fact about the file, not a decision about the project. A highlighter
+shows a tag it does not know as plain text.
+
+**Suggestions.** A suggestion with `code` and `original` is the text, then `Before:` and the
+original in a block, then `After:` and the code in a block (labels are plain lines). Without
+`original` (a 1.0 or 1.1 review, or lines over the limit) it is the text and one block, as before
+1.2.
 
 **Chat block** (N9: at most 24 lines, tested, in the worst case too):
 
@@ -970,5 +985,5 @@ match `DEFAULT_CONFIG`.
 |---|---|---|
 | `config.v1.json` | 1.0 | 1.1 |
 | `profile.v1.json` | 1.0 | 1.2 |
-| `review.v1.json` | 1.1 | 2.1, 2.4 |
+| `review.v1.json` | 1.2 | 2.1, 2.4, 2.13 |
 | `review-draft.v1.json` | 1.1 | 2.2, 2.4 |

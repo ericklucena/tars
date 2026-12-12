@@ -14,6 +14,10 @@ test("a draft finding is the review finding without its id", () => {
   delete expected.properties.id;
   expected.required = expected.required.filter((k: string) => k !== "id");
   const actual = structuredClone(draftSchema.$defs.finding) as Json;
+  // The model never writes the "before": the `review` script fills `suggestion.original` in, so
+  // the draft schema has no such key (and refuses it).
+  delete expected.properties.suggestion.properties.original;
+  delete expected.properties.suggestion.dependentRequired;
   delete expected.description;
   delete actual.description;
   assert.deepEqual(actual, expected);
@@ -24,7 +28,7 @@ test("a draft finding is the review finding without its id", () => {
 
 test("the draft schema is 1.0 and its top level is as agreed", () => {
   assert.equal(draftSchema["x-schemaVersion"], "1.1");
-  assert.equal(reviewSchema["x-schemaVersion"], "1.1");
+  assert.equal(reviewSchema["x-schemaVersion"], "1.2");
   assert.deepEqual(draftSchema.required, ["level", "headline", "findings", "dropped"]);
   assert.deepEqual(Object.keys(draftSchema.properties).sort(), [
     "dropped",
@@ -81,4 +85,19 @@ test("a finding with an id, or a draft with an unknown key, is refused", () => {
     validateDraft({ level: "standard", headline: "h", findings: [], dropped: 0, x: 1 }),
     [{ path: "", message: "unknown key: x" }],
   );
+});
+
+test("a draft with suggestion.original is refused: the review script writes it", () => {
+  const v = JSON.parse(readFileSync("src/core/review/vectors/standard.json", "utf8")) as Json;
+  const { id: _id, ...finding } = v.findings[0] as Json;
+  const draft = {
+    level: "standard",
+    headline: "h",
+    findings: [{ ...finding, suggestion: { text: "s", code: "c", original: "o" } }],
+    dropped: 0,
+  };
+  const problems = validateDraft(draft);
+  assert.equal(problems.length, 1);
+  assert.equal(problems[0]?.path, "findings[0].suggestion");
+  assert.match(problems[0]?.message ?? "", /unknown key: original/);
 });

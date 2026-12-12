@@ -29,7 +29,7 @@ const vector = (name: string): Json =>
 const problems = (doc: unknown) =>
   validate(doc) ? [] : (validate.errors ?? []).map((e) => `${e.instancePath} ${e.message}`);
 
-for (const name of ["full", "standard", "quick-empty", "related"]) {
+for (const name of ["full", "standard", "quick-empty", "related", "suggestion"]) {
   test(`vector ${name} validates`, () => {
     assert.deepEqual(problems(vector(name)), []);
   });
@@ -193,6 +193,26 @@ rejects("a related place with an absolute file", (r) => {
 });
 rejects("related that is not a list", (r) => {
   f1(r).related = rel();
+});
+
+accepts("a suggestion with code and original", (r) => {
+  f1(r).suggestion = { text: "s", code: "c", original: "o" };
+});
+accepts("an empty original", (r) => {
+  f1(r).suggestion = { text: "s", code: "", original: "" };
+});
+rejects("an original without code", (r) => {
+  f1(r).suggestion = { text: "s", original: "o" };
+});
+rejects("an original of 4001 characters", (r) => {
+  f1(r).suggestion = { text: "s", code: "c", original: "x".repeat(4001) };
+});
+accepts("an original of 4000 characters", (r) => {
+  f1(r).suggestion = { text: "s", code: "c", original: "x".repeat(4000) };
+});
+accepts("a 1.1 review with a suggestion and no original", (r) => {
+  r.schemaVersion = "1.1";
+  f1(r).suggestion = { text: "s", code: "c" };
 });
 
 accepts("schemaVersion 1.3", (r) => {

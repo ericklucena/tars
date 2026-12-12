@@ -14,7 +14,7 @@ import {
   verdict,
 } from "./words.ts";
 
-const VECTORS = ["standard", "full", "quick-empty", "related"];
+const VECTORS = ["standard", "full", "quick-empty", "related", "suggestion"];
 const POINTER = ".tars/reviews/2026-12-10T14-30-05-x.md";
 
 function vector(name: string): Review {
@@ -163,7 +163,7 @@ test("markdown: evidence with a fence gets a longer one, table cells escape |", 
   review.findings[0] = { ...f, evidence: "x\n```\ny" };
   review.coverage.notReviewed[0] = { path: "a|b.lock", reason: "ignored", detail: "x|y" };
   const out = renderMarkdown(review);
-  assert.ok(out.includes("````\nx\n```\ny\n````"));
+  assert.ok(out.includes("````ts\nx\n```\ny\n````")); // the tag is the file's extension
   assert.ok(out.includes("| `a\\|b.lock` | ignored | `x\\|y` |"));
   assert.ok(renderMarkdown(vector("full")).includes("| `yarn.lock` | ignored | `**/*.lock` |"));
   assert.ok(renderMarkdown(vector("full")).includes("| too-large | 9000 lines |"));

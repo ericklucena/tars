@@ -19,7 +19,7 @@
 
 `UserRepo.findByName` is deleted here, but the client still calls it, so the page fails to load.
 
-```
+```java
 public User findByName(String name) {
 ```
 
@@ -27,13 +27,13 @@ public User findByName(String name) {
 
 - `src/main/java/app/UserController.java:18`
 
-  ```
+  ```java
   userRepo.findByName(request.name())
   ```
 
 - `src/main/java/app/UserController.java`
 
-  ```
+  ```java
   class UserController
   ```
 

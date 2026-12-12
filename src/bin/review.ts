@@ -9,6 +9,7 @@ import { ensureTars, OutputError, writeOutput } from "../core/output/store.ts";
 import { checkDraft, type DraftProblem } from "../core/review/check.ts";
 import { buildReview, type Draft } from "../core/review/draft.ts";
 import { formatProblems } from "../core/review/errors.ts";
+import { withOriginals } from "../core/review/original.ts";
 import { renderChat } from "../core/review/render/chat.ts";
 import { renderMarkdown } from "../core/review/render/markdown.ts";
 import { reviewScope } from "../core/review/scope.ts";
@@ -73,6 +74,7 @@ async function main(): Promise<number> {
     if (text instanceof Error) return fail(`cannot read ${values.draft}: ${text.message}`, 2);
     let problems: DraftProblem[];
     let draft: Draft | undefined;
+    const source = gitSource(target);
     try {
       const json: unknown = JSON.parse(text);
       problems = validateDraft(json);
@@ -84,7 +86,7 @@ async function main(): Promise<number> {
           ctx.layers,
           ctx.stacks.stacks.map((s) => s.name),
           scope,
-          gitSource(target),
+          source,
         );
       }
     } catch (e) {
@@ -96,6 +98,7 @@ async function main(): Promise<number> {
       return 1;
     }
 
+    draft = { ...draft, findings: await withOriginals(draft.findings, source) };
     const review = buildReview({
       draft,
       target,

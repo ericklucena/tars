@@ -22,7 +22,7 @@
 
 > Never remove a public route in the same change that stops serving it.
 
-```
+```ts
 export const items = router.get("/v1/items", listItems);
 ```
 
@@ -34,13 +34,13 @@ export const items = router.get("/v1/items", listItems);
 
 The id goes straight into the path of a file read.
 
-```
+```ts
 readFile(`data/${req.params.id}.json`)
 ```
 
 **Suggestion:** Check the id against an allow-list.
 
-```
+```ts
 const id = parseId(req.params.id);
 ```
 
@@ -50,7 +50,7 @@ const id = parseId(req.params.id);
 
 The file exports several handlers but keeps a singular name in the docs.
 
-```
+```ts
 export const list = …; export const create = …;
 ```
 

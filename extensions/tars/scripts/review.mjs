@@ -16249,7 +16249,7 @@ async function checkDraft(draft2, target, layers, stacks, scope, source, read = 
 }
 
 // src/core/review/types.ts
-var REVIEW_SCHEMA_VERSION = "1.1";
+var REVIEW_SCHEMA_VERSION = "1.2";
 var AREAS = [
   "correctness",
   "security",
@@ -16376,6 +16376,28 @@ function formatProblems(problems, draftPath) {
 `;
 }
 
+// src/core/review/original.ts
+var MAX_ORIGINAL = 4e3;
+function locatedLines(text, startLine, endLine) {
+  return text.split("\n").slice(startLine - 1, endLine).map((l) => l.endsWith("\r") ? l.slice(0, -1) : l).join("\n");
+}
+async function withOriginals(findings, source) {
+  const out = [];
+  for (const f of findings) {
+    const { startLine, endLine, side, file } = f.location;
+    if (f.suggestion?.code === void 0 || startLine === void 0 || endLine === void 0 || side !== "new") {
+      out.push(f);
+      continue;
+    }
+    const text = await source.text(file, "new");
+    const original = text === null ? null : locatedLines(text, startLine, endLine);
+    out.push(
+      original === null || original.length > MAX_ORIGINAL ? f : { ...f, suggestion: { ...f.suggestion, original } }
+    );
+  }
+  return out;
+}
+
 // src/core/markdown.ts
 function code2(text) {
   const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map((m) => m[0].length));
@@ -16386,10 +16408,17 @@ function code2(text) {
 function cell(text) {
   return text.replaceAll("|", "\\|");
 }
-function fence(text, indent = "") {
+function fence(text, indent = "", lang = "") {
   const longest = Math.max(0, ...[...text.matchAll(/`{3,}/g)].map((m) => m[0].length));
   const mark = "`".repeat(Math.max(3, longest + 1));
-  return [mark, ...text.split("\n"), mark].map((l) => l === "" ? "" : indent + l).join("\n");
+  return [`${mark}${lang}`, ...text.split("\n"), mark].map((l) => l === "" ? "" : indent + l).join("\n");
+}
+function fenceLang(path) {
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  const dot = name.lastIndexOf(".");
+  if (dot <= 0) return "";
+  const ext = name.slice(dot + 1).toLowerCase();
+  return /^[a-z0-9]+$/.test(ext) ? ext : "";
 }
 
 // src/core/review/render/words.ts
@@ -16489,16 +16518,21 @@ function finding(f) {
   if (f.ruleText !== void 0) {
     out.push(...f.ruleText.split("\n").map((l) => `> ${l}`), "");
   }
-  out.push(fence(f.evidence), "");
+  const lang = fenceLang(f.location.file);
+  out.push(fence(f.evidence, "", lang), "");
   if (f.suggestion) {
     out.push(`**Suggestion:** ${f.suggestion.text}`, "");
-    if (f.suggestion.code !== void 0) out.push(fence(f.suggestion.code), "");
+    const { original, code: after } = f.suggestion;
+    if (after !== void 0 && original !== void 0) {
+      out.push("Before:", "", fence(original, "", lang), "", "After:", "");
+    }
+    if (after !== void 0) out.push(fence(after, "", lang), "");
   }
   if (f.related && f.related.length > 0) {
     out.push("**Related:**", "");
     for (const r of f.related) {
       const lines = r.startLine === void 0 || r.endLine === void 0 ? r.file : `${r.file}:${r.startLine === r.endLine ? r.startLine : `${r.startLine}-${r.endLine}`}`;
-      out.push(`- ${code2(lines)}`, "", fence(r.evidence, "  "), "");
+      out.push(`- ${code2(lines)}`, "", fence(r.evidence, "  ", fenceLang(r.file)), "");
     }
   }
   return out;
@@ -17042,7 +17076,7 @@ var review_v1_default = {
   $id: "https://tars.invalid/schemas/review.v1.json",
   title: "TARS review",
   description: "A saved review: .tars/reviews/<timestamp>-<slug>.json.",
-  "x-schemaVersion": "1.1",
+  "x-schemaVersion": "1.2",
   type: "object",
   additionalProperties: false,
   required: [
@@ -17419,8 +17453,14 @@ var review_v1_default = {
               description: "Replacement for the located lines on the new side.",
               type: "string",
               maxLength: 4e3
+            },
+            original: {
+              description: "The located lines on the new side, filled in by the review script: what code replaces.",
+              type: "string",
+              maxLength: 4e3
             }
-          }
+          },
+          dependentRequired: { original: ["code"] }
         },
         confidence: {
           description: "How sure the review is.",
@@ -17808,6 +17848,7 @@ async function main() {
     if (text instanceof Error) return fail(`cannot read ${values.draft}: ${text.message}`, 2);
     let problems;
     let draft2;
+    const source = gitSource(target);
     try {
       const json = JSON.parse(text);
       problems = validateDraft(json);
@@ -17819,7 +17860,7 @@ async function main() {
           ctx.layers,
           ctx.stacks.stacks.map((s) => s.name),
           scope,
-          gitSource(target)
+          source
         );
       }
     } catch (e) {
@@ -17830,6 +17871,7 @@ async function main() {
       process.stderr.write(formatProblems(problems, values.draft));
       return 1;
     }
+    draft2 = { ...draft2, findings: await withOriginals(draft2.findings, source) };
     const review2 = buildReview({
       draft: draft2,
       target,
