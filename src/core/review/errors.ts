@@ -62,12 +62,16 @@ export function schemaProblems(errors: ErrorObject[]): DraftProblem[] {
 }
 
 /** The text for stderr: one `draft:` line each, at most 20, then the summary line. */
-export function formatProblems(problems: DraftProblem[], draftPath: string): string {
+export function formatProblems(
+  problems: DraftProblem[],
+  draftPath: string,
+  script = "review",
+): string {
   const lines = problems
     .slice(0, MAX_LINES)
     .map((p) => `draft: ${p.path === "" ? "" : `${p.path}: `}${p.message}`);
   if (problems.length > MAX_LINES) lines.push(`draft: … and ${problems.length - MAX_LINES} more`);
   const n = problems.length;
-  lines.push(`review: ${n} ${n === 1 ? "problem" : "problems"}; fix ${draftPath} and run again`);
+  lines.push(`${script}: ${n} ${n === 1 ? "problem" : "problems"}; fix ${draftPath} and run again`);
   return `${lines.join("\n")}\n`;
 }

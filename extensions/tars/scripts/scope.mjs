@@ -9861,9 +9861,9 @@ var require_stringifyNumber = __commonJS({
     function stringifyNumber({ format, minFractionDigits, tag, value }) {
       if (typeof value === "bigint")
         return String(value);
-      const num = typeof value === "number" ? value : Number(value);
-      if (!isFinite(num))
-        return isNaN(num) ? ".nan" : num < 0 ? "-.inf" : ".inf";
+      const num2 = typeof value === "number" ? value : Number(value);
+      if (!isFinite(num2))
+        return isNaN(num2) ? ".nan" : num2 < 0 ? "-.inf" : ".inf";
       let n = Object.is(value, -0) ? "-0" : JSON.stringify(value);
       if (!format && minFractionDigits && (!tag || tag === "tag:yaml.org,2002:float") && /^-?\d/.test(n) && !n.includes("e")) {
         let i = n.indexOf(".");
@@ -9903,8 +9903,8 @@ var require_float = __commonJS({
       test: /^[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)[eE][-+]?[0-9]+$/,
       resolve: (str) => parseFloat(str),
       stringify(node) {
-        const num = Number(node.value);
-        return isFinite(num) ? num.toExponential() : stringifyNumber.stringifyNumber(node);
+        const num2 = Number(node.value);
+        return isFinite(num2) ? num2.toExponential() : stringifyNumber.stringifyNumber(node);
       }
     };
     var float = {
@@ -10343,8 +10343,8 @@ var require_float2 = __commonJS({
       test: /^[-+]?(?:[0-9][0-9_]*)?(?:\.[0-9_]*)?[eE][-+]?[0-9]+$/,
       resolve: (str) => parseFloat(str.replace(/_/g, "")),
       stringify(node) {
-        const num = Number(node.value);
-        return isFinite(num) ? num.toExponential() : stringifyNumber.stringifyNumber(node);
+        const num2 = Number(node.value);
+        return isFinite(num2) ? num2.toExponential() : stringifyNumber.stringifyNumber(node);
       }
     };
     var float = {
@@ -10546,23 +10546,23 @@ var require_timestamp = __commonJS({
     function parseSexagesimal(str, asBigInt) {
       const sign = str[0];
       const parts = sign === "-" || sign === "+" ? str.substring(1) : str;
-      const num = (n) => asBigInt ? BigInt(n) : Number(n);
-      const res = parts.replace(/_/g, "").split(":").reduce((res2, p) => res2 * num(60) + num(p), num(0));
-      return sign === "-" ? num(-1) * res : res;
+      const num2 = (n) => asBigInt ? BigInt(n) : Number(n);
+      const res = parts.replace(/_/g, "").split(":").reduce((res2, p) => res2 * num2(60) + num2(p), num2(0));
+      return sign === "-" ? num2(-1) * res : res;
     }
     function stringifySexagesimal(node) {
       let { value } = node;
-      let num = (n) => n;
+      let num2 = (n) => n;
       if (typeof value === "bigint")
-        num = (n) => BigInt(n);
+        num2 = (n) => BigInt(n);
       else if (isNaN(value) || !isFinite(value))
         return stringifyNumber.stringifyNumber(node);
       let sign = "";
       if (value < 0) {
         sign = "-";
-        value *= num(-1);
+        value *= num2(-1);
       }
-      const _60 = num(60);
+      const _60 = num2(60);
       const parts = [value % _60];
       if (value < 60) {
         parts.unshift(0);
@@ -15727,6 +15727,50 @@ async function loadContext(opts) {
   };
 }
 
+// src/core/review/latest.ts
+import { readdir as readdir4, readFile as readFile5 } from "node:fs/promises";
+import { join as join7 } from "node:path";
+
+// src/core/review/types.ts
+var LEVELS = ["quick", "standard", "deep"];
+
+// src/core/review/latest.ts
+var MAX_REVIEWS_READ = 50;
+var num = (v) => typeof v === "number" && Number.isFinite(v) ? v : 0;
+async function latestReview(root, target) {
+  const { baseSha, headSha: headSha2 } = target.refs;
+  if (target.kind === "worktree" || headSha2 === null) return null;
+  const dir = join7(root, ".tars", "reviews");
+  const names = (await readdir4(dir).catch(() => [])).filter((n) => n.endsWith(".json")).sort().reverse().slice(0, MAX_REVIEWS_READ);
+  let best = null;
+  for (const name of names) {
+    const ref = await read(join7(dir, name), `.tars/reviews/${name}`, target.kind, baseSha, headSha2);
+    if (ref === null) continue;
+    const at = Date.parse(ref.createdAt);
+    if (best === null || at > best.at) best = { ref, at };
+  }
+  return best?.ref ?? null;
+}
+async function read(path, file, kind, baseSha, headSha2) {
+  try {
+    const review = JSON.parse(await readFile5(path, "utf8"));
+    const t = review.target;
+    if (t?.kind !== kind || t.refs?.baseSha !== baseSha || t.refs?.headSha !== headSha2) return null;
+    const level = LEVELS.find((l) => l === review.level);
+    if (level === void 0 || typeof review.createdAt !== "string") return null;
+    if (Number.isNaN(Date.parse(review.createdAt))) return null;
+    const counts = review.summary?.counts;
+    return {
+      file,
+      level,
+      createdAt: review.createdAt,
+      open: { blocker: num(counts?.blocker), major: num(counts?.major) }
+    };
+  } catch {
+    return null;
+  }
+}
+
 // src/core/glob.ts
 var SPECIAL = /[\\^$.|+()[\]{}*?]/g;
 var escapeChar = (text) => text.replace(SPECIAL, "\\$&");
@@ -15871,8 +15915,8 @@ function targetOptions(values) {
 }
 
 // src/core/target/resolve.ts
-import { lstat, readFile as readFile5 } from "node:fs/promises";
-import { join as join7 } from "node:path";
+import { lstat, readFile as readFile6 } from "node:fs/promises";
+import { join as join8 } from "node:path";
 
 // src/core/target/base.ts
 var NAMES = ["main", "master"];
@@ -15963,13 +16007,13 @@ async function untracked(root, paths = []) {
   return out.split("\0").filter((f) => f !== "" && !f.endsWith("/") && f !== OWN_FILE);
 }
 async function untrackedFile(root, path) {
-  const full = join7(root, path);
+  const full = join8(root, path);
   const info = await lstat(full).catch(() => null);
   if (info === null) return void 0;
   const file = { path, status: "added", additions: 0, deletions: 0, binary: false };
   if (info.isSymbolicLink()) return { ...file, additions: 1 };
   if (!info.isFile()) return void 0;
-  const bytes = await readFile5(full);
+  const bytes = await readFile6(full);
   if (bytes.subarray(0, 8192).includes(0)) return { ...file, binary: true };
   let lines = 0;
   for (const b of bytes) if (b === 10) lines++;
@@ -16187,7 +16231,8 @@ async function main() {
     const { chunks, notReviewed } = reviewScope(target.files, ctx.config.review.ignore);
     const guidelines = ctx.layers.flatMap((l) => l.sources);
     const ticket = ticketOf(target, ctx.config.tracker);
-    const out = { target, chunks, notReviewed, config: ctx.config, guidelines, ticket };
+    const review = await latestReview(root, target);
+    const out = { target, chunks, notReviewed, config: ctx.config, guidelines, ticket, review };
     process.stdout.write(`${JSON.stringify(out)}
 `);
     return 0;

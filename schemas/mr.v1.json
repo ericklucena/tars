@@ -3,7 +3,7 @@
   "$id": "https://tars.invalid/schemas/mr.v1.json",
   "title": "TARS MR description",
   "description": "A saved merge request description: .tars/mr/<timestamp>-<slug>.json.",
-  "x-schemaVersion": "1.0",
+  "x-schemaVersion": "1.1",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -185,7 +185,7 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["file", "level", "createdAt"],
+          "required": ["file", "level", "createdAt", "open"],
           "properties": {
             "file": {
               "description": "Project-relative path of the review JSON.",
@@ -199,6 +199,24 @@
               "description": "ISO 8601 time with seconds and a zone offset.",
               "type": "string",
               "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+            },
+            "open": {
+              "description": "Findings of that review that are still open, by severity: the blockers and majors.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["blocker", "major"],
+              "properties": {
+                "blocker": {
+                  "description": "Open blockers.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "major": {
+                  "description": "Open majors.",
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
             }
           }
         },

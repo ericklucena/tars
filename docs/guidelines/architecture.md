@@ -810,7 +810,9 @@ git, and writes nothing.
   same fields, its three layers in one array: project, stack, baseline) and `ticket`
   (`{ "key", "url", "from", "others" }` as in [Ticket key](#ticket-key); `url` is `null` without
   `tracker.baseUrl`, `others` is `[]` when there are none, and the whole value is `null` when no
-  key is found). Every key is present also when there is nothing to review. The skill reads each chunk's diff with
+  key is found) and `review` (the [latest review of the same commits](#mr-description), `{ "file",
+  "level", "createdAt", "open": { "blocker", "major" } }`, or `null`; the review skill ignores it, the
+  MR skill reads that file). Every key is present also when there is nothing to review. The skill reads each chunk's diff with
   `target.mjs <same options> --diff -- <the chunk's files>`, and every file in `guidelines`
   before the first chunk. The list carries paths, not text: Claude Code keeps a command's output
   inline only up to about 30,000 characters and gives the model a file path and a short preview
@@ -1013,10 +1015,15 @@ With `chat` not in `review.renderers`: `Review saved: <file>` and the counts.
 
 ## MR description
 
-What `/tars-mr-describe` produces (M1–M5). This section covers the saved description, its title and
-its two renderers (3.2); the draft the model writes, the `mr` script that builds and saves the
-description from it, and the skill come in 3.3. Code: `src/core/mr/` (`types.ts`, `title.ts`,
-`render/markdown.ts`, `render/chat.ts`), vectors in `src/core/mr/vectors/`.
+What `/tars-mr-describe` produces (M1–M5): a description to paste into the merge request, saved
+under `.tars/mr/`. Nothing is posted: that is slice 4. Code: `src/core/mr/` (`types.ts`,
+`title.ts`, `draft.ts`, `check.ts`, `validate.ts`, `render/markdown.ts`, `render/chat.ts`),
+`src/core/review/latest.ts`, `src/bin/mr.ts`; vectors in `src/core/mr/vectors/`.
+
+**Flow.** The skill runs `scope` and reads the diff, the commits, the ticket and the latest
+review of the same commits; the model writes a **draft** to `.tars/drafts/mr.json`; the `mr`
+script checks it, builds the description, saves it and prints the chat block. A refused draft gets
+one repair, as in the [review flow](#review-flow).
 
 **Schema.** [schemas/mr.v1.json](../../schemas/mr.v1.json) describes the saved file
 `.tars/mr/<timestamp>-<slug>.json`, written beside its `.md`. Every top-level key is required and
@@ -1025,15 +1032,15 @@ the model.
 
 | Key | From | What it holds |
 |---|---|---|
-| `schemaVersion`, `tool`, `createdAt` | script | as in the [review](#review-schema); this version writes `1.0` |
+| `schemaVersion`, `tool`, `createdAt` | script | as in the [review](#review-schema); this version writes `1.1` |
 | `target` | script | the review's `target` definition, copied (a test keeps the two equal) |
 | `ticket` | script | the [ticket](#ticket-key) (`key`, `url`, `from`, `others`), or `null` |
-| `review` | script | the saved review used as input (M3): `file` (project-relative), `level`, `createdAt`; or `null`. Provenance only: the description does not print the review's findings or counts |
+| `review` | script | the saved review used as input (M3): `file` (project-relative), `level`, `createdAt` and `open` (1.1: its `blocker` and `major` counts, what it left open); or `null`. The description does not print the review's findings or counts; `open` feeds the chat block |
 | `title` | model and script | `type` and `summary` (one line, at most 100 characters) from the model; `text` from the script, below |
 | `summary` | model | Markdown, 1–2000 characters: why the change exists |
 | `changes` | model | 1–10 groups: `area` (one line, at most 60) and 1–15 `items` (Markdown, at most 300) |
 | `reviewerGuide` | model | `start`: 1–5 `{ file, note }`; `focus`: 0–5 one-line points |
-| `testing` | model and script | `evidence`: 0–10 items, a `test-file` (`file`, `note`) or a `commit` (`sha`, `subject`, `note`); `notes`: optional Markdown. The script fills `subject` from the target's commits (an empty string when the commit is not in the list). No evidence is an empty list, and the description says so (M4) |
+| `testing` | model and script | `evidence`: 0–10 items, a `test-file` (`file`, `note`) or a `commit` (`sha`, `subject`, `note`); `notes`: optional Markdown. The script fills the full `sha` and the `subject` from the commit of the target that the model's prefix names. No evidence is an empty list, and the description says so (M4) |
 | `risk` | model | `level` (`low`, `medium`, `high`), `reason`, `rollback` |
 | `deployment` | model | optional Markdown, 1–2000: migrations, config and deployment notes |
 | `screenshots` | model | optional, 1–5 one-line descriptions of screens to capture |
@@ -1042,6 +1049,22 @@ the model.
 An optional section that does not apply is **absent**, never empty: strings have a minimum length
 and lists at least one item, so no "N/A" section can be saved (M1). Refusing "N/A" written as text
 is the `mr` script's check.
+
+**Which review (M3).** `latestReview(root, target)` in `src/core/review/latest.ts`: the newest saved
+review in `.tars/reviews/` with the same `target.kind`, `refs.baseSha` and `refs.headSha`. The
+working tree never matches (no `headSha`: its content is not pinned, so a review of it may describe
+other code). At most the 50 newest file names are read (the timestamp prefix sorts them); a file
+that does not parse or lacks the keys is skipped, and the newest `createdAt` among the matches
+wins, so a same-second `-2` file is ordered by its own time. `open` is that review's
+`summary.counts.blocker` and `.major`. The `scope` script reports it as `review`
+([Review scope](#review-scope)).
+
+**What an open review contributes.** Two ways, both about blockers and majors only. The model
+turns each into one `reviewerGuide.focus` point about the code, where to look and what to check,
+without counts, finding ids, rule names or the word TARS, and sets the risk to at least `medium`
+with an open major and `high` with an open blocker. The chat block says it in counts, because the
+author reads it before pasting: `Open in that review: blocker 1 · major 2. The description does not
+list them.` (zero counts left out; no line when both are zero or there is no review).
 
 **Title (M2).** `buildTitle` in `src/core/mr/title.ts` builds `title.text` from `mr.titleFormat`.
 With a key, each placeholder is replaced once, in one pass, so a `{type}` inside the summary stays
@@ -1081,6 +1104,63 @@ when a review was used, `Draft: <path of the saved Markdown>`, and the warnings,
 `… N more warnings in the saved file`. The description itself does not fit one screen, so chat
 points at the file.
 
+**The draft.** [schemas/mr-draft.v1.json](../../schemas/mr-draft.v1.json) (1.0) is what the model
+writes to `.tars/drafts/mr.json`: the saved description's model keys and nothing else, every
+object refusing unknown keys. `title`, `summary`, `changes`, `reviewerGuide`, `testing` and `risk`
+are required; `deployment` and `screenshots` are optional and absent when they do not apply. The
+definitions are the saved schema's (a test keeps them equal), except that `title` has no `text`,
+and a `commit` evidence item has no `subject` and names its commit by a `sha` prefix of 7 to 40
+lower-case hex characters, so the model need not copy 40.
+
+**Checks the schema cannot make** (`checkMrDraft`), one `draft: <path>: <problem>` line each:
+
+| Check | Problem |
+|---|---|
+| a `reviewerGuide.start` file and a `test-file` item's file are changed files of the target (the path the target lists; a deleted file counts) | `<path>: not a changed file of the target: <file>` |
+| a `commit` item's `sha` is the prefix of exactly one commit of the target; a working tree has none | `<path>: not a commit of the target: <sha>` (with ` (the working tree has no commits)`), `<path>: matches several commits of the target: <sha>` |
+| no text field is a placeholder: trimmed, one final `.` dropped, case ignored, it is not `n/a`, `na`, `none`, `not applicable`, `tbd` or `-` (M1) | `<path>: leave the section out instead of writing "<text>"` |
+| the built title, key included, is at most 200 characters | `title.summary: the title is <n> characters with the key; the limit is 200` |
+
+**What the script fills in.**
+
+| Saved key | From |
+|---|---|
+| `schemaVersion`, `tool`, `createdAt` | the script (`createdAt` as the review's) |
+| `target` | the resolved target without `root`, `commits` and `warnings` |
+| `ticket` | `ticketOf` ([Ticket key](#ticket-key)) |
+| `review` | `latestReview` |
+| `title.text` | `buildTitle(mr.titleFormat, …)` with the ticket key |
+| `testing.evidence[].sha`, `.subject` | the commit the model's prefix names |
+| `warnings` | the target's |
+| everything else | the draft, unchanged |
+
+**The `mr` script:**
+`node ../../scripts/mr.mjs --project <dir> --draft <path> [--worktree | --branch | --range <revs>] [--base <ref>]`
+(`src/bin/mr.ts`). Target options as the `target` script. It reads config and git and writes only
+under `.tars/`.
+
+- **Exit 0:** the description is saved with the output store as `.tars/mr/<timestamp>-<slug>.json`
+  and `.md`, always both (the Markdown is the deliverable; `review.renderers` is the review's), the
+  draft is deleted, and one JSON line is printed: `base`, `files`, `title` (the title text),
+  `gitignoreCreated` and `chat`.
+- **Exit 1:** the draft is refused and kept: at most 20 `draft:` lines, then
+  `mr: <n> problems; fix <draft> and run again`.
+- **Exit 2:** the script cannot run, stderr `mr: <message>`: an unknown or conflicting option, no
+  `--draft`, `--project` not a directory, `invalid config; /tars shows the problems`, the draft not
+  found or outside `.tars/drafts/`, `target: <message>`, `the target has no changes: <label>`,
+  `git not found`, a file that cannot be written, or `internal error: <path>: <problem>` when the
+  built description fails its own schema.
+
+**The skill** (`tars-mr-description`, run by the `/tars-mr-describe` command; the names differ
+because a name is used once across commands, skills and subagents). With no kind it describes the
+**branch**, not the working tree: a merge request is a branch, and the target's warning says
+uncommitted work is not in it. A merge request number or link stops with `TARS: describing a merge
+request by number needs GitLab, which is not available yet; describe the branch instead:
+/tars-mr-describe branch`. Other text after the command is the author's note: context for the
+draft. What the author says they tested by hand is never evidence; it goes in `testing.notes` as
+`The author reports: …`. Guidelines are not read. The reply is the script's `chat` copied exactly,
+the humor warning line before it when it applies, and at most one line after it.
+
 ## Repository layout
 
 Confirmed by the format spike (step 0.4); the formats and what was tested are in
@@ -1117,4 +1197,5 @@ match `DEFAULT_CONFIG`.
 | `profile.v1.json` | 1.0 | 1.2 |
 | `review.v1.json` | 1.2 | 2.1, 2.4, 2.13 |
 | `review-draft.v1.json` | 1.1 | 2.2, 2.4 |
-| `mr.v1.json` | 1.0 | 3.2 |
+| `mr.v1.json` | 1.1 | 3.2, 3.3 |
+| `mr-draft.v1.json` | 1.0 | 3.3 |

@@ -1,13 +1,23 @@
 import type { Level, ReviewTarget } from "../review/types.ts";
 import type { Ticket } from "../ticket.ts";
 
-export const MR_SCHEMA_VERSION = "1.0";
+export const MR_SCHEMA_VERSION = "1.1";
 
 export const MR_TYPES = ["feat", "fix", "refactor", "chore", "docs", "test", "perf"] as const;
 export type MrType = (typeof MR_TYPES)[number];
 
 export const RISK_LEVELS = ["low", "medium", "high"] as const;
 export type RiskLevel = (typeof RISK_LEVELS)[number];
+
+/** The saved review a description was based on (M3). */
+export interface MrReviewRef {
+  /** Project-relative path of the review JSON. */
+  file: string;
+  level: Level;
+  createdAt: string;
+  /** The blockers and majors of that review. */
+  open: { blocker: number; major: number };
+}
 
 export interface MrTitle {
   type: MrType;
@@ -48,8 +58,8 @@ export interface MrDescription {
   createdAt: string;
   target: ReviewTarget;
   ticket: Ticket | null;
-  /** The saved review used as input; provenance only. */
-  review: { file: string; level: Level; createdAt: string } | null;
+  /** The saved review used as input; provenance, and what it left open. */
+  review: MrReviewRef | null;
   title: MrTitle;
   summary: string;
   changes: ChangeGroup[];

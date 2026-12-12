@@ -117,7 +117,7 @@ suspicion, the verification pass settles it, and no level saves one.
 |---|---|
 | M1 | Follow the TARS standard: Summary, Ticket, Changes, Reviewer guide, How it was tested, Risk and rollback are always present. Migrations and deployment notes, and Screenshots, only when relevant. No "N/A" sections. |
 | M2 | Title follows `mr.titleFormat`, default `{key} {type}: {summary}`, type from `feat`, `fix`, `refactor`, `chore`, `docs`, `test`, `perf`. With no ticket key, `{key}` and the brackets around it are left out. |
-| M3 | Inputs: diff, commits, ticket key, and the latest review JSON for the same target if one exists. |
+| M3 | Inputs: diff, commits, ticket key, and the latest review JSON for the same commits if one exists (never for the working tree). What it left open (blockers and majors) is told in chat and turned into reviewer-guide points; its findings and counts are not printed in the description. |
 | M4 | "How it was tested" is based on evidence (changed tests, test commands in commits). When there is none, the description says so. |
 | M5 | Save the draft to `.tars/mr/`. Updating the MR follows V3. When the MR already has a description, ask whether to replace it or merge with it. |
 

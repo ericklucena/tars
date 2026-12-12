@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tars.invalid/schemas/mr-draft.v1.json",
+  "title": "TARS MR description draft",
+  "description": "What the model writes to .tars/drafts/mr.json; the mr script builds the description from it.",
+  "x-schemaVersion": "1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "summary", "changes", "reviewerGuide", "testing", "risk"],
+  "properties": {
+    "title": {
+      "description": "The title's parts; the script builds the whole title from mr.titleFormat and the ticket key.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "summary"],
+      "properties": {
+        "type": {
+          "description": "Kind of change.",
+          "enum": ["feat", "fix", "refactor", "chore", "docs", "test", "perf"]
+        },
+        "summary": {
+          "description": "The title's summary, one line.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[^\\r\\n]+$"
+        }
+      }
+    },
+    "summary": {
+      "description": "Markdown: why the change exists.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "changes": {
+      "description": "What changed, grouped by area.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": {
+        "description": "A group of changes.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["area", "items"],
+        "properties": {
+          "area": {
+            "description": "The area, one line.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "^[^\\r\\n]+$"
+          },
+          "items": {
+            "description": "What changed in the area.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 15,
+            "items": {
+              "description": "One change, Markdown.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          }
+        }
+      }
+    },
+    "reviewerGuide": {
+      "description": "Where a reviewer should start, and what matters.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "focus"],
+      "properties": {
+        "start": {
+          "description": "Files to open first.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "description": "A file and why.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["file", "note"],
+            "properties": {
+              "file": {
+                "description": "Project-relative path.",
+                "$ref": "#/$defs/relPath"
+              },
+              "note": {
+                "description": "Why start here.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              }
+            }
+          }
+        },
+        "focus": {
+          "description": "What deserves attention, one line each.",
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 5,
+          "items": {
+            "description": "One point.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "pattern": "^[^\\r\\n]+$"
+          }
+        }
+      }
+    },
+    "testing": {
+      "description": "How the change was tested (M4).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["evidence"],
+      "properties": {
+        "evidence": {
+          "description": "What shows the change was tested; empty when nothing does.",
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 10,
+          "items": {
+            "oneOf": [
+              {
+                "description": "A changed test file.",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "file", "note"],
+                "properties": {
+                  "kind": {
+                    "description": "Kind of evidence.",
+                    "const": "test-file"
+                  },
+                  "file": {
+                    "description": "Project-relative path.",
+                    "$ref": "#/$defs/relPath"
+                  },
+                  "note": {
+                    "description": "What it covers.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                }
+              },
+              {
+                "description": "A commit that ran or added tests.",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "sha", "note"],
+                "properties": {
+                  "kind": {
+                    "description": "Kind of evidence.",
+                    "const": "commit"
+                  },
+                  "sha": {
+                    "description": "The commit, as a prefix of 7 to 40 lower-case hex characters; the script expands it.",
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{7,40}$"
+                  },
+                  "note": {
+                    "description": "What it shows.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "notes": {
+          "description": "Markdown: anything else about testing.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        }
+      }
+    },
+    "risk": {
+      "description": "Risk and rollback.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "reason", "rollback"],
+      "properties": {
+        "level": {
+          "description": "How risky the change is.",
+          "enum": ["low", "medium", "high"]
+        },
+        "reason": {
+          "description": "Why the risk is that level.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "rollback": {
+          "description": "How to undo the change.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      }
+    },
+    "deployment": {
+      "description": "Markdown: migrations, config and deployment notes. Absent when not relevant.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "screenshots": {
+      "description": "Screens to capture. Absent when the change has no UI.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "description": "One screen.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "pattern": "^[^\\r\\n]+$"
+      }
+    }
+  },
+  "$defs": {
+    "relPath": {
+      "description": "Project-relative path with / separators, no leading / and no .. segment.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*\\\\)(?!(?:.*/)?\\.\\.(?:/|$)).+$"
+    }
+  }
+}

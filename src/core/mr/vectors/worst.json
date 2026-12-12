@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "1.1",
   "tool": {
     "name": "tars",
     "version": "0.3.0"
@@ -54,7 +54,11 @@
   "review": {
     "file": ".tars/reviews/2026-12-10T14-30-05-feature-abc-123-login.json",
     "level": "deep",
-    "createdAt": "2026-12-10T14:30:05+01:00"
+    "createdAt": "2026-12-10T14:30:05+01:00",
+    "open": {
+      "blocker": 1,
+      "major": 2
+    }
   },
   "title": {
     "type": "refactor",

@@ -33,7 +33,16 @@ export function renderMrChat(mr: MrDescription, savedMd: string): string {
     `Sections: ${sections(mr).join(", ")}`,
   ];
   if (mr.testing.evidence.length === 0) out.push("No evidence of testing found.");
-  if (mr.review !== null) out.push(`Based on review: ${code(mr.review.file)}`);
+  if (mr.review !== null) {
+    out.push(`Based on review: ${code(mr.review.file)}`);
+    const { blocker, major } = mr.review.open;
+    const open = [blocker > 0 ? `blocker ${blocker}` : "", major > 0 ? `major ${major}` : ""];
+    if (blocker > 0 || major > 0) {
+      out.push(
+        `Open in that review: ${open.filter(Boolean).join(" · ")}. The description does not list them.`,
+      );
+    }
+  }
   out.push(`Draft: ${code(savedMd)}`);
 
   if (mr.warnings.length > 0) {

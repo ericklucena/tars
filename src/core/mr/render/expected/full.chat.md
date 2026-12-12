@@ -3,6 +3,7 @@ Title: `ABC-123 feat: Add login form`
 branch `feature/ABC-123-login` against `origin/main` · 3 files, +72 -7
 Sections: Summary, Ticket, Changes (2 areas), Reviewer guide, How it was tested, Risk and rollback, Migrations and deployment, Screenshots
 Based on review: `.tars/reviews/2026-12-10T14-30-05-feature-abc-123-login.json`
+Open in that review: major 1. The description does not list them.
 Draft: `.tars/mr/2026-12-12T10-00-00-x.md`
 
 Warnings:

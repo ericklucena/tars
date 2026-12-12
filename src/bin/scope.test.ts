@@ -56,8 +56,10 @@ test("a branch: chunks, left-out files and the target as target.mjs prints it", 
     "config",
     "guidelines",
     "ticket",
+    "review",
   ]);
   assert.equal(out.ticket, null);
+  assert.equal(out.review, null);
 });
 
 test("review.ignore: [] in the project config leaves out only binary files", () => {
@@ -257,4 +259,33 @@ test("ticket: from a keyed branch, with a link when tracker.baseUrl is set", () 
   put(dir, ".tars/config.yml", "tracker:\n  baseUrl: https://j.test\n");
   const linked = JSON.parse(run(scope, ["--branch"], dir).stdout);
   assert.equal(linked.ticket.url, "https://j.test/browse/ABC-1");
+});
+
+test("review: null without a saved review; a saved review of the same commits is reported", () => {
+  const dir = makeRepo();
+  put(dir, "a.txt", "1\n");
+  commitAll(dir, "init");
+  sh(dir, "checkout", "-q", "-b", "feature/x");
+  put(dir, "a.txt", "2\n");
+  commitAll(dir, "change");
+  assert.equal(JSON.parse(run(scope, ["--branch"], dir).stdout).review, null);
+  const { refs } = JSON.parse(run(scope, ["--branch"], dir).stdout).target;
+  put(
+    dir,
+    ".tars/reviews/2026-12-10T14-30-05-feature-x.json",
+    JSON.stringify({
+      level: "deep",
+      createdAt: "2026-12-10T14:30:05+01:00",
+      target: { kind: "branch", refs: { baseSha: refs.baseSha, headSha: refs.headSha } },
+      summary: { counts: { blocker: 0, major: 1, minor: 4, nit: 0 } },
+    }),
+  );
+  assert.deepEqual(JSON.parse(run(scope, ["--branch"], dir).stdout).review, {
+    file: ".tars/reviews/2026-12-10T14-30-05-feature-x.json",
+    level: "deep",
+    createdAt: "2026-12-10T14:30:05+01:00",
+    open: { blocker: 0, major: 1 },
+  });
+  put(dir, "a.txt", "3\n");
+  assert.equal(JSON.parse(run(scope, ["--worktree"], dir).stdout).review, null);
 });

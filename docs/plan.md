@@ -45,7 +45,7 @@ embed them.
 - [x] **3.2 MR description schema and renderers (M, spec).** `schemas/mr.v1.json`, its types,
   test vectors, and `md` and `chat` renderers with snapshots. The sections of M1, the title of
   M2 from `mr.titleFormat`, and test evidence of M4, including the "no evidence" case.
-- [ ] **3.3 `/tars-mr-describe` (M, spec).** Command, skill and script: target, commits, ticket
+- [x] **3.3 `/tars-mr-describe` (M, spec).** Command, skill and script: target, commits, ticket
   key (3.1), the latest saved review for the same target if any (M3), the draft validated and
   saved to `.tars/mr/` (M5, draft half). Without `glab` nothing is missing: posting is slice 4.
 - [ ] **3.4 MR description evaluation (M, spec).** Fixtures on `evals/repos/` and a checker for
@@ -106,6 +106,14 @@ Wanted but not planned into steps yet. Each says what it is and what it waits fo
 
 Work on the codebase itself that no step owns. Each item says what was seen, what is known, what
 is not, and the options, so it can be picked up cold.
+
+- **Claude Code prefers skills to commands (seen in 3.3).** Its plugin reference says commands
+  "have been merged into skills" and to prefer `skills/` for new plugins; `commands/` still works.
+  Junie documents commands (`description`, `allowPromptArgument`) and has no `argument-hint`, and a
+  TARS command is the short entry point both tools show (extension-format.md § Components). Not
+  known: whether `commands/` is deprecated in Claude Code or only discouraged. Options: keep the
+  command-plus-skill pattern; or drop the commands and rely on the skills' own `/tars:<name>` and
+  Junie's `/<skill-name>` (the names would then be the skills', for example `tars-mr-description`).
 
 - **Later steps to adjust after 0.4.** Commands from 2.x on take free text only (see the rules in
   extension-format.md), and an evaluation run cannot call a command by name in Junie. Junie CLI

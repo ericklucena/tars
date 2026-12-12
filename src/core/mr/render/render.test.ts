@@ -118,6 +118,30 @@ test("chat: no key leaves the key part out; the evidence and review lines are co
   assert.ok(full.some((l) => l.startsWith("Based on review: `.tars/reviews/")));
 });
 
+test("chat: what the review left open is told, in counts, only when there is some", () => {
+  const line = (mr: MrDescription): string | undefined =>
+    renderMrChat(mr, POINTER)
+      .split("\n")
+      .find((l) => l.startsWith("Open in that review"));
+  const full = vector("full");
+  assert.equal(line(full), "Open in that review: major 1. The description does not list them.");
+  assert.equal(
+    line(vector("worst")),
+    "Open in that review: blocker 1 · major 2. The description does not list them.",
+  );
+  const review = full.review as NonNullable<typeof full.review>;
+  const blockerOnly = { ...full, review: { ...review, open: { blocker: 2, major: 0 } } };
+  assert.equal(
+    line(blockerOnly),
+    "Open in that review: blocker 2. The description does not list them.",
+  );
+  assert.equal(line({ ...full, review: { ...review, open: { blocker: 0, major: 0 } } }), undefined);
+  assert.equal(line({ ...full, review: null }), undefined);
+  const lines = renderMrChat(full, POINTER).split("\n");
+  const at = lines.findIndex((l) => l.startsWith("Based on review"));
+  assert.ok(lines[at + 1]?.startsWith("Open in that review"));
+});
+
 test("chat: warnings are capped and counted", () => {
   const chat = renderMrChat(vector("worst"), POINTER);
   const listed = chat.split("\n").filter((l) => l.startsWith("warning number "));

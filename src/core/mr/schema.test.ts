@@ -132,6 +132,15 @@ rejects("a test-file evidence item with a hash", (r) => {
 rejects("a path that leaves the project", (r) => {
   r.reviewerGuide.start[0].file = "../secret";
 });
+rejects("a review reference without what it left open", (r) => {
+  delete r.review.open;
+});
+rejects("a negative open count", (r) => {
+  r.review.open.major = -1;
+});
+rejects("an extra key in what is open", (r) => {
+  r.review.open.minor = 1;
+});
 rejects("a ticket without others", (r) => {
   delete r.ticket.others;
 });

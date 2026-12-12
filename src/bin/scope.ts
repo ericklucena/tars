@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { ConfigReadError, formatProblems } from "../core/config/load.ts";
 import { loadContext, projectRoot } from "../core/context.ts";
+import { latestReview } from "../core/review/latest.ts";
 import { reviewScope } from "../core/review/scope.ts";
 import { ProfileError } from "../core/stacks/profiles.ts";
 import { GitError, GitMissingError } from "../core/target/git.ts";
@@ -43,7 +44,8 @@ async function main(): Promise<number> {
     const { chunks, notReviewed } = reviewScope(target.files, ctx.config.review.ignore);
     const guidelines = ctx.layers.flatMap((l) => l.sources);
     const ticket = ticketOf(target, ctx.config.tracker);
-    const out = { target, chunks, notReviewed, config: ctx.config, guidelines, ticket };
+    const review = await latestReview(root, target);
+    const out = { target, chunks, notReviewed, config: ctx.config, guidelines, ticket, review };
     process.stdout.write(`${JSON.stringify(out)}\n`);
     return 0;
   } catch (e) {

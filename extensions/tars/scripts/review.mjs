@@ -16367,11 +16367,11 @@ ${problem.message}`;
   }
   return out;
 }
-function formatProblems(problems, draftPath) {
+function formatProblems(problems, draftPath, script = "review") {
   const lines = problems.slice(0, MAX_LINES).map((p) => `draft: ${p.path === "" ? "" : `${p.path}: `}${p.message}`);
   if (problems.length > MAX_LINES) lines.push(`draft: \u2026 and ${problems.length - MAX_LINES} more`);
   const n = problems.length;
-  lines.push(`review: ${n} ${n === 1 ? "problem" : "problems"}; fix ${draftPath} and run again`);
+  lines.push(`${script}: ${n} ${n === 1 ? "problem" : "problems"}; fix ${draftPath} and run again`);
   return `${lines.join("\n")}
 `;
 }
