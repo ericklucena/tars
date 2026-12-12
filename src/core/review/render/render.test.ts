@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { cell, code, fence } from "../../markdown.ts";
 import type { Counts, Finding, NotReviewed, Review } from "../types.ts";
 import { CHAT_FINDINGS, renderChat } from "./chat.ts";
+import { renderHtml } from "./html.ts";
 import { renderMarkdown } from "./markdown.ts";
 import {
   countsText,
@@ -30,9 +31,10 @@ function expected(name: string, actual: string): void {
 }
 
 for (const name of VECTORS) {
-  test(`snapshot: ${name}, chat and Markdown`, () => {
+  test(`snapshot: ${name}, chat, Markdown and HTML`, () => {
     expected(`${name}.chat.md`, renderChat(vector(name), POINTER));
     expected(`${name}.md`, renderMarkdown(vector(name)));
+    expected(`${name}.html`, renderHtml(vector(name)));
   });
 }
 
@@ -171,6 +173,103 @@ test("markdown: evidence with a fence gets a longer one, table cells escape |", 
 
 test("neither renderer adds humor words", () => {
   for (const name of VECTORS) {
-    assert.ok(!/humor/i.test(renderChat(vector(name), POINTER) + renderMarkdown(vector(name))));
+    assert.ok(
+      !/humor/i.test(
+        renderChat(vector(name), POINTER) + renderMarkdown(vector(name)) + renderHtml(vector(name)),
+      ),
+    );
   }
+});
+
+const URL_ = "file:///p/.tars/reviews/2026-12-10T14-30-05-x.html";
+
+test("chat: the html line is last, and the worst case still fits on one screen", () => {
+  const review: Review = {
+    ...vector("standard"),
+    findings: many(25),
+    coverage: { notReviewed: [{ path: "a", reason: "ignored" }] },
+    ticketAlignment: { status: "skipped", reason: "no ticket reader is available" },
+    warnings: ["w1", "w2", "w3", "w4", "w5", "w6"],
+  };
+  const out = renderChat(review, POINTER, URL_);
+  assert.ok(out.endsWith(`Open in a browser: <${URL_}>\n`));
+  assert.ok(out.trimEnd().split("\n").length <= 24, out);
+  assert.ok(!renderChat(review, POINTER).includes("Open in a browser"));
+});
+
+test("html: self-contained, with a content security policy", () => {
+  for (const name of VECTORS) {
+    const out = renderHtml(vector(name));
+    assert.ok(out.startsWith("<!DOCTYPE html>"));
+    assert.ok(out.includes(`content="default-src 'none'; style-src 'unsafe-inline'"`));
+    for (const bad of ["<script", " src=", 'href="http', "@import", "url("]) {
+      assert.ok(!out.includes(bad), `${name}: ${bad}`);
+    }
+  }
+});
+
+test("html: model text and paths are escaped everywhere", () => {
+  const review = vector("full");
+  const x = "<script>alert(1)</script>";
+  const f = review.findings[0] as Finding;
+  review.summary.headline = x;
+  review.warnings = [x];
+  review.coverage.notReviewed[0] = { path: x, reason: "binary", detail: x };
+  review.findings[0] = {
+    ...f,
+    title: x,
+    detail: x,
+    evidence: x,
+    location: { ...f.location, file: x },
+    suggestion: { text: x, code: x, original: x },
+  };
+  assert.ok(!renderHtml(review).includes("<script"));
+});
+
+test("html: sections are left out when they do not apply", () => {
+  const empty = renderHtml(vector("quick-empty"));
+  for (const heading of [
+    "<h2>Findings</h2>",
+    "<h2>Not reviewed</h2>",
+    "<h2>Warnings</h2>",
+    "Ticket alignment",
+  ]) {
+    assert.ok(!empty.includes(heading), heading);
+  }
+  assert.ok(empty.includes("not run"));
+  const full = renderHtml(vector("full"));
+  for (const heading of [
+    "<h2>Findings</h2>",
+    "<h2>Not reviewed</h2>",
+    "<h2>Warnings</h2>",
+    "Ticket alignment",
+  ]) {
+    assert.ok(full.includes(heading), heading);
+  }
+});
+
+test("html: rule text for a project rule only, related places, before and after", () => {
+  assert.equal(renderHtml(vector("full")).split("<blockquote>").length - 1, 1);
+  assert.ok(!renderHtml(vector("standard")).includes("<blockquote>"));
+  assert.ok(renderHtml(vector("related")).includes("<strong>Related:</strong>"));
+  const suggestion = renderHtml(vector("suggestion"));
+  assert.ok(suggestion.includes("<p>Before:</p>") && suggestion.includes("<p>After:</p>"));
+  // F2 has code but no original: one Before/After pair in the whole review.
+  assert.equal(suggestion.split("<p>Before:</p>").length - 1, 1);
+});
+
+test("html: language class from the file, index links match the sections", () => {
+  const out = renderHtml(vector("standard"));
+  assert.ok(out.includes('<code class="language-java">'));
+  const review = vector("standard");
+  const f = review.findings[0] as Finding;
+  review.findings[0] = { ...f, location: { file: "Dockerfile" } };
+  assert.ok(renderHtml(review).includes("<pre><code>"));
+  for (const id of review.findings.map((x) => x.id)) {
+    assert.ok(out.includes(`href="#${id}"`) && out.includes(`id="${id}"`), id);
+  }
+});
+
+test("html: the same review gives the same bytes", () => {
+  assert.equal(renderHtml(vector("full")), renderHtml(vector("full")));
 });

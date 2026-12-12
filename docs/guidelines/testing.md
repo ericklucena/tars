@@ -68,9 +68,9 @@ Review JSON files used by the renderer and validator tests are test vectors. A v
 edited to make a test pass: if the vector is wrong, fix it in its own change and say why. The
 review vectors are in `src/core/review/vectors/`.
 
-The renderer tests compare each vector's chat block and Markdown file with the saved outputs in
-`src/core/review/render/expected/`. `TARS_UPDATE_EXPECTED=1 npm test` rewrites them; a missing
-file fails the test. A change to an expected file is reviewed like code.
+The renderer tests compare each vector's chat block, Markdown file and HTML file with the saved
+outputs in `src/core/review/render/expected/`. `TARS_UPDATE_EXPECTED=1 npm test` rewrites them; a
+missing file fails the test. A change to an expected file is reviewed like code.
 
 ## Evaluation suite
 

@@ -1,7 +1,7 @@
 import { readFile, realpath, unlink } from "node:fs/promises";
 import { homedir } from "node:os";
 import { resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { ConfigReadError } from "../core/config/load.ts";
 import { loadContext, projectRoot } from "../core/context.ts";
@@ -11,6 +11,7 @@ import { buildReview, type Draft } from "../core/review/draft.ts";
 import { formatProblems } from "../core/review/errors.ts";
 import { withOriginals } from "../core/review/original.ts";
 import { renderChat } from "../core/review/render/chat.ts";
+import { renderHtml } from "../core/review/render/html.ts";
 import { renderMarkdown } from "../core/review/render/markdown.ts";
 import { reviewScope } from "../core/review/scope.ts";
 import { gitSource } from "../core/review/source.ts";
@@ -114,17 +115,20 @@ async function main(): Promise<number> {
     const bug = validateReview(review)[0];
     if (bug) return fail(`internal error: ${bug.path}: ${bug.message}`, 2);
 
-    // html arrives with 2.14; gitlab is never rendered here (posting needs a preview first).
+    // gitlab is never rendered here (posting needs a preview first).
     const { renderers } = ctx.config.review;
     const hasMd = renderers.includes("md");
     const files = [{ ext: "json", content: `${JSON.stringify(review, null, 2)}\n` }];
     if (hasMd) files.push({ ext: "md", content: renderMarkdown(review) });
+    if (renderers.includes("html")) files.push({ ext: "html", content: renderHtml(review) });
     const written = await writeOutput({ root, type: "reviews", label: target.label, files });
     await unlink(real);
     const leftover =
       review.level === "deep"
         ? await removeSpecialistFiles(resolve(root, ".tars/drafts")).catch(() => [])
         : [];
+    const htmlFile = written.files.find((f) => f.endsWith(".html"));
+    const html = htmlFile === undefined ? undefined : pathToFileURL(htmlFile).href;
     const out = {
       base: written.base,
       files: written.files,
@@ -134,8 +138,9 @@ async function main(): Promise<number> {
       notReviewed: review.coverage.notReviewed.length,
       gitignoreCreated,
       ...(leftover.length > 0 ? { leftover } : {}),
+      ...(html === undefined ? {} : { html }),
       ...(renderers.includes("chat")
-        ? { chat: renderChat(review, `${written.base}.${hasMd ? "md" : "json"}`) }
+        ? { chat: renderChat(review, `${written.base}.${hasMd ? "md" : "json"}`, html) }
         : {}),
     };
     process.stdout.write(`${JSON.stringify(out)}\n`);

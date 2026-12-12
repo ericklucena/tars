@@ -1,16 +1,14 @@
 import { cell, code, fence, fenceLang } from "../../markdown.ts";
 import type { Finding, Review } from "../types.ts";
-import { countsText, locationText, plural, statsText, targetText, verdict } from "./words.ts";
-
-const sha = (s: string): string => s.slice(0, 7);
-
-function targetRow(review: Review): string {
-  const { refs } = review.target;
-  const text = targetText(review.target);
-  return refs.headSha === null
-    ? text
-    : `${text} (${code(`${sha(refs.baseSha)}..${sha(refs.headSha)}`)})`;
-}
+import {
+  countsText,
+  locationText,
+  plural,
+  relatedText,
+  statsText,
+  targetRowText,
+  verdict,
+} from "./words.ts";
 
 function finding(f: Finding): string[] {
   const area = f.reviewer ? `${f.area} (reviewer)` : f.area;
@@ -38,11 +36,7 @@ function finding(f: Finding): string[] {
   if (f.related && f.related.length > 0) {
     out.push("**Related:**", "");
     for (const r of f.related) {
-      const lines =
-        r.startLine === undefined || r.endLine === undefined
-          ? r.file
-          : `${r.file}:${r.startLine === r.endLine ? r.startLine : `${r.startLine}-${r.endLine}`}`;
-      out.push(`- ${code(lines)}`, "", fence(r.evidence, "  ", fenceLang(r.file)), "");
+      out.push(`- ${code(relatedText(r))}`, "", fence(r.evidence, "  ", fenceLang(r.file)), "");
     }
   }
   return out;
@@ -60,7 +54,7 @@ export function renderMarkdown(review: Review): string {
     "",
     "| | |",
     "|---|---|",
-    `| Target | ${cell(targetRow(review))} |`,
+    `| Target | ${cell(targetRowText(review.target))} |`,
     `| Changes | ${statsText(target)} |`,
     `| Level | ${review.level} |`,
     `| Findings | ${countsText(summary.counts)} |`,

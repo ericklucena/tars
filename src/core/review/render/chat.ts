@@ -18,9 +18,10 @@ export const CHAT_WARNINGS = 3;
 
 /**
  * The chat block: one screen (N9, at most 24 lines), no humor. `fullReview` is the
- * project-relative path of the saved file it points at.
+ * project-relative path of the saved file it points at; `htmlUrl`, when the HTML file was
+ * written, is its `file://` URL, listed last as an autolink.
  */
-export function renderChat(review: Review, fullReview: string): string {
+export function renderChat(review: Review, fullReview: string, htmlUrl?: string): string {
   const { summary, findings, verification, coverage, ticketAlignment, warnings } = review;
   const out: string[] = [
     `**${verdict(summary.counts)}** ${summary.headline}`,
@@ -55,6 +56,7 @@ export function renderChat(review: Review, fullReview: string): string {
     footer.push(`… ${warnings.length - CHAT_WARNINGS} more warnings in the full review`);
   }
   footer.push(`Full review: ${code(fullReview)}`);
+  if (htmlUrl !== undefined) footer.push(`Open in a browser: <${htmlUrl}>`);
 
   out.push("", ...footer);
   return `${out.join("\n")}\n`;

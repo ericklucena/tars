@@ -7,11 +7,13 @@ import {
   readdirSync,
   readFileSync,
   realpathSync,
+  renameSync,
   symlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 import { validateReview } from "../core/review/validate.ts";
 import { commitAll, makeRepo, put, sh } from "../core/target/test-repo.ts";
 
@@ -364,14 +366,57 @@ test("review.renderers [chat]: only the JSON is written and chat points at it", 
   assert.ok(out.chat.endsWith(`Full review: \`${out.base}.json\`\n`));
 });
 
-test("review.renderers with html and gitlab: both are left to later steps", () => {
+test("review.renderers [chat, md, html]: three files, one base name, a link in the chat", () => {
+  const dir = repo();
+  withRenderers(dir, "[chat, md, html]");
+  writeDraft(dir, draft());
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.deepEqual(
+    out.files,
+    ["json", "md", "html"].map((e) => join(dir, `${out.base}.${e}`)),
+  );
+  assert.equal(out.html, pathToFileURL(out.files[2]).href);
+  assert.ok(out.chat.endsWith(`Open in a browser: <${out.html}>\n`));
+  assert.ok(readFileSync(out.files[2], "utf8").startsWith("<!DOCTYPE html>"));
+});
+
+test("review.renderers with html and gitlab: html is written, gitlab is not rendered", () => {
   const dir = repo();
   withRenderers(dir, "[chat, html, gitlab]");
   writeDraft(dir, draft());
   const r = run(["--draft", DRAFT, "--branch"], dir);
   assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(reviewFiles(dir), ["json"]);
-  assert.equal(typeof JSON.parse(r.stdout).chat, "string");
+  const out = JSON.parse(r.stdout);
+  assert.deepEqual(reviewFiles(dir).sort(), ["html", "json"]);
+  assert.ok(out.chat.includes(`Full review: \`${out.base}.json\``));
+});
+
+test("review.renderers [html]: no chat key, an html key", () => {
+  const dir = repo();
+  withRenderers(dir, "[html]");
+  writeDraft(dir, draft());
+  const out = JSON.parse(run(["--draft", DRAFT, "--branch"], dir).stdout);
+  assert.equal("chat" in out, false);
+  assert.match(out.html, /^file:\/\/\/.*\.html$/);
+});
+
+test("a project path with a space: the html URL is percent-encoded", () => {
+  const made = repo();
+  const dir = `${made}-with space`;
+  renameSync(made, dir);
+  withRenderers(dir, "[html]");
+  writeDraft(dir, draft());
+  const out = JSON.parse(run(["--draft", DRAFT, "--branch"], dir).stdout);
+  assert.ok(out.html.includes("-with%20space/"), out.html);
+});
+
+test("default renderers: no html key", () => {
+  const dir = repo();
+  writeDraft(dir, draft());
+  const out = JSON.parse(run(["--draft", DRAFT, "--branch"], dir).stdout);
+  assert.equal("html" in out, false);
 });
 
 test("files the scope leaves out are in the saved coverage without the draft naming them", () => {

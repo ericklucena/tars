@@ -2703,10 +2703,10 @@ var require_validate = __commonJS({
         else
           this.params = obj;
       }
-      block$data(valid, codeBlock, $dataValid = codegen_1.nil) {
+      block$data(valid, codeBlock2, $dataValid = codegen_1.nil) {
         this.gen.block(() => {
           this.check$data(valid, $dataValid);
-          codeBlock();
+          codeBlock2();
         });
       }
       check$data(valid = codegen_1.nil, $dataValid = codegen_1.nil) {
@@ -14850,7 +14850,7 @@ var require_dist = __commonJS({
 import { readFile as readFile8, realpath as realpath3, unlink as unlink3 } from "node:fs/promises";
 import { homedir } from "node:os";
 import { resolve as resolve4, sep as sep2 } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
 // src/core/config/load.ts
@@ -16263,7 +16263,7 @@ var AREAS = [
 var byCodePoint = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 var byNotReviewedPath = (a, b) => byCodePoint(a.path, b.path);
 function sortFindings(findings) {
-  return findings.map((finding2, index) => ({ finding: finding2, index })).sort((a, b) => {
+  return findings.map((finding3, index) => ({ finding: finding3, index })).sort((a, b) => {
     const x = a.finding;
     const y = b.finding;
     return SEVERITIES.indexOf(x.severity) - SEVERITIES.indexOf(y.severity) || byCodePoint(x.location.file, y.location.file) || (x.location.startLine ?? 0) - (y.location.startLine ?? 0) || byCodePoint(x.title, y.title) || a.index - b.index;
@@ -16456,11 +16456,20 @@ function notReviewedText(list2) {
   return `${list2.length} ${list2.length === 1 ? "file" : "files"} (${parts.join(", ")})`;
 }
 var plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+var sha = (s) => s.slice(0, 7);
+function targetRowText(t) {
+  const text = targetText(t);
+  return t.refs.headSha === null ? text : `${text} (${code2(`${sha(t.refs.baseSha)}..${sha(t.refs.headSha)}`)})`;
+}
+function relatedText(r) {
+  if (r.startLine === void 0 || r.endLine === void 0) return r.file;
+  return `${r.file}:${r.startLine === r.endLine ? r.startLine : `${r.startLine}-${r.endLine}`}`;
+}
 
 // src/core/review/render/chat.ts
 var CHAT_FINDINGS = 10;
 var CHAT_WARNINGS = 3;
-function renderChat(review2, fullReview) {
+function renderChat(review2, fullReview, htmlUrl) {
   const { summary, findings, verification, coverage, ticketAlignment, warnings } = review2;
   const out = [
     `**${verdict(summary.counts)}** ${summary.headline}`,
@@ -16493,19 +16502,236 @@ function renderChat(review2, fullReview) {
     footer.push(`\u2026 ${warnings.length - CHAT_WARNINGS} more warnings in the full review`);
   }
   footer.push(`Full review: ${code2(fullReview)}`);
+  if (htmlUrl !== void 0) footer.push(`Open in a browser: <${htmlUrl}>`);
   out.push("", ...footer);
   return `${out.join("\n")}
 `;
 }
 
-// src/core/review/render/markdown.ts
-var sha = (s) => s.slice(0, 7);
-function targetRow(review2) {
-  const { refs } = review2.target;
-  const text = targetText(review2.target);
-  return refs.headSha === null ? text : `${text} (${code2(`${sha(refs.baseSha)}..${sha(refs.headSha)}`)})`;
+// src/core/html.ts
+function escapeHtml(text) {
+  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 }
+var ESC_OPEN = "\uE000";
+var ESC_CLOSE = "\uE001";
+function plainText(text) {
+  const kept = text.replaceAll(ESC_OPEN, "").replaceAll(ESC_CLOSE, "").replace(/\\([!-/:-@[-`{-~])/g, (_, c) => `${ESC_OPEN}${c.charCodeAt(0)}${ESC_CLOSE}`);
+  return escapeHtml(kept).replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/g, "<strong>$1</strong>").replace(/\*(?=[^\s*])(.+?)(?<=[^\s*])\*/g, "<em>$1</em>").replace(new RegExp(`${ESC_OPEN}(\\d+)${ESC_CLOSE}`, "g"), (_, n) => `&#${n};`);
+}
+function spanText(text) {
+  const t = text.replaceAll("\n", " ");
+  return t.length > 2 && t.startsWith(" ") && t.endsWith(" ") && t.trim() !== "" ? t.slice(1, -1) : t;
+}
+function inlineMarkdown(text) {
+  let out = "";
+  let plain = "";
+  let i = 0;
+  while (i < text.length) {
+    if (text[i] === "\\" && i + 1 < text.length) {
+      plain += text.slice(i, i + 2);
+      i += 2;
+      continue;
+    }
+    if (text[i] !== "`") {
+      plain += text[i];
+      i++;
+      continue;
+    }
+    let n = 0;
+    while (text[i + n] === "`") n++;
+    const run = "`".repeat(n);
+    let close = -1;
+    for (let j = i + n; j < text.length; ) {
+      if (text[j] !== "`") {
+        j++;
+        continue;
+      }
+      let m = 0;
+      while (text[j + m] === "`") m++;
+      if (m === n) {
+        close = j;
+        break;
+      }
+      j += m;
+    }
+    if (close < 0) {
+      plain += run;
+      i += n;
+      continue;
+    }
+    out += `${plainText(plain)}<code>${escapeHtml(spanText(text.slice(i + n, close)))}</code>`;
+    plain = "";
+    i = close + n;
+  }
+  return out + plainText(plain);
+}
+function blockMarkdown(text) {
+  return text.split(/\n[ \t]*\n/).map((p) => p.trim()).filter((p) => p !== "").map((p) => `<p>${p.split("\n").map(inlineMarkdown).join("<br>\n")}</p>`).join("\n");
+}
+function codeBlock(text, lang = "") {
+  const cls = /^[a-z0-9]+$/.test(lang) ? ` class="language-${lang}"` : "";
+  return `<pre><code${cls}>${escapeHtml(text)}</code></pre>`;
+}
+
+// src/core/review/render/html.ts
+var CSS = `
+:root { --fg: #1f2328; --bg: #fff; --muted: #59636e; --line: #d1d9e0; --code: #f6f8fa;
+  --blocker: #cf222e; --major: #bc4c00; --minor: #9a6700; --nit: #59636e; }
+@media (prefers-color-scheme: dark) {
+  :root { --fg: #e6edf3; --bg: #0d1117; --muted: #9198a1; --line: #3d444d; --code: #161b22;
+    --blocker: #ff7b72; --major: #ffa657; --minor: #e3b341; --nit: #9198a1; }
+}
+body { font: 16px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg);
+  max-width: 70ch; margin: 2rem auto; padding: 0 1rem; }
+h1 { font-size: 1.6rem; } h2 { margin-top: 2rem; border-bottom: 1px solid var(--line); }
+h3 { margin-bottom: 0.2rem; }
+table { border-collapse: collapse; } th, td { text-align: left; padding: 0.2rem 0.8rem 0.2rem 0;
+  vertical-align: top; border-bottom: 1px solid var(--line); }
+code { background: var(--code); padding: 0 0.25em; border-radius: 3px; }
+pre { background: var(--code); padding: 0.6rem; overflow-x: auto; border-radius: 4px; }
+pre code { padding: 0; background: none; }
+blockquote { margin-left: 0; padding-left: 1rem; border-left: 3px solid var(--line); color: var(--muted); }
+.meta { color: var(--muted); margin-top: 0; }
+.badge { font-weight: 600; text-transform: uppercase; font-size: 0.8em; }
+.blocker .badge, .badge.blocker { color: var(--blocker); } .major .badge, .badge.major { color: var(--major); }
+.minor .badge, .badge.minor { color: var(--minor); } .nit .badge, .badge.nit { color: var(--nit); }
+.finding { border-left: 4px solid var(--line); padding-left: 1rem; margin: 1.5rem 0; }
+.finding.blocker { border-color: var(--blocker); } .finding.major { border-color: var(--major); }
+.finding.minor { border-color: var(--minor); } .finding.nit { border-color: var(--nit); }
+@media print { body { margin: 0; max-width: none; } }
+`;
+var badge = (severity) => `<span class="badge ${severity}">${severity}</span>`;
+var row = (label, html) => `<tr><th>${label}</th><td>${html}</td></tr>`;
 function finding(f) {
+  const lang = fenceLang(f.location.file);
+  const area = f.reviewer ? `${f.area} (reviewer)` : f.area;
+  const out = [
+    `<section id="${f.id}" class="finding ${f.severity}">`,
+    `<h3>${badge(f.severity)} ${f.id} \xB7 ${inlineMarkdown(f.title)}</h3>`,
+    `<p class="meta">${inlineMarkdown(locationText(f.location))} \xB7 ${escapeHtml(area)} \xB7 confidence ${f.confidence} \xB7 rule <code>${escapeHtml(f.rule)}</code></p>`,
+    blockMarkdown(f.detail)
+  ];
+  if (f.ruleText !== void 0) out.push(`<blockquote>${blockMarkdown(f.ruleText)}</blockquote>`);
+  out.push(codeBlock(f.evidence, lang));
+  if (f.suggestion) {
+    const { text, original, code: after } = f.suggestion;
+    out.push(`<p><strong>Suggestion:</strong> ${inlineMarkdown(text)}</p>`);
+    if (after !== void 0 && original !== void 0) {
+      out.push("<p>Before:</p>", codeBlock(original, lang), "<p>After:</p>");
+    }
+    if (after !== void 0) out.push(codeBlock(after, lang));
+  }
+  if (f.related && f.related.length > 0) {
+    out.push("<p><strong>Related:</strong></p>", "<ul>");
+    for (const r of f.related) {
+      out.push(
+        `<li><code>${escapeHtml(relatedText(r))}</code>`,
+        codeBlock(r.evidence, fenceLang(r.file)),
+        "</li>"
+      );
+    }
+    out.push("</ul>");
+  }
+  out.push("</section>");
+  return out;
+}
+function renderHtml(review2) {
+  const { summary, findings, verification, coverage, ticketAlignment, warnings, context } = review2;
+  const { target } = review2;
+  const title = target.kind === "worktree" ? "the working tree" : target.label;
+  const heading = target.kind === "worktree" ? "the working tree" : `<code>${escapeHtml(target.label)}</code>`;
+  const out = [
+    "<!DOCTYPE html>",
+    '<html lang="en">',
+    "<head>",
+    '<meta charset="utf-8">',
+    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">`,
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>Review of ${escapeHtml(title)} \xB7 TARS</title>`,
+    `<style>${CSS}</style>`,
+    "</head>",
+    "<body>",
+    `<h1>Review of ${heading}</h1>`,
+    `<p class="verdict"><strong>${verdict(summary.counts)}</strong> ${inlineMarkdown(summary.headline)}</p>`,
+    "<table>",
+    row("Target", inlineMarkdown(targetRowText(target))),
+    row("Changes", escapeHtml(statsText(target))),
+    row("Level", review2.level),
+    row("Findings", escapeHtml(countsText(summary.counts))),
+    row(
+      "Verification",
+      verification.ran ? `${plural(verification.dropped, "finding")} dropped` : "not run"
+    )
+  ];
+  if (ticketAlignment.status === "skipped") {
+    out.push(
+      row(
+        "Ticket alignment",
+        escapeHtml(`skipped: ${ticketAlignment.reason ?? "no reason given"}`)
+      )
+    );
+  }
+  out.push(
+    row(
+      "Created",
+      escapeHtml(
+        `${review2.createdAt} \xB7 TARS ${review2.tool.version} \xB7 schema ${review2.schemaVersion}`
+      )
+    ),
+    "</table>"
+  );
+  if (findings.length > 0) {
+    out.push("<h2>Findings</h2>", "<ul>");
+    for (const f of findings) {
+      out.push(
+        `<li>${badge(f.severity)} <a href="#${f.id}">${f.id}</a> ${inlineMarkdown(locationText(f.location))} ${inlineMarkdown(f.title)}</li>`
+      );
+    }
+    out.push("</ul>");
+    for (const f of findings) out.push(...finding(f));
+  }
+  if (coverage.notReviewed.length > 0) {
+    out.push(
+      "<h2>Not reviewed</h2>",
+      "<table>",
+      "<tr><th>File</th><th>Reason</th><th>Detail</th></tr>"
+    );
+    for (const n of coverage.notReviewed) {
+      const detail = n.detail === void 0 ? "" : n.reason === "ignored" ? `<code>${escapeHtml(n.detail)}</code>` : escapeHtml(n.detail);
+      out.push(
+        `<tr><td><code>${escapeHtml(n.path)}</code></td><td>${n.reason}</td><td>${detail}</td></tr>`
+      );
+    }
+    out.push("</table>");
+  }
+  if (warnings.length > 0) {
+    out.push(
+      "<h2>Warnings</h2>",
+      "<ul>",
+      ...warnings.map((w) => `<li>${inlineMarkdown(w)}</li>`),
+      "</ul>"
+    );
+  }
+  out.push(
+    "<h2>Sources</h2>",
+    `<p>Stacks: ${context.stacks.length > 0 ? escapeHtml(context.stacks.join(", ")) : "none"}</p>`,
+    "<ul>"
+  );
+  for (const layer of ["project", "stack", "baseline"]) {
+    const sources = context.sources.filter((s) => s.layer === layer);
+    if (sources.length === 0) continue;
+    const items = sources.map(
+      (s) => s.paths && s.paths.length > 0 ? `<code>${escapeHtml(s.id)}</code> (only ${s.paths.map((p) => `<code>${escapeHtml(p)}</code>`).join(", ")})` : `<code>${escapeHtml(s.id)}</code>`
+    );
+    out.push(`<li>${layer}: ${items.join(", ")}</li>`);
+  }
+  out.push("</ul>", "</body>", "</html>");
+  return `${out.join("\n")}
+`;
+}
+
+// src/core/review/render/markdown.ts
+function finding2(f) {
   const area = f.reviewer ? `${f.area} (reviewer)` : f.area;
   const out = [
     `### ${f.id} \xB7 ${f.severity} \xB7 ${f.title}`,
@@ -16531,8 +16757,7 @@ function finding(f) {
   if (f.related && f.related.length > 0) {
     out.push("**Related:**", "");
     for (const r of f.related) {
-      const lines = r.startLine === void 0 || r.endLine === void 0 ? r.file : `${r.file}:${r.startLine === r.endLine ? r.startLine : `${r.startLine}-${r.endLine}`}`;
-      out.push(`- ${code2(lines)}`, "", fence(r.evidence, "  ", fenceLang(r.file)), "");
+      out.push(`- ${code2(relatedText(r))}`, "", fence(r.evidence, "  ", fenceLang(r.file)), "");
     }
   }
   return out;
@@ -16548,7 +16773,7 @@ function renderMarkdown(review2) {
     "",
     "| | |",
     "|---|---|",
-    `| Target | ${cell(targetRow(review2))} |`,
+    `| Target | ${cell(targetRowText(review2.target))} |`,
     `| Changes | ${statsText(target)} |`,
     `| Level | ${review2.level} |`,
     `| Findings | ${countsText(summary.counts)} |`,
@@ -16565,7 +16790,7 @@ function renderMarkdown(review2) {
   );
   if (findings.length > 0) {
     out.push("## Findings", "");
-    for (const f of findings) out.push(...finding(f));
+    for (const f of findings) out.push(...finding2(f));
   }
   if (coverage.notReviewed.length > 0) {
     out.push("## Not reviewed", "", "| File | Reason | Detail |", "|---|---|---|");
@@ -17891,9 +18116,12 @@ async function main() {
     const files = [{ ext: "json", content: `${JSON.stringify(review2, null, 2)}
 ` }];
     if (hasMd) files.push({ ext: "md", content: renderMarkdown(review2) });
+    if (renderers.includes("html")) files.push({ ext: "html", content: renderHtml(review2) });
     const written = await writeOutput({ root, type: "reviews", label: target.label, files });
     await unlink3(real);
     const leftover = review2.level === "deep" ? await removeSpecialistFiles(resolve4(root, ".tars/drafts")).catch(() => []) : [];
+    const htmlFile = written.files.find((f) => f.endsWith(".html"));
+    const html = htmlFile === void 0 ? void 0 : pathToFileURL(htmlFile).href;
     const out = {
       base: written.base,
       files: written.files,
@@ -17903,7 +18131,8 @@ async function main() {
       notReviewed: review2.coverage.notReviewed.length,
       gitignoreCreated,
       ...leftover.length > 0 ? { leftover } : {},
-      ...renderers.includes("chat") ? { chat: renderChat(review2, `${written.base}.${hasMd ? "md" : "json"}`) } : {}
+      ...html === void 0 ? {} : { html },
+      ...renderers.includes("chat") ? { chat: renderChat(review2, `${written.base}.${hasMd ? "md" : "json"}`, html) } : {}
     };
     process.stdout.write(`${JSON.stringify(out)}
 `);

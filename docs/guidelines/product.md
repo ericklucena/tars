@@ -80,7 +80,7 @@ TARS is named after the robot in *Interstellar*, and talks like it.
 | R3 | Severities are `blocker`, `major`, `minor`, `nit`, each with a fixed written definition ([below](#severities-and-confidence)). |
 | R4 | Every finding has a location, evidence from the code, a [confidence level](#severities-and-confidence) and a rule reference ([format](architecture.md#profile-rules); `baseline/general` when no rule applies). |
 | R5 | The verification pass drops findings it cannot back up with the code. The review records how many were dropped. |
-| R6 | Renderers: `chat`, `md`, `html` (opens in the browser), `gitlab` (summary note plus inline discussions; findings without a valid diff position go in the summary). |
+| R6 | Renderers: `chat`, `md`, `html` (a file to open in a browser; TARS opens nothing), `gitlab` (summary note plus inline discussions; findings without a valid diff position go in the summary). |
 | R7 | Respect `review.ignore`. Large diffs are split by file or area. Anything not reviewed is listed in the output, never skipped silently. |
 | R8 | Posting to GitLab is idempotent: re-running on the same MR updates TARS's earlier comments instead of duplicating them. |
 | R9 | At `deep`, check the change against the ticket when T3 is available, otherwise record that the check was skipped. |

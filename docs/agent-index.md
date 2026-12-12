@@ -93,7 +93,7 @@ the steps in [plan.md](plan.md) create them.
 |---|---|
 | Schema | `schemas/review.v1.json`, `schemas/review-draft.v1.json` |
 | Code | `src/core/review/`, `src/bin/review.ts`, `src/bin/scope.ts`, `src/core/glob.ts` |
-| Renderers (chat, Markdown) and shared Markdown helpers | `src/core/review/render/`, `src/core/markdown.ts` |
+| Renderers (chat, Markdown, HTML) and shared Markdown and HTML helpers | `src/core/review/render/`, `src/core/markdown.ts`, `src/core/html.ts` |
 | Command and skill | `extensions/tars/commands/tars-review.md`, `extensions/tars/skills/tars-code-review/SKILL.md`, `src/dev/docs/review-skill.test.ts` |
 | The five `deep` specialists | `extensions/tars/agents/`, `src/core/review/specialists.ts`, `src/dev/docs/agents.test.ts` |
 | Test vectors and expected renderer outputs | `src/core/review/vectors/`, `src/core/review/render/expected/` |

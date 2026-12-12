@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review of feature/ABC-123-login · TARS</title>
+<style>
+:root { --fg: #1f2328; --bg: #fff; --muted: #59636e; --line: #d1d9e0; --code: #f6f8fa;
+  --blocker: #cf222e; --major: #bc4c00; --minor: #9a6700; --nit: #59636e; }
+@media (prefers-color-scheme: dark) {
+  :root { --fg: #e6edf3; --bg: #0d1117; --muted: #9198a1; --line: #3d444d; --code: #161b22;
+    --blocker: #ff7b72; --major: #ffa657; --minor: #e3b341; --nit: #9198a1; }
+}
+body { font: 16px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg);
+  max-width: 70ch; margin: 2rem auto; padding: 0 1rem; }
+h1 { font-size: 1.6rem; } h2 { margin-top: 2rem; border-bottom: 1px solid var(--line); }
+h3 { margin-bottom: 0.2rem; }
+table { border-collapse: collapse; } th, td { text-align: left; padding: 0.2rem 0.8rem 0.2rem 0;
+  vertical-align: top; border-bottom: 1px solid var(--line); }
+code { background: var(--code); padding: 0 0.25em; border-radius: 3px; }
+pre { background: var(--code); padding: 0.6rem; overflow-x: auto; border-radius: 4px; }
+pre code { padding: 0; background: none; }
+blockquote { margin-left: 0; padding-left: 1rem; border-left: 3px solid var(--line); color: var(--muted); }
+.meta { color: var(--muted); margin-top: 0; }
+.badge { font-weight: 600; text-transform: uppercase; font-size: 0.8em; }
+.blocker .badge, .badge.blocker { color: var(--blocker); } .major .badge, .badge.major { color: var(--major); }
+.minor .badge, .badge.minor { color: var(--minor); } .nit .badge, .badge.nit { color: var(--nit); }
+.finding { border-left: 4px solid var(--line); padding-left: 1rem; margin: 1.5rem 0; }
+.finding.blocker { border-color: var(--blocker); } .finding.major { border-color: var(--major); }
+.finding.minor { border-color: var(--minor); } .finding.nit { border-color: var(--nit); }
+@media print { body { margin: 0; max-width: none; } }
+</style>
+</head>
+<body>
+<h1>Review of <code>feature/ABC-123-login</code></h1>
+<p class="verdict"><strong>Do not merge.</strong> One SQL injection, with its fix shown as before and after.</p>
+<table>
+<tr><th>Target</th><td>branch <code>feature/ABC-123-login</code> against <code>origin/main</code> (<code>1111111..3333333</code>)</td></tr>
+<tr><th>Changes</th><td>3 files, +72 -7</td></tr>
+<tr><th>Level</th><td>standard</td></tr>
+<tr><th>Findings</th><td>blocker 1 · minor 2</td></tr>
+<tr><th>Verification</th><td>0 findings dropped</td></tr>
+<tr><th>Created</th><td>2026-12-10T14:30:05+01:00 · TARS 0.3.0 · schema 1.2</td></tr>
+</table>
+<h2>Findings</h2>
+<ul>
+<li><span class="badge blocker">blocker</span> <a href="#F1">F1</a> <code>src/main/java/app/UserRepo.java:42-43</code> User input concatenated into SQL</li>
+<li><span class="badge minor">minor</span> <a href="#F2">F2</a> <code>src/main/java/app/UserService.java:31</code> Debug output left in the lookup</li>
+<li><span class="badge minor">minor</span> <a href="#F3">F3</a> <code>src/main/java/app/UserService.java:50-58</code> Name says less than the method does</li>
+</ul>
+<section id="F1" class="finding blocker">
+<h3><span class="badge blocker">blocker</span> F1 · User input concatenated into SQL</h3>
+<p class="meta"><code>src/main/java/app/UserRepo.java:42-43</code> · security · confidence high · rule <code>baseline/security#injection</code></p>
+<p><code>name</code> comes from the request and is appended to the query, so a crafted name changes the statement.</p>
+<pre><code class="language-java">String sql = &quot;select * from users where name = &#39;&quot; + name + &quot;&#39;&quot;;</code></pre>
+<p><strong>Suggestion:</strong> Bind the value as a parameter.</p>
+<p>Before:</p>
+<pre><code class="language-java">String sql = &quot;select * from users where name = &#39;&quot; + name + &quot;&#39;&quot;;
+// the old note said: ```select``` is fine
+return db.query(sql);</code></pre>
+<p>After:</p>
+<pre><code class="language-java">String sql = &quot;select * from users where name = ?&quot;;
+return db.query(sql, name);</code></pre>
+</section>
+<section id="F2" class="finding minor">
+<h3><span class="badge minor">minor</span> F2 · Debug output left in the lookup</h3>
+<p class="meta"><code>src/main/java/app/UserService.java:31</code> · general · confidence high · rule <code>baseline/general#debug-leftovers</code></p>
+<p>The lookup prints the query to standard output.</p>
+<pre><code class="language-java">System.out.println(sql);</code></pre>
+<p><strong>Suggestion:</strong> Replace the print with a log call. The original lines are not shown here because they were over 4000 characters, so the review script left <code>original</code> out.</p>
+<pre><code class="language-java">log.debug(&quot;lookup {}&quot;, sql);</code></pre>
+</section>
+<section id="F3" class="finding minor">
+<h3><span class="badge minor">minor</span> F3 · Name says less than the method does</h3>
+<p class="meta"><code>src/main/java/app/UserService.java:50-58</code> · maintainability · confidence medium · rule <code>baseline/general</code></p>
+<p><code>find</code> also creates the user when none exists.</p>
+<pre><code class="language-java">public User find(String name) { … userRepo.save(new User(name)) … }</code></pre>
+<p><strong>Suggestion:</strong> Rename for what it returns.</p>
+</section>
+<h2>Sources</h2>
+<p>Stacks: java, java-spring</p>
+<ul>
+<li>project: <code>AGENTS.md</code></li>
+<li>stack: <code>tars:profiles/java/security.md</code></li>
+<li>baseline: <code>tars:profiles/baseline/general.md</code></li>
+</ul>
+</body>
+</html>

@@ -1,6 +1,6 @@
 import { SEVERITIES } from "../../guidelines/rules.ts";
 import { code } from "../../markdown.ts";
-import type { Counts, Location, NotReviewed, ReviewTarget } from "../types.ts";
+import type { Counts, Location, NotReviewed, Related, ReviewTarget } from "../types.ts";
 
 /** What the counts mean for the merge. The schema has no verdict, so it is derived here. */
 export function verdict(counts: Counts): string {
@@ -52,3 +52,19 @@ export function notReviewedText(list: NotReviewed[]): string {
 /** A finding or warning count with its noun. */
 export const plural = (n: number, one: string, many = `${one}s`): string =>
   `${n} ${n === 1 ? one : many}`;
+
+const sha = (s: string): string => s.slice(0, 7);
+
+/** The target, with `base..head` short hashes when the review has both. */
+export function targetRowText(t: ReviewTarget): string {
+  const text = targetText(t);
+  return t.refs.headSha === null
+    ? text
+    : `${text} (${code(`${sha(t.refs.baseSha)}..${sha(t.refs.headSha)}`)})`;
+}
+
+/** A related place as plain text: `file`, `file:42` or `file:42-44`. */
+export function relatedText(r: Related): string {
+  if (r.startLine === undefined || r.endLine === undefined) return r.file;
+  return `${r.file}:${r.startLine === r.endLine ? r.startLine : `${r.startLine}-${r.endLine}`}`;
+}

@@ -637,7 +637,8 @@ script fills in everything else:
   `base` (project-relative path without extension), `files` (absolute), `level`, `counts`,
   `dropped`, `notReviewed` (a count), `gitignoreCreated` and, when `chat` is in
   `review.renderers`, `chat`, the [chat block](#review-renderers) as a string. `files` holds the
-  `.json` first, then the `.md` when `md` is in `review.renderers`. After a `deep` review is
+  `.json` first, then the `.md` when `md` is in `review.renderers`, then the `.html` when `html`
+  is, and `html` (a `file://` URL) is in the output then and only then. After a `deep` review is
   saved the script also deletes the specialists' files, `review-<area>.json` in
   `.tars/drafts/` for the five areas (`src/core/review/specialists.ts`), and no other name; paths
   it could not delete are listed under `leftover`, which is absent otherwise, and the exit code
@@ -786,11 +787,11 @@ git, and writes nothing.
 
 Scripts, never the model (R6, N6): a pure function of the saved review, so the same JSON always
 gives the same text. Code: `src/core/review/render/` (`words.ts` the shared wording, `chat.ts`,
-`markdown.ts`), helpers in `src/core/markdown.ts`. The `review` script runs them by
-`review.renderers`: `md` is written in the same `writeOutput` call as the JSON (one base name);
-`chat` is rendered after the write, because it names the saved file (which may carry `-2`), and
-goes into the script's output as the `chat` key. `html` is ignored until 2.14. `gitlab` is never
-rendered by the `review` script: posting needs a preview and confirmation (V3).
+`markdown.ts`, `html.ts`), helpers in `src/core/markdown.ts` and `src/core/html.ts`. The `review`
+script runs them by `review.renderers`: `md` and `html` are written in the same `writeOutput`
+call as the JSON (one base name); `chat` is rendered after the write, because it names the saved
+file (which may carry `-2`), and goes into the script's output as the `chat` key. `gitlab` is
+never rendered by the `review` script: posting needs a preview and confirmation (V3).
 
 **Shared wording.** There is no humor in either output; the skill may add a line outside the
 chat block under the voice rules.
@@ -857,6 +858,24 @@ Detail, evidence, suggestions, related places and sources are only in the file.
 4. `## Not reviewed` (a table of path, reason, detail; an `ignored` file's detail, the glob, in
    a code span) and `## Warnings`, when any.
 5. `## Sources`: the stacks, then each layer's source ids (with a rule file's `paths`).
+
+**HTML file.** The Markdown file's sections and wording as one page (`renderHtml`), plus a list
+of the findings under `Findings` that links to each one (`#F1`). Rules:
+- **Self-contained.** Inline `<style>`, no script, no font, image or link to another site, so it
+  opens offline. A `Content-Security-Policy` meta (`default-src 'none'; style-src
+  'unsafe-inline'`) blocks anything that got in anyway, since the text comes from the model and
+  the repository. Light and dark by `prefers-color-scheme`; a severity's word is always written
+  beside its colour.
+- **No syntax highlighting.** A code block is `<pre><code>`; its `class="language-<tag>"` is the
+  same tag as the Markdown fence (`fenceLang`), so a highlighter could be added later.
+- **The model's Markdown** (titles, headline, detail, suggestion text, rule text, warnings) is
+  converted by `src/core/html.ts`, a small subset: code spans (CommonMark rules), `**strong**`,
+  `*emphasis*` (not `_`, so `snake_case` is safe) and backslash escapes; paragraphs at blank
+  lines, `<br>` at single line breaks. Links, images, raw HTML, headings and lists are shown as
+  text. Everything is escaped first. A full Markdown library would be a dependency; in 1,199
+  texts of the committed evaluation results only code spans were used (270 times).
+- The script opens nothing. Its output has `html`, the file's `file://` URL
+  (`pathToFileURL`, percent-encoded).
 
 ## The review skill
 

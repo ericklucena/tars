@@ -213,9 +213,11 @@ with the target options from section 2.
 
 On exit 0 the script prints one JSON line. Its `chat` is the reply: print it exactly, as
 Markdown with the line breaks restored, and change nothing inside it. The warnings are already
-in it, so do not repeat them.
+in it, so do not repeat them. It may end with an `Open in a browser:` link to the HTML file;
+keep it.
 
 - Before it, when they apply: the humor warning line, then the `Reviewed in this agent, not by a specialist:` line when it applies.
 - After it, at most one line under the voice rules, and none when the review has a blocker.
 - No `chat` key (`chat` is not in `review.renderers`): `Review saved: <base>.md` (`<base>.json`
-  when there is no `.md` in `files`) and the counts as `blocker 1 · major 2`, or `no findings`.
+  when there is no `.md` in `files`) and the counts as `blocker 1 · major 2`, or `no findings`;
+  then, when the output has `html`, `Open in a browser: <` the `html` value `>`.
