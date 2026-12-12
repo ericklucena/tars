@@ -1574,6 +1574,78 @@ kind and level words equal to the schema's and its fixed replies equal to this s
   reply is the script's `chat` copied exactly, the humor warning line before it when it applies,
   and at most one line after it.
 
+## Documents
+
+What `/tars-explain` produces (E1), and, from 3.11, `/tars-onboard` (O1). One family: both are a
+title, fixed sections of prose and short cited items, and one embedded diagram; they differ only
+in which sections there are. This section is the schema, the checks and the renderers (3.10a);
+the script, the command and the skill come in 3.10b. Code: `src/core/document/` (`types.ts`,
+`validate.ts`, `check.ts`, `draft.ts`, `render/words.ts`, `render/markdown.ts`,
+`render/chat.ts`); vectors in `src/core/document/vectors/`, snapshots in
+`src/core/document/render/expected/`.
+
+**Schema.** [schemas/document.v1.json](../../schemas/document.v1.json) (1.0) is a `oneOf` of kinds,
+each with `kind` as a constant: `explanation` now; 3.11 adds `onboarding`, a minor bump to 1.1. A
+section is a typed key of its kind, not an entry of a generic list, so the schema enforces the
+fixed structure. Every object refuses unknown keys. No `schemaVersion` key in a document: the saved
+file carries it.
+
+Shared definitions: `line` (one line, 1–120); `text` (Markdown, 1–1500); `source` (`file` and
+`startLine` with `endLine`, or neither; copied from the diagram schema since each schema compiles
+alone); `item` `{ name, text, source? }` (`name` as the code names it; `text` one line, 1–300) and
+`sourcedItem`, the same with a required `source`.
+
+| `explanation` key | Rule |
+|---|---|
+| `kind`, `title` | `explanation`; a `line` |
+| `purpose` | `text`: what the code is for and who uses it |
+| `entryPoints` | 1–10 `sourcedItem`: where calls come in (a route, a command, a public function, a listener) |
+| `flow` | `{ text, diagram }`: the main path in prose, and its diagram, an object that code validates against `diagram.v1.json` |
+| `dependencies` | 0–20 `item`; one in the project has a `source`, a library or an outside service none |
+| `gotchas` | 0–10 `sourcedItem`: what surprises a reader or breaks easily |
+
+**The draft** ([document-draft.v1.json](../../schemas/document-draft.v1.json), 1.0) is `{ subject,
+document }`, written to `.tars/drafts/explain.json`; `subject` is the user's words, one line, 1–200,
+kept out of the command line as for diagrams. **The saved file**
+([document-file.v1.json](../../schemas/document-file.v1.json), 1.0) is
+`.tars/explain/<timestamp>-<slug>.json`, the slug from `subject`: `schemaVersion`, `tool`,
+`createdAt`, `subject`, `document`, `sources` (every `source.file` of the items and of the flow's
+diagram, once, sorted), `warnings`. An explanation reads no guideline layer, so there is no source
+list; a project document that explains a gotcha is cited as an item's `source.file`. A test keeps
+`tool`, `createdAt` and `warnings` equal to the diagram file's.
+
+**Validation** (`validateDocument`, `validateDocumentDraft`, `validateDocumentFile`): a value with a
+known `kind` is validated against that kind only; then `flow.diagram`, when it is an object, with
+`validateDiagram`, its paths written `flow.diagram.steps[0]…`. A draft's paths gain `document.`.
+
+**Checks the schema cannot make** (`checkDocument`, `check.ts`), one problem each, in document
+order, paths as the review's draft:
+
+| Check | Problem |
+|---|---|
+| the flow's diagram is a sequence diagram | `flow.diagram.kind: the flow is a sequence diagram, not <kind>` |
+| `checkDiagram` on it, only when it is a sequence | its problems, paths prefixed `flow.diagram.` |
+| `startLine` not after `endLine` | `entryPoints[1].source: startLine 50 is after endLine 42` |
+| a name once per section | `gotchas[3].name: <name> is listed twice` |
+
+Not checked here: that the cited files exist and hold the lines (3.10b, with the diagram's source
+reader).
+
+**Markdown file** (`renderExplanationMarkdown`, no humor): `# <title>`, a table (Subject, Created),
+then always the five sections of E1: `## Purpose`, `## Entry points`, `## Flow` (the prose, then the
+Mermaid fenced as `mermaid`), `## Dependencies`, `## Gotchas`, then `## Warnings` when there are
+any. An item is `- **name** · `file:10-40`: text`, with no place when it has no source; names are
+escaped, `text`, `purpose` and `flow.text` are Markdown as given. An empty list is a fixed
+sentence, since "none found" is information: `No dependencies outside the code explained.` and
+`None found in the code read.` The flow diagram's own `title` and `description` stay in the JSON.
+
+**Chat block** (`renderExplanationChat(file, saved)`), at most 24 lines (N9), no Mermaid: the bold
+lead `**Explanation saved:** <title>`; `2 entry points · flow of 11 steps · 3 dependencies · 4
+gotchas · subject: <subject>` (singular for one, nested steps counted); the first paragraph of
+`purpose`, cut at a word with `…` over 400 characters; `Gotchas:` with up to 5 as `- <name> ·
+<place>` and `… <n> more in the file`, only when there are gotchas; the first 3 warnings as
+`Warning: <text>` and `… <n> more warnings in the file`; ``Explanation: `<saved Markdown>` `` last.
+
 ## Repository layout
 
 Confirmed by the format spike (step 0.4); the formats and what was tested are in
@@ -1617,3 +1689,6 @@ match `DEFAULT_CONFIG`.
 | `diagram.v1.json` | 1.0 | 3.8 |
 | `diagram-draft.v1.json` | 1.0 | 3.9 |
 | `diagram-file.v1.json` | 1.0 | 3.9 |
+| `document.v1.json` | 1.0 | 3.10a |
+| `document-draft.v1.json` | 1.0 | 3.10a |
+| `document-file.v1.json` | 1.0 | 3.10a |

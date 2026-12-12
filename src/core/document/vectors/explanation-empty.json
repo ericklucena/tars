@@ -1,0 +1,90 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "tars",
+    "version": "0.3.0"
+  },
+  "createdAt": "2026-12-12T10:00:00+00:00",
+  "subject": "the health check",
+  "document": {
+    "kind": "explanation",
+    "title": "The health check",
+    "purpose": "Answers whether the service is up.",
+    "entryPoints": [
+      {
+        "name": "GET /health",
+        "text": "Returns 200 when the service runs.",
+        "source": {
+          "file": "src/health.ts",
+          "startLine": 1,
+          "endLine": 9
+        }
+      }
+    ],
+    "flow": {
+      "text": "The route answers directly.",
+      "diagram": {
+        "kind": "sequence",
+        "title": "Health check",
+        "participants": [
+          {
+            "id": "probe",
+            "label": "Probe",
+            "actor": true
+          },
+          {
+            "id": "health",
+            "label": "health route",
+            "source": {
+              "file": "src/health.ts"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "block": {
+              "type": "loop",
+              "label": "every 10 s",
+              "steps": [
+                {
+                  "message": {
+                    "from": "probe",
+                    "to": "health",
+                    "text": "GET /health",
+                    "style": "call"
+                  }
+                },
+                {
+                  "block": {
+                    "type": "opt",
+                    "label": "slow",
+                    "steps": [
+                      {
+                        "note": {
+                          "over": ["health"],
+                          "text": "logged"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "message": {
+                    "from": "health",
+                    "to": "probe",
+                    "text": "200",
+                    "style": "reply"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "dependencies": [],
+    "gotchas": []
+  },
+  "sources": ["src/health.ts"],
+  "warnings": []
+}

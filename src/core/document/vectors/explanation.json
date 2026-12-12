@@ -1,0 +1,173 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "tars",
+    "version": "0.3.0"
+  },
+  "createdAt": "2026-12-12T10:00:00+00:00",
+  "subject": "how adding an item to the cart works",
+  "document": {
+    "kind": "explanation",
+    "title": "Adding an item to the cart",
+    "purpose": "The cart service keeps what a shopper wants to buy.\n\nIt is used by the cart page and by the checkout.",
+    "entryPoints": [
+      {
+        "name": "CartService.add",
+        "text": "Adds one item and returns the cart.",
+        "source": {
+          "file": "src/cart/service.ts",
+          "startLine": 10,
+          "endLine": 40
+        }
+      },
+      {
+        "name": "POST /cart/items",
+        "text": "The route the page calls.",
+        "source": {
+          "file": "src/cart/routes.ts",
+          "startLine": 8,
+          "endLine": 8
+        }
+      }
+    ],
+    "flow": {
+      "text": "The page calls `add`. The service checks the cart, then writes through the repository.\n\nThe cart comes back to the page.",
+      "diagram": {
+        "kind": "sequence",
+        "title": "Adding an item to the cart",
+        "participants": [
+          {
+            "id": "page",
+            "label": "Cart page",
+            "source": {
+              "file": "src/cart/page.ts",
+              "startLine": 5,
+              "endLine": 30
+            }
+          },
+          {
+            "id": "cart",
+            "label": "CartService",
+            "source": {
+              "file": "src/cart/service.ts",
+              "startLine": 10,
+              "endLine": 40
+            }
+          },
+          {
+            "id": "repo",
+            "label": "CartRepository",
+            "source": {
+              "file": "src/cart/repository.ts"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "message": {
+              "from": "page",
+              "to": "cart",
+              "text": "add(item)",
+              "style": "call"
+            }
+          },
+          {
+            "block": {
+              "type": "alt",
+              "label": "item already in cart",
+              "steps": [
+                {
+                  "message": {
+                    "from": "cart",
+                    "to": "repo",
+                    "text": "increment(item)",
+                    "style": "call"
+                  }
+                }
+              ],
+              "branches": [
+                {
+                  "label": "new item",
+                  "steps": [
+                    {
+                      "message": {
+                        "from": "cart",
+                        "to": "repo",
+                        "text": "insert(item)",
+                        "style": "call"
+                      }
+                    },
+                    {
+                      "note": {
+                        "over": ["repo"],
+                        "text": "unique per cart"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "message": {
+              "from": "cart",
+              "to": "page",
+              "text": "updated cart",
+              "style": "reply"
+            }
+          }
+        ]
+      }
+    },
+    "dependencies": [
+      {
+        "name": "CartRepository",
+        "text": "Stores the cart rows.",
+        "source": {
+          "file": "src/cart/repository.ts"
+        }
+      },
+      {
+        "name": "stripe_*",
+        "text": "Prices come from the payment API; no code of ours."
+      }
+    ],
+    "gotchas": [
+      {
+        "name": "qty | max",
+        "text": "The quantity is capped at 99 without an error.",
+        "source": {
+          "file": "src/cart/service.ts",
+          "startLine": 22,
+          "endLine": 24
+        }
+      },
+      {
+        "name": "_retry",
+        "text": "A timeout retries once, so add can run twice.",
+        "source": {
+          "file": "src/cart/service.ts",
+          "startLine": 31,
+          "endLine": 35
+        }
+      },
+      {
+        "name": "Cart.total",
+        "text": "Rounds per line, not per cart.",
+        "source": {
+          "file": "src/cart/cart.ts",
+          "startLine": 12,
+          "endLine": 18
+        }
+      }
+    ]
+  },
+  "sources": [
+    "src/cart/cart.ts",
+    "src/cart/page.ts",
+    "src/cart/repository.ts",
+    "src/cart/routes.ts",
+    "src/cart/service.ts"
+  ],
+  "warnings": []
+}

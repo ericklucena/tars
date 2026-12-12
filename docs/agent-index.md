@@ -109,6 +109,15 @@ the steps in [plan.md](plan.md) create them.
 | Test vectors and expected output | `src/core/diagram/vectors/`, `src/core/diagram/file-vectors/`, `src/core/diagram/render/expected/` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Diagrams, [product.md](guidelines/product.md) D1 |
 
+### Explanations and guides
+
+| | |
+|---|---|
+| Schemas | `schemas/document.v1.json`, `schemas/document-draft.v1.json`, `schemas/document-file.v1.json` |
+| Code | `src/core/document/types.ts`, `src/core/document/validate.ts`, `src/core/document/check.ts`, `src/core/document/draft.ts`, `src/core/document/render/words.ts`, `src/core/document/render/markdown.ts`, `src/core/document/render/chat.ts` |
+| Test vectors and expected output | `src/core/document/vectors/`, `src/core/document/render/expected/` |
+| Guidelines | [architecture.md](guidelines/architecture.md) § Documents, [product.md](guidelines/product.md) E1, O1 |
+
 ### Evaluation
 
 | | |

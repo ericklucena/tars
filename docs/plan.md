@@ -75,10 +75,15 @@ embed them.
   checks it is well formed, snapshots per diagram kind.
 - [x] **3.9 `/tars-diagram` (M, spec).** Command and skill: a subject (path, flow or topic) to a
   diagram grounded in the code, saved to `.tars/diagrams/`.
-- [ ] **3.10 `/tars-explain` (M, spec).** E1's fixed structure, with a sequence diagram for the
-  flow from 3.8. Decides whether explanations and guides share one document schema.
+- [x] **3.10a Document schema and renderers (M, spec).** One document family for explanations
+  and guides: `schemas/document.v1.json` (kind `explanation`), its draft and saved file, the
+  checks, and the Markdown and chat renderers with snapshots. Split from 3.10 (about 690 lines of
+  main code).
+- [ ] **3.10b `/tars-explain` (M, spec).** E1's fixed structure, with a sequence diagram for the
+  flow from 3.8: the source checks shared with diagrams, the `document` script, `.tars/explain/`,
+  command and skill, hand runs.
 - [ ] **3.11 `/tars-onboard` (M, spec).** O1's fixed structure, with a component diagram for the
-  architecture overview.
+  architecture overview. Adds the `onboarding` kind to `document.v1.json` (1.1).
 
 ## Later
 

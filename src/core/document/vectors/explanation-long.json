@@ -1,0 +1,203 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "tars",
+    "version": "0.3.0"
+  },
+  "createdAt": "2026-12-12T10:00:00+00:00",
+  "subject": "everything in src/a.ts",
+  "document": {
+    "kind": "explanation",
+    "title": "A long one",
+    "purpose": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word.\n\nSecond paragraph, not in chat.",
+    "entryPoints": [
+      {
+        "name": "CartService.add",
+        "text": "Adds one item and returns the cart.",
+        "source": {
+          "file": "src/cart/service.ts",
+          "startLine": 10,
+          "endLine": 40
+        }
+      },
+      {
+        "name": "POST /cart/items",
+        "text": "The route the page calls.",
+        "source": {
+          "file": "src/cart/routes.ts",
+          "startLine": 8,
+          "endLine": 8
+        }
+      }
+    ],
+    "flow": {
+      "text": "Short.",
+      "diagram": {
+        "kind": "sequence",
+        "title": "Adding an item to the cart",
+        "participants": [
+          {
+            "id": "page",
+            "label": "Cart page",
+            "source": {
+              "file": "src/cart/page.ts",
+              "startLine": 5,
+              "endLine": 30
+            }
+          },
+          {
+            "id": "cart",
+            "label": "CartService",
+            "source": {
+              "file": "src/cart/service.ts",
+              "startLine": 10,
+              "endLine": 40
+            }
+          },
+          {
+            "id": "repo",
+            "label": "CartRepository",
+            "source": {
+              "file": "src/cart/repository.ts"
+            }
+          }
+        ],
+        "steps": [
+          {
+            "message": {
+              "from": "page",
+              "to": "cart",
+              "text": "add(item)",
+              "style": "call"
+            }
+          },
+          {
+            "block": {
+              "type": "alt",
+              "label": "item already in cart",
+              "steps": [
+                {
+                  "message": {
+                    "from": "cart",
+                    "to": "repo",
+                    "text": "increment(item)",
+                    "style": "call"
+                  }
+                }
+              ],
+              "branches": [
+                {
+                  "label": "new item",
+                  "steps": [
+                    {
+                      "message": {
+                        "from": "cart",
+                        "to": "repo",
+                        "text": "insert(item)",
+                        "style": "call"
+                      }
+                    },
+                    {
+                      "note": {
+                        "over": ["repo"],
+                        "text": "unique per cart"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "message": {
+              "from": "cart",
+              "to": "page",
+              "text": "updated cart",
+              "style": "reply"
+            }
+          }
+        ]
+      }
+    },
+    "dependencies": [],
+    "gotchas": [
+      {
+        "name": "Gotcha 1",
+        "text": "Surprise number 1.",
+        "source": {
+          "file": "src/a.ts",
+          "startLine": 1,
+          "endLine": 2
+        }
+      },
+      {
+        "name": "Gotcha 2",
+        "text": "Surprise number 2.",
+        "source": {
+          "file": "src/a.ts",
+          "startLine": 2,
+          "endLine": 3
+        }
+      },
+      {
+        "name": "Gotcha 3",
+        "text": "Surprise number 3.",
+        "source": {
+          "file": "src/a.ts",
+          "startLine": 3,
+          "endLine": 4
+        }
+      },
+      {
+        "name": "Gotcha 4",
+        "text": "Surprise number 4.",
+        "source": {
+          "file": "src/a.ts",
+          "startLine": 4,
+          "endLine": 5
+        }
+      },
+      {
+        "name": "Gotcha 5",
+        "text": "Surprise number 5.",
+        "source": {
+          "file": "src/a.ts",
+          "startLine": 5,
+          "endLine": 6
+        }
+      },
+      {
+        "name": "Gotcha 6",
+        "text": "Surprise number 6.",
+        "source": {
+          "file": "src/a.ts",
+          "startLine": 6,
+          "endLine": 7
+        }
+      },
+      {
+        "name": "Gotcha 7",
+        "text": "Surprise number 7.",
+        "source": {
+          "file": "src/a.ts",
+          "startLine": 7,
+          "endLine": 8
+        }
+      }
+    ]
+  },
+  "sources": [
+    "src/a.ts",
+    "src/cart/page.ts",
+    "src/cart/repository.ts",
+    "src/cart/routes.ts",
+    "src/cart/service.ts"
+  ],
+  "warnings": [
+    ".tars/config.yml: w1",
+    ".tars/config.yml: w2",
+    ".tars/config.yml: w3",
+    ".tars/config.yml: w4",
+    ".tars/config.yml: w5"
+  ]
+}

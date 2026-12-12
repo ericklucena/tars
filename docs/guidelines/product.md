@@ -125,7 +125,7 @@ suspicion, the verification pass settles it, and no level saves one.
 
 | ID | Requirement |
 |---|---|
-| E1 | `/tars-explain <path or topic>` produces an explanation in a fixed structure: purpose, entry points, flow, dependencies, gotchas. |
+| E1 | `/tars-explain <path or topic>` produces an explanation in a fixed structure: purpose, entry points, flow, dependencies, gotchas. The five sections are always there; with no dependencies or gotchas, a fixed sentence says so. |
 | O1 | `/tars-onboard` produces a repository guide in a fixed structure: what it does, how to run, how to test, architecture overview, conventions, where to start. |
 | TG1 | `/tars-test-gaps [target]` lists changed or risky code without tests, ranked by risk, with suggested test cases in the stack's test style. |
 | D1 | `/tars-diagram <subject>` produces Mermaid source (sequence, component, C4, ER). A component diagram is a Mermaid flowchart; C4 is drawn at the context, container and component levels. TARS renders no images: GitLab displays Mermaid, and the JetBrains IDEs do once the Mermaid plugin is installed (it is off by default). The diagram is saved under `.tars/diagrams/` as Markdown, Mermaid source and JSON, and a small one is also shown in the chat. |

@@ -67,11 +67,11 @@ something that is not there. It runs from the repository root and takes no optio
 Review JSON files used by the renderer and validator tests are test vectors. A vector is never
 edited to make a test pass: if the vector is wrong, fix it in its own change and say why. The
 review vectors are in `src/core/review/vectors/`, the MR description vectors in
-`src/core/mr/vectors/`, the test-gap vectors in `src/core/test-gaps/vectors/`, the diagram vectors in `src/core/diagram/vectors/`.
+`src/core/mr/vectors/`, the test-gap vectors in `src/core/test-gaps/vectors/`, the diagram vectors in `src/core/diagram/vectors/`, the document vectors (saved explanations) in `src/core/document/vectors/`.
 
 The renderer tests compare each vector's chat block, Markdown file and HTML file with the saved
 outputs in `src/core/review/render/expected/` (MR descriptions: `src/core/mr/render/expected/`; test gaps:
-`src/core/test-gaps/render/expected/`).
+`src/core/test-gaps/render/expected/`; documents: `src/core/document/render/expected/`).
 `TARS_UPDATE_EXPECTED=1 npm test` rewrites them; a
 missing file fails the test. A change to an expected file is reviewed like code.
 

@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tars.invalid/schemas/document.v1.json",
+  "title": "TARS document",
+  "description": "A fixed-structure document the model fills: an explanation of code (E1). Later kinds add a repository guide (O1). The flow's diagram is validated against diagram.v1.json by code.",
+  "x-schemaVersion": "1.0",
+  "oneOf": [{ "$ref": "#/$defs/explanation" }],
+  "$defs": {
+    "line": {
+      "description": "One line of text, shown as written.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[^\\r\\n]+$"
+    },
+    "text": {
+      "description": "Markdown; line breaks allowed.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1500
+    },
+    "relPath": {
+      "description": "Project-relative path with / separators, no leading / and no .. segment.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*\\\\)(?!(?:.*/)?\\.\\.(?:/|$)).+$"
+    },
+    "source": {
+      "description": "Where in the code the item is.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file"],
+      "properties": {
+        "file": { "description": "Project-relative path.", "$ref": "#/$defs/relPath" },
+        "startLine": { "description": "First line.", "type": "integer", "minimum": 1 },
+        "endLine": {
+          "description": "Last line, not before startLine.",
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "dependentRequired": { "startLine": ["endLine"], "endLine": ["startLine"] }
+    },
+    "item": {
+      "description": "A named thing with one line about it; the source is optional (a library or an outside service has none).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "text"],
+      "properties": {
+        "name": { "description": "As the code names it.", "$ref": "#/$defs/line" },
+        "text": {
+          "description": "One line about it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "pattern": "^[^\\r\\n]+$"
+        },
+        "source": { "description": "Where it is in the code.", "$ref": "#/$defs/source" }
+      }
+    },
+    "sourcedItem": {
+      "description": "An item that says where in the code it is.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "text", "source"],
+      "properties": {
+        "name": { "description": "As the code names it.", "$ref": "#/$defs/line" },
+        "text": {
+          "description": "One line about it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "pattern": "^[^\\r\\n]+$"
+        },
+        "source": { "description": "Where it is in the code.", "$ref": "#/$defs/source" }
+      }
+    },
+    "explanation": {
+      "description": "An explanation of a piece of code: purpose, entry points, flow, dependencies, gotchas (E1).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "title", "purpose", "entryPoints", "flow", "dependencies", "gotchas"],
+      "properties": {
+        "kind": { "description": "Always explanation.", "const": "explanation" },
+        "title": { "description": "One line: what is explained.", "$ref": "#/$defs/line" },
+        "purpose": {
+          "description": "What the code is for and who uses it.",
+          "$ref": "#/$defs/text"
+        },
+        "entryPoints": {
+          "description": "Where calls come in: a route, a command, a public function, a listener.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": { "$ref": "#/$defs/sourcedItem" }
+        },
+        "flow": {
+          "description": "The main path.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text", "diagram"],
+          "properties": {
+            "text": { "description": "The main path in prose.", "$ref": "#/$defs/text" },
+            "diagram": {
+              "description": "A sequence diagram of the path. The diagram definition of diagram.v1.json; code validates it against that schema.",
+              "type": "object"
+            }
+          }
+        },
+        "dependencies": {
+          "description": "What this code relies on; may be empty.",
+          "type": "array",
+          "maxItems": 20,
+          "items": { "$ref": "#/$defs/item" }
+        },
+        "gotchas": {
+          "description": "What surprises a reader or breaks easily, each pointing at the code that shows it; may be empty.",
+          "type": "array",
+          "maxItems": 10,
+          "items": { "$ref": "#/$defs/sourcedItem" }
+        }
+      }
+    }
+  }
+}
