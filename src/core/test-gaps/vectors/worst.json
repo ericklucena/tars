@@ -1,0 +1,557 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "tars",
+    "version": "0.3.0"
+  },
+  "createdAt": "2026-12-12T10:00:00+01:00",
+  "target": {
+    "kind": "branch",
+    "label": "feature/ABC-123-login",
+    "branch": "feature/ABC-123-login",
+    "refs": {
+      "base": "origin/main",
+      "head": "feature/ABC-123-login",
+      "baseSha": "1111111111111111111111111111111111111111",
+      "startSha": "2222222222222222222222222222222222222222",
+      "headSha": "3333333333333333333333333333333333333333"
+    },
+    "files": [
+      {
+        "path": "a|b.lock",
+        "status": "modified",
+        "additions": 10,
+        "deletions": 2,
+        "binary": false
+      },
+      {
+        "path": "src/pkg/File10.java",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/pkg/File11.java",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 1,
+        "binary": false
+      },
+      {
+        "path": "src/pkg/File13.java",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 2,
+        "binary": false
+      },
+      {
+        "path": "src/pkg/File14.java",
+        "status": "modified",
+        "additions": 7,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/pkg/File15.java",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 1,
+        "binary": false
+      },
+      {
+        "path": "src/pkg/File2.java",
+        "status": "modified",
+        "additions": 9,
+        "deletions": 2,
+        "binary": false
+      },
+      {
+        "path": "src/pkg/File3.java",
+        "status": "modified",
+        "additions": 10,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/pkg/File5.java",
+        "status": "modified",
+        "additions": 11,
+        "deletions": 1,
+        "binary": false
+      },
+      {
+        "path": "src/pkg/File6.java",
+        "status": "modified",
+        "additions": 12,
+        "deletions": 2,
+        "binary": false
+      },
+      {
+        "path": "src/pkg/File7.java",
+        "status": "modified",
+        "additions": 13,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/pkg/File9.java",
+        "status": "modified",
+        "additions": 14,
+        "deletions": 1,
+        "binary": false
+      },
+      {
+        "path": "src/we`ird|dir/File1.java",
+        "status": "modified",
+        "additions": 15,
+        "deletions": 2,
+        "binary": false
+      },
+      {
+        "path": "x.png",
+        "status": "modified",
+        "additions": 0,
+        "deletions": 0,
+        "binary": true
+      }
+    ],
+    "stats": {
+      "files": 14,
+      "additions": 124,
+      "deletions": 14
+    }
+  },
+  "context": {
+    "stacks": ["java"],
+    "sources": [
+      {
+        "layer": "project",
+        "id": "AGENTS.md",
+        "kind": "agents"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/tests.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/tests.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "Fifteen gaps, the first with every limit.",
+    "counts": {
+      "high": 4,
+      "medium": 6,
+      "low": 5
+    }
+  },
+  "gaps": [
+    {
+      "id": "G1",
+      "risk": "high",
+      "title": "Split `billing` | keep **bold** and _x_",
+      "detail": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "location": {
+        "file": "src/we`ird|dir/File1.java",
+        "startLine": 1,
+        "endLine": 2
+      },
+      "changed": true,
+      "evidence": "x ```` y\nx ```` y\nx ```` y\neeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "existing": [
+        {
+          "file": "src/test/T1.java",
+          "note": "n1 | note"
+        },
+        {
+          "file": "src/test/T2.java",
+          "note": "n2 | note"
+        },
+        {
+          "file": "src/test/T3.java",
+          "note": "n3 | note"
+        },
+        {
+          "file": "src/test/T4.java",
+          "note": "n4 | note"
+        },
+        {
+          "file": "src/test/T5.java",
+          "note": "n5 | note"
+        }
+      ],
+      "tests": [
+        {
+          "name": "test1",
+          "kind": "integration",
+          "file": "src/test/Gap1Test1.java",
+          "checks": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "code": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+        },
+        {
+          "name": "test2",
+          "kind": "end-to-end",
+          "file": "src/test/Gap1Test2.java",
+          "checks": "Check 2."
+        },
+        {
+          "name": "test3",
+          "kind": "unit",
+          "file": "src/test/Gap1Test3.java",
+          "checks": "Check 3."
+        },
+        {
+          "name": "test4",
+          "kind": "integration",
+          "file": "src/test/Gap1Test4.java",
+          "checks": "Check 4."
+        },
+        {
+          "name": "test5",
+          "kind": "end-to-end",
+          "file": "src/test/Gap1Test5.java",
+          "checks": "Check 5."
+        }
+      ]
+    },
+    {
+      "id": "G2",
+      "risk": "high",
+      "title": "Gap number 2",
+      "detail": "Detail 2.",
+      "location": {
+        "file": "src/pkg/File2.java",
+        "startLine": 1,
+        "endLine": 4
+      },
+      "changed": true,
+      "evidence": "code 2;",
+      "existing": [],
+      "tests": [
+        {
+          "name": "test2",
+          "kind": "unit",
+          "file": "src/test/File2Test.java",
+          "checks": "Check."
+        }
+      ]
+    },
+    {
+      "id": "G3",
+      "risk": "high",
+      "title": "Gap number 3",
+      "detail": "Detail 3.",
+      "location": {
+        "file": "src/pkg/File3.java",
+        "startLine": 2,
+        "endLine": 5
+      },
+      "changed": true,
+      "evidence": "code 3;",
+      "existing": [],
+      "tests": [
+        {
+          "name": "test3",
+          "kind": "unit",
+          "file": "src/test/File3Test.java",
+          "checks": "Check."
+        }
+      ]
+    },
+    {
+      "id": "G4",
+      "risk": "high",
+      "title": "Gap number 4",
+      "detail": "Detail 4.",
+      "location": {
+        "file": "src/pkg/File4.java",
+        "startLine": 3,
+        "endLine": 6
+      },
+      "changed": false,
+      "evidence": "code 4;",
+      "existing": [],
+      "tests": [
+        {
+          "name": "test4",
+          "kind": "unit",
+          "file": "src/test/File4Test.java",
+          "checks": "Check."
+        }
+      ]
+    },
+    {
+      "id": "G5",
+      "risk": "medium",
+      "title": "Gap number 5",
+      "detail": "Detail 5.",
+      "location": {
+        "file": "src/pkg/File5.java",
+        "startLine": 4,
+        "endLine": 7
+      },
+      "changed": true,
+      "evidence": "code 5;",
+      "existing": [],
+      "tests": [
+        {
+          "name": "test5",
+          "kind": "unit",
+          "file": "src/test/File5Test.java",
+          "checks": "Check."
+        }
+      ]
+    },
+    {
+      "id": "G6",
+      "risk": "medium",
+      "title": "Gap number 6",
+      "detail": "Detail 6.",
+      "location": {
+        "file": "src/pkg/File6.java",
+        "startLine": 5,
+        "endLine": 8
+      },
+      "changed": true,
+      "evidence": "code 6;",
+      "existing": [],
+      "tests": [
+        {
+          "name": "test6",
+          "kind": "unit",
+          "file": "src/test/File6Test.java",
+          "checks": "Check."
+        }
+      ]
+    },
+    {
+      "id": "G7",
+      "risk": "medium",
+      "title": "Gap number 7",
+      "detail": "Detail 7.",
+      "location": {
+        "file": "src/pkg/File7.java",
+        "startLine": 6,
+        "endLine": 9
+      },
+      "changed": true,
+      "evidence": "code 7;",
+      "existing": [],
+      "tests": [
+        {
+          "name": "test7",
+          "kind": "unit",
+          "file": "src/test/File7Test.java",
+          "checks": "Check."
+        }
+      ]
+    },
+    {
+      "id": "G8",
+      "risk": "medium",
+      "title": "Gap number 8",
+      "detail": "Detail 8.",
+      "location": {
+        "file": "src/pkg/File8.java",
+        "startLine": 7,
+        "endLine": 10
+      },
+      "changed": false,
+      "evidence": "code 8;",
+      "existing": [],
+      "tests": [
+        {
+          "name": "test8",
+          "kind": "unit",
+          "file": "src/test/File8Test.java",
+          "checks": "Check."
+        }
+      ]
+    },
+    {
+      "id": "G9",
+      "risk": "medium",
+      "title": "Gap number 9",
+      "detail": "Detail 9.",
+      "location": {
+        "file": "src/pkg/File9.java",
+        "startLine": 8,
+        "endLine": 11
+      },
+      "changed": true,
+      "evidence": "code 9;",
+      "existing": [],
+      "tests": [
+        {
+          "name": "test9",
+          "kind": "unit",
+          "file": "src/test/File9Test.java",
+          "checks": "Check."
+        }
+      ]
+    },
+    {
+      "id": "G10",
+      "risk": "medium",
+      "title": "Gap number 10",
+      "detail": "Detail 10.",
+      "location": {
+        "file": "src/pkg/File10.java",
+        "startLine": 9,
+        "endLine": 12
+      },
+      "changed": true,
+      "evidence": "code 10;",
+      "existing": [],
+      "tests": [
+        {
+          "name": "test10",
+          "kind": "unit",
+          "file": "src/test/File10Test.java",
+          "checks": "Check."
+        }
+      ]
+    },
+    {
+      "id": "G11",
+      "risk": "low",
+      "title": "Gap number 11",
+      "detail": "Detail 11.",
+      "location": {
+        "file": "src/pkg/File11.java",
+        "startLine": 10,
+        "endLine": 13
+      },
+      "changed": true,
+      "evidence": "code 11;",
+      "existing": [],
+      "tests": [
+        {
+          "name": "test11",
+          "kind": "unit",
+          "file": "src/test/File11Test.java",
+          "checks": "Check."
+        }
+      ]
+    },
+    {
+      "id": "G12",
+      "risk": "low",
+      "title": "Gap number 12",
+      "detail": "Detail 12.",
+      "location": {
+        "file": "src/pkg/File12.java",
+        "startLine": 11,
+        "endLine": 14
+      },
+      "changed": false,
+      "evidence": "code 12;",
+      "existing": [],
+      "tests": [
+        {
+          "name": "test12",
+          "kind": "unit",
+          "file": "src/test/File12Test.java",
+          "checks": "Check."
+        }
+      ]
+    },
+    {
+      "id": "G13",
+      "risk": "low",
+      "title": "Gap number 13",
+      "detail": "Detail 13.",
+      "location": {
+        "file": "src/pkg/File13.java",
+        "startLine": 12,
+        "endLine": 15
+      },
+      "changed": true,
+      "evidence": "code 13;",
+      "existing": [],
+      "tests": [
+        {
+          "name": "test13",
+          "kind": "unit",
+          "file": "src/test/File13Test.java",
+          "checks": "Check."
+        }
+      ]
+    },
+    {
+      "id": "G14",
+      "risk": "low",
+      "title": "Gap number 14",
+      "detail": "Detail 14.",
+      "location": {
+        "file": "src/pkg/File14.java",
+        "startLine": 13,
+        "endLine": 16
+      },
+      "changed": true,
+      "evidence": "code 14;",
+      "existing": [],
+      "tests": [
+        {
+          "name": "test14",
+          "kind": "unit",
+          "file": "src/test/File14Test.java",
+          "checks": "Check."
+        }
+      ]
+    },
+    {
+      "id": "G15",
+      "risk": "low",
+      "title": "Gap number 15",
+      "detail": "Detail 15.",
+      "location": {
+        "file": "src/pkg/File15.java",
+        "startLine": 14,
+        "endLine": 17
+      },
+      "changed": true,
+      "evidence": "code 15;",
+      "existing": [],
+      "tests": [
+        {
+          "name": "test15",
+          "kind": "unit",
+          "file": "src/test/File15Test.java",
+          "checks": "Check."
+        }
+      ]
+    }
+  ],
+  "coverage": {
+    "notReviewed": [
+      {
+        "path": "a|b.lock",
+        "reason": "ignored",
+        "detail": "**/*.lock"
+      },
+      {
+        "path": "x.png",
+        "reason": "binary"
+      }
+    ]
+  },
+  "warnings": [
+    "warning number 1",
+    "warning number 2",
+    "warning number 3",
+    "warning number 4",
+    "warning number 5",
+    "warning number 6",
+    "warning number 7"
+  ]
+}

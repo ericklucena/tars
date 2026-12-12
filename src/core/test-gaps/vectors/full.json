@@ -1,0 +1,196 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "tars",
+    "version": "0.3.0"
+  },
+  "createdAt": "2026-12-12T10:00:00+01:00",
+  "target": {
+    "kind": "branch",
+    "label": "feature/ABC-123-login",
+    "branch": "feature/ABC-123-login",
+    "refs": {
+      "base": "origin/main",
+      "head": "feature/ABC-123-login",
+      "baseSha": "1111111111111111111111111111111111111111",
+      "startSha": "2222222222222222222222222222222222222222",
+      "headSha": "3333333333333333333333333333333333333333"
+    },
+    "files": [
+      {
+        "path": "assets/logo.png",
+        "status": "modified",
+        "additions": 0,
+        "deletions": 0,
+        "binary": true
+      },
+      {
+        "path": "src/components/OrderCard.tsx",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/app/Discount.java",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 1,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/app/DiscountTest.java",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 2,
+        "binary": false
+      },
+      {
+        "path": "yarn.lock",
+        "status": "modified",
+        "additions": 10,
+        "deletions": 2,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 5,
+      "additions": 25,
+      "deletions": 5
+    }
+  },
+  "context": {
+    "stacks": ["java", "react-vite"],
+    "sources": [
+      {
+        "layer": "project",
+        "id": "AGENTS.md",
+        "kind": "agents"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/tests.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/tests.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "Expired coupons and refund rounding have no tests.",
+    "counts": {
+      "high": 1,
+      "medium": 1,
+      "low": 1
+    }
+  },
+  "gaps": [
+    {
+      "id": "G1",
+      "risk": "high",
+      "title": "Expired coupons are still applied",
+      "detail": "`apply` checks the coupon code but not its `expiresAt`. An expired coupon gives the full discount.",
+      "location": {
+        "file": "src/main/java/app/Discount.java",
+        "startLine": 42,
+        "endLine": 60
+      },
+      "changed": true,
+      "evidence": "if (coupon.code().equals(code)) {\n    return total.multiply(coupon.rate());\n}",
+      "existing": [
+        {
+          "file": "src/test/java/app/DiscountTest.java",
+          "note": "Covers a valid coupon; no test sets an expiry date."
+        }
+      ],
+      "tests": [
+        {
+          "name": "rejectsExpiredCoupon",
+          "kind": "unit",
+          "file": "src/test/java/app/DiscountTest.java",
+          "checks": "A coupon that expired yesterday. `apply` returns the total unchanged.",
+          "code": "@Test\nvoid rejectsExpiredCoupon() {\n    var coupon = new Coupon(\"X\", rate, yesterday);\n    assertEquals(total, discount.apply(coupon, \"X\", total));\n}"
+        },
+        {
+          "name": "acceptsCouponOnItsLastDay",
+          "kind": "unit",
+          "file": "src/test/java/app/DiscountTest.java",
+          "checks": "A coupon that expires today is still applied."
+        }
+      ]
+    },
+    {
+      "id": "G2",
+      "risk": "medium",
+      "title": "Refund rounding is untested",
+      "detail": "`Refund.amount` rounds half up. Nothing checks amounts that end in half a cent.",
+      "location": {
+        "file": "src/main/java/app/Refund.java",
+        "startLine": 10,
+        "endLine": 25
+      },
+      "changed": false,
+      "evidence": "return paid.multiply(share).setScale(2, RoundingMode.HALF_UP);",
+      "existing": [],
+      "tests": [
+        {
+          "name": "roundsHalfCentUp",
+          "kind": "unit",
+          "file": "src/test/java/app/RefundTest.java",
+          "checks": "Pay 10.01 and refund half. The refund is 5.01."
+        }
+      ]
+    },
+    {
+      "id": "G3",
+      "risk": "low",
+      "title": "Mapped fields are not checked",
+      "detail": "The mapper copies fields one by one; a missed field would go unnoticed.",
+      "location": {
+        "file": "src/components/OrderCard.tsx"
+      },
+      "changed": true,
+      "evidence": "export const toCard = (o: Order) => ({ id: o.id, total: o.total });",
+      "existing": [
+        {
+          "file": "src/components/OrderCard.test.tsx",
+          "note": "Renders the card; does not check the total."
+        },
+        {
+          "file": "src/components/List.test.tsx",
+          "note": "Only checks that a card is shown."
+        }
+      ],
+      "tests": [
+        {
+          "name": "shows the order total",
+          "kind": "integration",
+          "file": "src/components/OrderCard.test.tsx",
+          "checks": "Render a card for an order of 12.50. The text `12.50` is on screen.",
+          "code": "it(\"shows the order total\", () => {\n  render(<OrderCard order={order} />);\n  expect(screen.getByText(\"12.50\")).toBeInTheDocument();\n});"
+        }
+      ]
+    }
+  ],
+  "coverage": {
+    "notReviewed": [
+      {
+        "path": "yarn.lock",
+        "reason": "ignored",
+        "detail": "**/*.lock"
+      },
+      {
+        "path": "assets/logo.png",
+        "reason": "binary"
+      }
+    ]
+  },
+  "warnings": ["working tree has uncommitted changes; they are not part of this target"]
+}

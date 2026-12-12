@@ -16730,6 +16730,34 @@ function renderHtml(review2) {
 `;
 }
 
+// src/core/review/render/sections.ts
+function notReviewedSection(list2, heading) {
+  const out = [`## ${heading}`, "", "| File | Reason | Detail |", "|---|---|---|"];
+  for (const n of list2) {
+    const detail = n.detail === void 0 ? "" : n.reason === "ignored" ? code2(n.detail) : n.detail;
+    out.push(`| ${cell(code2(n.path))} | ${n.reason} | ${cell(detail)} |`);
+  }
+  out.push("");
+  return out;
+}
+function sourcesSection(context) {
+  const out = [
+    "## Sources",
+    "",
+    `Stacks: ${context.stacks.length > 0 ? context.stacks.join(", ") : "none"}`,
+    ""
+  ];
+  for (const layer of ["project", "stack", "baseline"]) {
+    const sources = context.sources.filter((s) => s.layer === layer);
+    if (sources.length === 0) continue;
+    const items = sources.map(
+      (s) => s.paths && s.paths.length > 0 ? `${code2(s.id)} (only ${s.paths.map(code2).join(", ")})` : code2(s.id)
+    );
+    out.push(`- ${layer}: ${items.join(", ")}`);
+  }
+  return out;
+}
+
 // src/core/review/render/markdown.ts
 function finding2(f) {
   const area = f.reviewer ? `${f.area} (reviewer)` : f.area;
@@ -16793,30 +16821,12 @@ function renderMarkdown(review2) {
     for (const f of findings) out.push(...finding2(f));
   }
   if (coverage.notReviewed.length > 0) {
-    out.push("## Not reviewed", "", "| File | Reason | Detail |", "|---|---|---|");
-    for (const n of coverage.notReviewed) {
-      const detail = n.detail === void 0 ? "" : n.reason === "ignored" ? code2(n.detail) : n.detail;
-      out.push(`| ${cell(code2(n.path))} | ${n.reason} | ${cell(detail)} |`);
-    }
-    out.push("");
+    out.push(...notReviewedSection(coverage.notReviewed, "Not reviewed"));
   }
   if (warnings.length > 0) {
     out.push("## Warnings", "", ...warnings.map((w) => `- ${w}`), "");
   }
-  out.push(
-    "## Sources",
-    "",
-    `Stacks: ${context.stacks.length > 0 ? context.stacks.join(", ") : "none"}`,
-    ""
-  );
-  for (const layer of ["project", "stack", "baseline"]) {
-    const sources = context.sources.filter((s) => s.layer === layer);
-    if (sources.length === 0) continue;
-    const items = sources.map(
-      (s) => s.paths && s.paths.length > 0 ? `${code2(s.id)} (only ${s.paths.map(code2).join(", ")})` : code2(s.id)
-    );
-    out.push(`- ${layer}: ${items.join(", ")}`);
-  }
+  out.push(...sourcesSection(context));
   return `${out.join("\n")}
 `;
 }

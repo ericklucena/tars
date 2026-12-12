@@ -93,7 +93,7 @@ the steps in [plan.md](plan.md) create them.
 |---|---|
 | Schema | `schemas/review.v1.json`, `schemas/review-draft.v1.json` |
 | Code | `src/core/review/`, `src/bin/review.ts`, `src/bin/scope.ts`, `src/core/glob.ts` |
-| Renderers (chat, Markdown, HTML) and shared Markdown and HTML helpers | `src/core/review/render/`, `src/core/markdown.ts`, `src/core/html.ts` |
+| Renderers (chat, Markdown, HTML) and shared Markdown and HTML helpers | `src/core/review/render/` (the not-reviewed and sources sections, shared with test gaps, are in `src/core/review/render/sections.ts`), `src/core/markdown.ts`, `src/core/html.ts` |
 | Command and skill | `extensions/tars/commands/tars-review.md`, `extensions/tars/skills/tars-code-review/SKILL.md`, `src/dev/docs/review-skill.test.ts` |
 | The five `deep` specialists | `extensions/tars/agents/`, `src/core/review/specialists.ts`, `src/dev/docs/agents.test.ts` |
 | Test vectors and expected renderer outputs | `src/core/review/vectors/`, `src/core/review/render/expected/` |
@@ -134,6 +134,15 @@ the steps in [plan.md](plan.md) create them.
 | Extension | `extensions/tars/commands/tars-mr-describe.md`, `extensions/tars/skills/tars-mr-description/SKILL.md` |
 | Tests and vectors | `src/core/mr/*.test.ts`, `src/core/mr/render/render.test.ts`, `src/core/review/latest.test.ts`, `src/bin/mr.test.ts`, `src/core/mr/vectors/`, `src/core/mr/render/expected/` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § MR description, [product.md](guidelines/product.md) M1–M5 |
+
+### Test gaps
+
+| | |
+|---|---|
+| Schema | `schemas/test-gaps.v1.json` |
+| Code | `src/core/test-gaps/types.ts`, `src/core/test-gaps/render/words.ts`, `src/core/test-gaps/render/chat.ts`, `src/core/test-gaps/render/markdown.ts` |
+| Tests and vectors | `src/core/test-gaps/schema.test.ts`, `src/core/test-gaps/render/render.test.ts`, `src/core/test-gaps/vectors/`, `src/core/test-gaps/render/expected/` |
+| Guidelines | [architecture.md](guidelines/architecture.md) § Test gaps, [product.md](guidelines/product.md) TG1 and § Risk in a test-gap report |
 
 ### Ticket
 

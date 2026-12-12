@@ -1,5 +1,6 @@
 import { cell, code, fence, fenceLang } from "../../markdown.ts";
 import type { Finding, Review } from "../types.ts";
+import { notReviewedSection, sourcesSection } from "./sections.ts";
 import {
   countsText,
   locationText,
@@ -76,35 +77,13 @@ export function renderMarkdown(review: Review): string {
   }
 
   if (coverage.notReviewed.length > 0) {
-    out.push("## Not reviewed", "", "| File | Reason | Detail |", "|---|---|---|");
-    for (const n of coverage.notReviewed) {
-      // An ignored file's detail is the glob that matched: Markdown would read `**` as bold.
-      const detail =
-        n.detail === undefined ? "" : n.reason === "ignored" ? code(n.detail) : n.detail;
-      out.push(`| ${cell(code(n.path))} | ${n.reason} | ${cell(detail)} |`);
-    }
-    out.push("");
+    out.push(...notReviewedSection(coverage.notReviewed, "Not reviewed"));
   }
 
   if (warnings.length > 0) {
     out.push("## Warnings", "", ...warnings.map((w) => `- ${w}`), "");
   }
 
-  out.push(
-    "## Sources",
-    "",
-    `Stacks: ${context.stacks.length > 0 ? context.stacks.join(", ") : "none"}`,
-    "",
-  );
-  for (const layer of ["project", "stack", "baseline"] as const) {
-    const sources = context.sources.filter((s) => s.layer === layer);
-    if (sources.length === 0) continue;
-    const items = sources.map((s) =>
-      s.paths && s.paths.length > 0
-        ? `${code(s.id)} (only ${s.paths.map(code).join(", ")})`
-        : code(s.id),
-    );
-    out.push(`- ${layer}: ${items.join(", ")}`);
-  }
+  out.push(...sourcesSection(context));
   return `${out.join("\n")}\n`;
 }

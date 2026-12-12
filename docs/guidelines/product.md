@@ -131,6 +131,18 @@ suspicion, the verification pass settles it, and no level saves one.
 | D1 | `/tars-diagram <subject>` produces Mermaid source (sequence, component, C4, ER). TARS renders no images: GitLab and the IDEs display Mermaid. |
 | A1 | `/design-doc`, `/adr` and `/impact` produce documents in fixed templates, grounded in the actual code. |
 
+### Risk in a test-gap report
+
+A test-gap report (TG1) is ranked by risk, not by the review's severities: it has no blockers, and
+a review's `tests` finding and a gap may name the same code. The `/tars-test-gaps` skill quotes
+these definitions.
+
+| Risk | Meaning |
+|---|---|
+| `high` | A failure here would be wrong behaviour on a normal path, lost or corrupted data, a security hole or money, and no test reaches it. |
+| `medium` | A reachable edge case or error path with no test, or tests that reach the code but miss the changed branch. |
+| `low` | Simple or contained code (mapping, logging, a guard nothing reaches yet), or code a test reaches only indirectly. |
+
 ## Non-functional requirements
 
 | ID | Requirement |

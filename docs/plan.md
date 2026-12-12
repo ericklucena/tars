@@ -54,7 +54,7 @@ embed them.
 - [x] **3.5 MR description runs (S, spec).** The runner learns to run `tars-mr-description`
   (`--skill mr`) and a Claude Code mode; three runs per case in Junie and one in Claude Code,
   recorded under `evals/results/` and checked. Sets the baseline.
-- [ ] **3.6 Test-gaps schema and renderers (M, spec).** `schemas/test-gaps.v1.json` (TG1):
+- [x] **3.6 Test-gaps schema and renderers (M, spec).** `schemas/test-gaps.v1.json` (TG1):
   changed or risky code without tests, ranked by risk, each with suggested test cases. Decides
   how it relates to the review's `tests` specialist (2.12), which looks at the same code.
 - [ ] **3.7 `/tars-test-gaps` (M, spec).** Command, skill and script over a target, suggested

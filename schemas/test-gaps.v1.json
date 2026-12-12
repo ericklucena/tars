@@ -1,0 +1,501 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tars.invalid/schemas/test-gaps.v1.json",
+  "title": "TARS test gaps",
+  "description": "A saved test-gap report: .tars/test-gaps/<timestamp>-<slug>.json.",
+  "x-schemaVersion": "1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tool",
+    "createdAt",
+    "target",
+    "context",
+    "summary",
+    "gaps",
+    "coverage",
+    "warnings"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "description": "Version of this schema; a reader of 1.x accepts any 1.x.",
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "tool": {
+      "description": "The TARS that wrote the report.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": {
+          "description": "Always tars.",
+          "const": "tars"
+        },
+        "version": {
+          "description": "TARS version, semver.",
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+        }
+      }
+    },
+    "createdAt": {
+      "description": "ISO 8601 time with seconds and a zone offset.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "target": {
+      "description": "What was reviewed, as the target script prints it, without root, commits and warnings.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "label", "branch", "refs", "files", "stats"],
+      "properties": {
+        "kind": {
+          "description": "Kind of target.",
+          "enum": ["worktree", "branch", "range"]
+        },
+        "label": {
+          "description": "Name of the target; the output store makes a slug of it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "branch": {
+          "description": "The current branch; null when detached or when the target has none.",
+          "type": ["string", "null"]
+        },
+        "refs": {
+          "description": "Where the diff starts and ends.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["base", "head", "baseSha", "startSha", "headSha"],
+          "properties": {
+            "base": {
+              "description": "The base ref as given or detected.",
+              "type": ["string", "null"]
+            },
+            "head": {
+              "description": "The head ref as given or detected.",
+              "type": ["string", "null"]
+            },
+            "baseSha": {
+              "description": "Where the diff starts.",
+              "$ref": "#/$defs/sha"
+            },
+            "startSha": {
+              "description": "The base tip, when it differs from baseSha.",
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/sha"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "headSha": {
+              "description": "Where the diff ends; null for the working tree.",
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/sha"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "files": {
+          "description": "The changed files, sorted by path.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/changedFile"
+          }
+        },
+        "stats": {
+          "description": "Totals over the changed files.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["files", "additions", "deletions"],
+          "properties": {
+            "files": {
+              "description": "Number of changed files.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "additions": {
+              "description": "Added lines.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "deletions": {
+              "description": "Deleted lines.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "context": {
+      "description": "The stacks and guideline sources the report used.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stacks", "sources"],
+      "properties": {
+        "stacks": {
+          "description": "Profile names of the stacks in effect.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          }
+        },
+        "sources": {
+          "description": "Guideline sources used, highest layer first, as the guidelines script lists them.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source"
+          }
+        }
+      }
+    },
+    "summary": {
+      "description": "The report in one line, and the counts.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["headline", "counts"],
+      "properties": {
+        "headline": {
+          "description": "One line, no humor.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^\\r\\n]+$"
+        },
+        "counts": {
+          "description": "Gaps per risk; they match the gaps.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["high", "medium", "low"],
+          "properties": {
+            "high": {
+              "description": "High-risk gaps.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "medium": {
+              "description": "Medium-risk gaps.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "low": {
+              "description": "Low-risk gaps.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "gaps": {
+      "description": "Untested code, in rank order: risk, changed before not changed, file, line, title.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/gap"
+      }
+    },
+    "coverage": {
+      "description": "What was not examined.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["notReviewed"],
+      "properties": {
+        "notReviewed": {
+          "description": "Files left out, each with the reason.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "reason"],
+            "properties": {
+              "path": {
+                "description": "Project-relative path.",
+                "$ref": "#/$defs/relPath"
+              },
+              "reason": {
+                "description": "Why the file was left out.",
+                "enum": ["ignored", "binary", "too-large", "not-reached"]
+              },
+              "detail": {
+                "description": "The glob for ignored, why for not-reached.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "warnings": {
+      "description": "Warnings of the target and guidelines scripts, unchanged.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "$defs": {
+    "sha": {
+      "description": "A SHA-1 or SHA-256 commit or tree hash.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}(?:[0-9a-f]{24})?$"
+    },
+    "relPath": {
+      "description": "Project-relative path with / separators, no leading / and no .. segment.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*\\\\)(?!(?:.*/)?\\.\\.(?:/|$)).+$"
+    },
+    "changedFile": {
+      "description": "A changed file, as the target script prints it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "status", "additions", "deletions", "binary"],
+      "properties": {
+        "path": {
+          "description": "Project-relative path.",
+          "$ref": "#/$defs/relPath"
+        },
+        "oldPath": {
+          "description": "Previous path of a rename or copy.",
+          "$ref": "#/$defs/relPath"
+        },
+        "status": {
+          "description": "What happened to the file.",
+          "enum": ["added", "modified", "deleted", "renamed", "copied", "type-changed"]
+        },
+        "additions": {
+          "description": "Added lines.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "deletions": {
+          "description": "Deleted lines.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "binary": {
+          "description": "Whether git treats the file as binary.",
+          "type": "boolean"
+        }
+      },
+      "if": {
+        "properties": {
+          "oldPath": {
+            "type": "string"
+          }
+        },
+        "required": ["oldPath"]
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "enum": ["renamed", "copied"]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "status": {
+            "enum": ["added", "modified", "deleted", "type-changed"]
+          }
+        }
+      }
+    },
+    "source": {
+      "description": "A guideline source, as the guidelines script lists it without path and size.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["layer", "id"],
+      "properties": {
+        "layer": {
+          "description": "Guideline layer.",
+          "enum": ["project", "stack", "baseline"]
+        },
+        "id": {
+          "description": "Project-relative path, or tars:profiles/<folder>/<file> for a bundled file.",
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "description": "Kind of project source.",
+          "enum": ["tars", "extra", "junie", "agents", "claude", "import", "contributing", "readme"]
+        },
+        "profile": {
+          "description": "Profile of a stack source.",
+          "type": "string",
+          "minLength": 1
+        },
+        "paths": {
+          "description": "Path globs that limit a source to matching files.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "gap": {
+      "description": "A place in the code that no test reaches, with the tests to write.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "risk",
+        "title",
+        "detail",
+        "location",
+        "changed",
+        "evidence",
+        "existing",
+        "tests"
+      ],
+      "properties": {
+        "id": {
+          "description": "G1, G2, ... in rank order.",
+          "type": "string",
+          "pattern": "^G[1-9][0-9]*$"
+        },
+        "risk": {
+          "description": "How much it matters that no test reaches this code.",
+          "enum": ["high", "medium", "low"]
+        },
+        "title": {
+          "description": "One line: what is untested.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\r\\n]+$",
+          "maxLength": 120
+        },
+        "detail": {
+          "description": "Markdown: why it is risky here and what breaks if it is wrong.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "location": {
+          "description": "Where the code is, in the new version of the project; without lines it is about the whole file.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file"],
+          "properties": {
+            "file": {
+              "description": "Project-relative path.",
+              "$ref": "#/$defs/relPath"
+            },
+            "startLine": {
+              "description": "First line.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "endLine": {
+              "description": "Last line, not before startLine.",
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "dependentRequired": {
+            "startLine": ["endLine"],
+            "endLine": ["startLine"]
+          }
+        },
+        "changed": {
+          "description": "Whether the target changes the file; false is code the change relies on.",
+          "type": "boolean"
+        },
+        "evidence": {
+          "description": "The code the gap is about, copied verbatim.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "existing": {
+          "description": "Tests that reach this code, and what they miss; empty when none was found.",
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/existingTest"
+          }
+        },
+        "tests": {
+          "description": "The tests to write.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/suggestedTest"
+          }
+        }
+      }
+    },
+    "existingTest": {
+      "description": "A test that reaches the code.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "note"],
+      "properties": {
+        "file": {
+          "description": "The test file.",
+          "$ref": "#/$defs/relPath"
+        },
+        "note": {
+          "description": "One line: what the test covers and what it misses.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\r\\n]+$",
+          "maxLength": 300
+        }
+      }
+    },
+    "suggestedTest": {
+      "description": "A test to write.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "kind", "file", "checks"],
+      "properties": {
+        "name": {
+          "description": "The test's name as the stack writes it.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\r\\n]+$",
+          "maxLength": 120
+        },
+        "kind": {
+          "description": "How much of the system the test runs.",
+          "enum": ["unit", "integration", "end-to-end"]
+        },
+        "file": {
+          "description": "The test file it goes in, existing or new.",
+          "$ref": "#/$defs/relPath"
+        },
+        "checks": {
+          "description": "Markdown: the setup, the action and the expected result.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "code": {
+          "description": "A sketch of the test in the stack's style.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      }
+    }
+  }
+}

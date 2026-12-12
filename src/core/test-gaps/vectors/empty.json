@@ -1,0 +1,48 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "tars",
+    "version": "0.3.0"
+  },
+  "createdAt": "2026-12-12T10:00:00+01:00",
+  "target": {
+    "kind": "worktree",
+    "label": "working tree",
+    "branch": "main",
+    "refs": {
+      "base": null,
+      "head": null,
+      "baseSha": "1111111111111111111111111111111111111111",
+      "startSha": null,
+      "headSha": null
+    },
+    "files": [],
+    "stats": {
+      "files": 0,
+      "additions": 0,
+      "deletions": 0
+    }
+  },
+  "context": {
+    "stacks": [],
+    "sources": [
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "Every changed behavior has a test.",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    }
+  },
+  "gaps": [],
+  "coverage": {
+    "notReviewed": []
+  },
+  "warnings": []
+}

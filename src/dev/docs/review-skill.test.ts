@@ -5,7 +5,12 @@ import { test } from "node:test";
 import { SPECIALIST_AREAS, specialistFile } from "../../core/review/specialists.ts";
 import { validateDraft } from "../../core/review/validate.ts";
 
-const product = readFileSync("docs/guidelines/product.md", "utf8");
+const productFile = readFileSync("docs/guidelines/product.md", "utf8");
+// Only this section: the test-gap risk table also has `high`, `medium` and `low` rows.
+const product = productFile.slice(
+  productFile.indexOf("### Severities and confidence"),
+  productFile.indexOf("### MR description (M)"),
+);
 const skill = readFileSync("extensions/tars/skills/tars-code-review/SKILL.md", "utf8");
 
 /** Table rows whose first cell is one of the given words in a code span. */

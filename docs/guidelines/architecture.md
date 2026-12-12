@@ -1161,6 +1161,75 @@ draft. What the author says they tested by hand is never evidence; it goes in `t
 `The author reports: …`. Guidelines are not read. The reply is the script's `chat` copied exactly,
 the humor warning line before it when it applies, and at most one line after it.
 
+## Test gaps
+
+What `/tars-test-gaps` produces (TG1): code that no test reaches, ranked by risk, each with the
+tests to write. This section is the schema and the renderers (3.6); the command, skill and
+script are 3.7. Code: `src/core/test-gaps/` (`types.ts`, `render/words.ts`, `render/chat.ts`,
+`render/markdown.ts`); vectors in `src/core/test-gaps/vectors/`.
+
+**Against the review's `tests` area.** They answer different questions and neither reads the
+other. The review judges whether the change can merge: findings with a severity, a place in the
+diff and a rule. A test-gap report says what tests to write: places in the code, changed or not,
+that no test reaches, so it can name code the change relies on and a review finding cannot
+anchor. A review finding and a gap may name the same code. Risk is not severity
+([definitions](product.md#risk-in-a-test-gap-report)). Reading a review's `tests` findings as
+input would be an optional `review` key, a minor bump, left until the 3.7 runs show a need.
+
+**Schema.** [schemas/test-gaps.v1.json](../../schemas/test-gaps.v1.json) describes the saved
+file `.tars/test-gaps/<timestamp>-<slug>.json` (the folder is added to the output store in 3.7).
+Every top-level key is required and every object refuses unknown keys. As with the review, the
+model writes a draft and a script fills what must not be typed.
+
+| Key | From (3.7) | What it holds |
+|---|---|---|
+| `schemaVersion`, `tool`, `createdAt` | script | as in the [review](#review-schema); this version writes `1.0` |
+| `target`, `context` | script | the review's definitions, copied (a test keeps them equal) |
+| `summary` | model and script | `headline` (model, one line, 1–200 characters, no humor); `counts` (script): `high`, `medium`, `low` from `gaps` |
+| `gaps` | model and script | list, may be empty, in rank order |
+| `coverage` | script and model | `notReviewed`, the review's definition (the renderers say "not examined") |
+| `warnings` | script | the target's and the context's, unchanged |
+
+**Gap.**
+
+| Key | What it holds |
+|---|---|
+| `id` | `G1`, `G2`, …, given by the script in rank order |
+| `risk` | `high`, `medium`, `low` |
+| `title` | one line, at most 120 characters: what is untested |
+| `detail` | Markdown, 1–2000: why it is risky here, what breaks if it is wrong |
+| `location` | `file`, and `startLine` and `endLine` together or not at all. The **new** version of the project, so no `side`; deleted code has no gaps |
+| `changed` | script: whether the target changes `location.file`; `false` is code the change relies on |
+| `evidence` | the code the gap is about, copied verbatim, 1–4000 |
+| `existing` | 0–5 `{ file, note }`: tests that reach the code and what they miss (`note` one line, at most 300); empty when none was found |
+| `tests` | 1–5 suggested tests: `name` (one line, at most 120, as the stack writes it), `kind` (`unit`, `integration`, `end-to-end`), `file` (existing or new), `checks` (Markdown, 1–1000: setup, action, expected result) and optional `code` (a sketch in the stack's style, at most 4000) |
+
+**Order and ids** (by the 3.7 script, relied on by the renderers): risk `high`, `medium`, `low`;
+then changed before not changed; then file; then first line (a whole-file gap first); then title;
+equal ones in draft order. Ids follow that order. **The draft** (3.7) is the gaps without `id` and
+`changed`, the `headline` and the `not-reached` entries of `notReviewed`.
+
+**Renderers** are pure functions of the saved JSON (R6, N6), no humor, `md` and `chat` only.
+Wording: counts as `high 2 · low 1`, zeros left out, `no gaps` for none; the lead is
+`Test gaps: <counts>.` or `No test gaps found.`; target and changes in the review's wording
+([shared wording](#review-renderers)); ` (not changed)` after the location of a gap with
+`changed: false`; `1 test`, `3 tests`.
+
+**Chat block** (`renderTestGapsChat(report, saved)`, at most 24 lines, N9): line 1 is the bold
+lead and the headline, line 2 the target and its changes; then, when there are gaps, a blank line
+and at most 10 gaps, ``- **high** G1 `file:42-60` (not changed) <title> · 2 tests``, then
+`- … 5 more (medium 2 · low 3) in the full report`. Then a blank line and the footer, each line
+only when it applies: `Not examined: <the review's notReviewedText>.`, `Warning: <text>` for the
+first 3, `… <n> more warnings in the full report`, and always ``Full report: `<saved Markdown>` ``.
+
+**Markdown file** (`renderTestGapsMarkdown`), only the sections that apply: `# Test gaps in
+<target>` and the lead; a table (Target, Changes, Gaps, Created); `## Gaps`, per gap `### G1 ·
+high · <title>`, its location and whether the target changes it, the `detail`, `**Code:**` and
+the evidence fenced, `**Existing tests:**` as a list or `none found that reach this code.`, and
+`**Suggested tests:**` with `#### <n>. <name>`, a line `<kind> · in <file>`, `checks` and `code`
+fenced (the fence tag is `fenceLang` of the file); `## Not examined`, `## Warnings` and
+`## Sources`, built with the review's helpers (`src/core/review/render/sections.ts`).
+
 ## Repository layout
 
 Confirmed by the format spike (step 0.4); the formats and what was tested are in
@@ -1199,3 +1268,4 @@ match `DEFAULT_CONFIG`.
 | `review-draft.v1.json` | 1.1 | 2.2, 2.4 |
 | `mr.v1.json` | 1.1 | 3.2, 3.3 |
 | `mr-draft.v1.json` | 1.0 | 3.3 |
+| `test-gaps.v1.json` | 1.0 | 3.6 |
