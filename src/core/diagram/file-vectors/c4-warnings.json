@@ -1,0 +1,80 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "tars",
+    "version": "0.3.0"
+  },
+  "createdAt": "2026-12-12T10:00:00+00:00",
+  "subject": "the whole project",
+  "diagram": {
+    "kind": "c4",
+    "title": "Shop in context",
+    "level": "context",
+    "elements": [
+      {
+        "id": "buyer",
+        "type": "person",
+        "label": "Buyer",
+        "description": "Orders goods"
+      },
+      {
+        "id": "shop",
+        "type": "system",
+        "label": "Shop",
+        "description": "Sells goods",
+        "source": {
+          "file": "src/shop/index.ts",
+          "startLine": 1,
+          "endLine": 40
+        }
+      },
+      {
+        "id": "orders",
+        "type": "system",
+        "label": "Order store",
+        "store": "db",
+        "source": {
+          "file": "src/shop/orders.ts"
+        }
+      },
+      {
+        "id": "pay",
+        "type": "system",
+        "label": "Payments",
+        "external": true
+      },
+      {
+        "id": "clerk",
+        "type": "person",
+        "label": "Clerk",
+        "external": true
+      }
+    ],
+    "relations": [
+      {
+        "from": "buyer",
+        "to": "shop",
+        "label": "Uses"
+      },
+      {
+        "from": "shop",
+        "to": "orders",
+        "label": "Reads and writes"
+      },
+      {
+        "from": "shop",
+        "to": "pay",
+        "label": "Charges",
+        "technology": "HTTPS"
+      }
+    ],
+    "description": "Who uses the shop and what it talks to. Mail and shipping partners are left out."
+  },
+  "sources": ["src/shop/index.ts", "src/shop/orders.ts"],
+  "warnings": [
+    "guidelines.extra: not found: docs/missing.md",
+    "a profile marker was ignored",
+    "tracker.baseUrl is not set",
+    "a fourth warning that is not listed in chat"
+  ]
+}

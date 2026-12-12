@@ -1,5 +1,7 @@
 import { Ajv2020 } from "ajv/dist/2020.js";
 import diagramSchema from "../../../schemas/diagram.v1.json" with { type: "json" };
+import draftSchema from "../../../schemas/diagram-draft.v1.json" with { type: "json" };
+import fileSchema from "../../../schemas/diagram-file.v1.json" with { type: "json" };
 import type { DraftProblem } from "../review/check.ts";
 import { schemaProblems } from "../review/errors.ts";
 import { DIAGRAM_KINDS, type DiagramKind } from "./types.ts";
@@ -25,4 +27,29 @@ export function validateDiagram(value: unknown): DraftProblem[] {
       : whole;
   if (!validate) throw new Error("diagram schema did not compile");
   return validate(value) ? [] : schemaProblems(validate.errors ?? []);
+}
+
+const draft = ajv.compile(draftSchema);
+const file = ajv.compile(fileSchema);
+
+/** The problems of an object's `diagram` key, with the key in the path. */
+function inner(value: unknown): DraftProblem[] {
+  const d = (value as { diagram?: unknown } | null)?.diagram;
+  if (typeof d !== "object" || d === null || Array.isArray(d)) return [];
+  return validateDiagram(d).map((p) => ({
+    path: p.path === "" ? "diagram" : `diagram.${p.path}`,
+    message: p.message,
+  }));
+}
+
+/** Problems of a draft: its own keys first, then its diagram against `diagram.v1.json`. */
+export function validateDiagramDraft(value: unknown): DraftProblem[] {
+  const own = draft(value) ? [] : schemaProblems(draft.errors ?? []);
+  return [...own, ...inner(value)];
+}
+
+/** Problems of a built file; any is a bug in the script. */
+export function validateDiagramFile(value: unknown): DraftProblem[] {
+  const own = file(value) ? [] : schemaProblems(file.errors ?? []);
+  return [...own, ...inner(value)];
 }

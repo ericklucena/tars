@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tars.invalid/schemas/diagram-draft.v1.json",
+  "title": "TARS diagram draft",
+  "description": "What the model writes to .tars/drafts/diagram.json; the diagram script validates and saves it.",
+  "x-schemaVersion": "1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["subject", "diagram"],
+  "properties": {
+    "subject": {
+      "description": "What the user asked to draw, in their words: a path, a flow or a topic. One line.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^\\r\\n]+$"
+    },
+    "diagram": {
+      "description": "What to save. The diagram definition of diagram.v1.json; the script validates it against that schema, so it is not repeated here.",
+      "type": "object"
+    }
+  }
+}

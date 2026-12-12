@@ -1,0 +1,127 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "tars",
+    "version": "0.3.0"
+  },
+  "createdAt": "2026-12-12T10:00:00+00:00",
+  "subject": "er",
+  "diagram": {
+    "kind": "er",
+    "title": "Orders data",
+    "entities": [
+      {
+        "id": "customer",
+        "label": "Customer Account",
+        "attributes": [
+          {
+            "type": "int",
+            "name": "id",
+            "keys": ["PK"]
+          },
+          {
+            "type": "varchar(80)",
+            "name": "email",
+            "keys": ["UK"],
+            "comment": "login name"
+          }
+        ],
+        "source": {
+          "file": "db/schema.sql",
+          "startLine": 1,
+          "endLine": 12
+        }
+      },
+      {
+        "id": "order",
+        "label": "Order",
+        "attributes": [
+          {
+            "type": "int",
+            "name": "id",
+            "keys": ["PK"]
+          },
+          {
+            "type": "int",
+            "name": "customer_id",
+            "keys": ["FK"]
+          },
+          {
+            "type": "string[]",
+            "name": "tags"
+          }
+        ],
+        "source": {
+          "file": "db/schema.sql",
+          "startLine": 14,
+          "endLine": 30
+        }
+      },
+      {
+        "id": "line",
+        "label": "Order line",
+        "attributes": [
+          {
+            "type": "int",
+            "name": "order_id",
+            "keys": ["PK", "FK"]
+          },
+          {
+            "type": "int",
+            "name": "item_id",
+            "keys": ["PK", "FK"]
+          }
+        ],
+        "source": {
+          "file": "db/lines.sql"
+        }
+      },
+      {
+        "id": "item",
+        "label": "Item",
+        "attributes": []
+      },
+      {
+        "id": "note",
+        "label": "Note",
+        "attributes": []
+      }
+    ],
+    "relationships": [
+      {
+        "from": "customer",
+        "to": "order",
+        "fromCardinality": "exactly-one",
+        "toCardinality": "zero-or-more",
+        "identifying": true,
+        "label": "places"
+      },
+      {
+        "from": "order",
+        "to": "line",
+        "fromCardinality": "exactly-one",
+        "toCardinality": "one-or-more",
+        "identifying": true,
+        "label": "has"
+      },
+      {
+        "from": "item",
+        "to": "line",
+        "fromCardinality": "zero-or-one",
+        "toCardinality": "zero-or-more",
+        "identifying": false,
+        "label": "appears in"
+      },
+      {
+        "from": "note",
+        "to": "order",
+        "fromCardinality": "one-or-more",
+        "toCardinality": "zero-or-one",
+        "identifying": false,
+        "label": "about"
+      }
+    ]
+  },
+  "sources": ["db/lines.sql", "db/schema.sql"],
+  "warnings": []
+}

@@ -103,9 +103,10 @@ the steps in [plan.md](plan.md) create them.
 
 | | |
 |---|---|
-| Schema | `schemas/diagram.v1.json` |
-| Code | `src/core/diagram/types.ts`, `src/core/diagram/validate.ts`, `src/core/diagram/check.ts`, `src/core/diagram/render/text.ts`, `src/core/diagram/render/mermaid.ts` |
-| Test vectors and expected Mermaid | `src/core/diagram/vectors/`, `src/core/diagram/render/expected/` |
+| Schemas | `schemas/diagram.v1.json`, `schemas/diagram-draft.v1.json`, `schemas/diagram-file.v1.json` |
+| Code | `src/core/diagram/types.ts`, `src/core/diagram/validate.ts`, `src/core/diagram/check.ts`, `src/core/diagram/sources.ts`, `src/core/diagram/draft.ts`, `src/core/diagram/render/text.ts`, `src/core/diagram/render/mermaid.ts`, `src/core/diagram/render/words.ts`, `src/core/diagram/render/markdown.ts`, `src/core/diagram/render/chat.ts`, `src/bin/diagram.ts` |
+| Command and skill | `extensions/tars/commands/tars-diagram.md`, `extensions/tars/skills/tars-diagram-builder/SKILL.md`, `src/dev/docs/diagram-skill.test.ts` |
+| Test vectors and expected output | `src/core/diagram/vectors/`, `src/core/diagram/file-vectors/`, `src/core/diagram/render/expected/` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Diagrams, [product.md](guidelines/product.md) D1 |
 
 ### Evaluation
@@ -124,7 +125,7 @@ the steps in [plan.md](plan.md) create them.
 
 | | |
 |---|---|
-| Code | `src/core/output/store.ts`, `src/core/output/slug.ts`, `src/core/output/draft-file.ts` (the draft's place, shared by the `review`, `mr` and `test-gaps` scripts) |
+| Code | `src/core/output/store.ts`, `src/core/output/slug.ts`, `src/core/output/draft-file.ts` (the draft's place, shared by the `review`, `mr`, `test-gaps` and `diagram` scripts) |
 | Guidelines | [architecture.md](guidelines/architecture.md) § The .tars/ folder in a user's project ("Writing output"), [product.md](guidelines/product.md) C5 |
 
 ### Target

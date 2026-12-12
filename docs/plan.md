@@ -73,7 +73,7 @@ embed them.
 - [x] **3.8 Diagram schema and renderer (S, spec).** Mermaid source only (D1): sequence,
   component, C4 and ER. A schema the model fills, a script that writes the Mermaid text and
   checks it is well formed, snapshots per diagram kind.
-- [ ] **3.9 `/tars-diagram` (M, spec).** Command and skill: a subject (path, flow or topic) to a
+- [x] **3.9 `/tars-diagram` (M, spec).** Command and skill: a subject (path, flow or topic) to a
   diagram grounded in the code, saved to `.tars/diagrams/`.
 - [ ] **3.10 `/tars-explain` (M, spec).** E1's fixed structure, with a sequence diagram for the
   flow from 3.8. Decides whether explanations and guides share one document schema.
@@ -101,6 +101,10 @@ Wanted but not planned into steps yet. Each says what it is and what it waits fo
   with a global `mmdc`; nothing in `npm run check` parses them. Waits for a parser that runs in
   Node without a browser page, or an agreed dev dependency on `@mermaid-js/mermaid-cli`
   (it downloads Chromium, which the CI images would need).
+- **Diagram evaluation cases.** Cases on `evals/repos/` with a subject and the items a diagram
+  must and must not show, and a checker, as 3.4 and 3.7d did for MR descriptions and test gaps.
+  D1 has no consistency target; waits for the hand runs of 3.9 (E35, E36) to be repeated in use
+  and show a need.
 - **Slice 4 in detail.** Planned into steps when slice 3 is close to done. The split discussed
   when slice 3 was planned: the `vcs` interface and GitLab adapter over a fake `glab` (V1, V2,
   V4); merge requests as targets (C6, schema minor bump); the `gitlab` renderer; posting with a
@@ -201,7 +205,8 @@ is not, and the options, so it can be picked up cold.
   the block, 3 with Junie's `### Changes` / `### Verification` trailer), so Junie is not clean as
   E31 and E33 suggested; Claude Code had text after the block in 3 of 4 saved runs. On the test-gap
   cases (3.7d): Junie 4 of 12 (3 summaries instead of the block, 1 with 5 lines after it), Claude
-  Code 2 of 4, one short line each. The MR
+  Code 2 of 4, one short line each. On the four diagram runs (3.9, E35 and E36): Junie 1 of 4 (a summary
+  instead of the block), Claude Code 2 of 4 before the skill said to start with the block, 0 of 1 after. The MR
   checker's `answer` check (3.7c) and the test-gap checker (3.7d) record this per run, so the rate
   per tool and model is measured. Only if the rate is high, or Junie does it too (both are now
   true; not acted on in 3.7c), put "your answer ends with the block" first in the reply section

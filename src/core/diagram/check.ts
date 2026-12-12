@@ -1,5 +1,6 @@
 import type { DraftProblem } from "../review/check.ts";
 import { c4Function } from "./render/text.ts";
+import { countSteps } from "./render/words.ts";
 import type { C4Level, C4Type, Diagram, SourceRef, Step } from "./types.ts";
 
 export const MAX_DEPTH = 3;
@@ -49,10 +50,8 @@ function sequence(d: Extract<Diagram, { kind: "sequence" }>, p: Problems): void 
     p.declare(x.id, `participants[${i}].id`);
     p.source(x.source, `participants[${i}].source`);
   }
-  let count = 0;
   const walk = (steps: Step[], at: string, depth: number): void => {
     for (const [i, s] of steps.entries()) {
-      count++;
       const here = `${at}[${i}]`;
       if ("message" in s) {
         p.ref(known, s.message.from, "participant", `${here}.message.from`);
@@ -80,6 +79,7 @@ function sequence(d: Extract<Diagram, { kind: "sequence" }>, p: Problems): void 
     }
   };
   walk(d.steps, "steps", 0);
+  const count = countSteps(d.steps);
   if (count > MAX_STEPS) p.add("steps", `${count} steps; at most ${MAX_STEPS}`);
 }
 

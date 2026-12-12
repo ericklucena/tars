@@ -131,7 +131,7 @@ async function evidenceProblems(
   ];
 }
 
-const lineCount = (text: string): number =>
+export const lineCount = (text: string): number =>
   text === "" ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
 
 /** A place in the new version of the project: lines optional, evidence always. */

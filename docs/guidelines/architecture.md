@@ -322,16 +322,17 @@ The `scope` script prints the result as `ticket` (below) and `/tars` shows it
   drafts/         the model's review draft; deleted when the review is saved
   mr/             MR description drafts
   test-gaps/      test-gap reports
+  diagrams/       Mermaid diagrams: .json, .md and .mmd
 ```
 
-Later slices add `onboarding/`, `explain/` and `diagrams/`. `<target>` is the slug
+Later steps add `onboarding/` and `explain/`. `<target>` is the slug
 described below.
 
 **Writing output** (`writeOutput` in `src/core/output/store.ts`; scripts call it, there is no
 script of its own). It writes `<root>/.tars/<type>/<timestamp>-<slug>.<ext>`, where `<root>` is
 the [project root](#configuration).
 
-- **Type** comes from a fixed list in code (`reviews`, `mr`, `test-gaps` so far); another value is an error.
+- **Type** comes from a fixed list in code (`reviews`, `mr`, `test-gaps`, `diagrams` so far); another value is an error.
 - **Timestamp** is the machine's local time to the second, with no zone:
   `2026-12-10T14-30-05`. It has no `:`, which not every system allows in a file name. Names sort
   by time except where daylight saving repeats an hour; a name clash is handled as below.
@@ -1348,10 +1349,12 @@ fenced (the fence tag is `fenceLang` of the file); `## Not examined`, `## Warnin
 ## Diagrams
 
 What `/tars-diagram` produces (D1), and what explanations and guides embed (E1, O1). This section
-is the schema, the checks and the Mermaid renderer (3.8). The script, the draft file, the saved
-file and `.tars/diagrams/` come with the command (3.9). Code: `src/core/diagram/` (`types.ts`,
-`validate.ts`, `check.ts`, `render/text.ts`, `render/mermaid.ts`); vectors in
-`src/core/diagram/vectors/`, snapshots in `src/core/diagram/render/expected/`.
+is the schema, the checks and the Mermaid renderer (3.8), then the draft, the saved file, the
+`diagram` script, the Markdown and chat renderers, and the command and skill (3.9). Code:
+`src/core/diagram/` (`types.ts`, `validate.ts`, `check.ts`, `sources.ts`, `draft.ts`,
+`render/text.ts`, `render/mermaid.ts`, `render/words.ts`, `render/markdown.ts`,
+`render/chat.ts`), `src/bin/diagram.ts`; vectors in `src/core/diagram/vectors/` and
+`src/core/diagram/file-vectors/`, snapshots in `src/core/diagram/render/expected/`.
 
 **Well formed by construction.** Mermaid documents no parse that runs in Node without a browser
 page, and its CLI needs Puppeteer, so TARS parses nothing. The model never writes Mermaid
@@ -1442,6 +1445,135 @@ boundary, entity body, block); LF line ends; one final newline.
   including the forms the documentation shows only unquoted: the quoted `subgraph` title, the
   `[("…")]` and `(["…"])` shapes with quotes, and a C4 `Boundary` block.
 
+**What a diagram describes** is the project as it is on disk, committed or not. It has no target
+and no diff: the subject is a path, a flow or a topic, not a change. So the `diagram` script
+resolves no target and needs no git.
+
+**The draft.** [schemas/diagram-draft.v1.json](../../schemas/diagram-draft.v1.json) (1.0) is what
+the model writes to `.tars/drafts/diagram.json`. Every object refuses unknown keys.
+
+| Key | Rule |
+|---|---|
+| `subject` | required, one line, 1–200: what the user asked for, in their words |
+| `diagram` | required, an object: the definition of [diagram.v1.json](../../schemas/diagram.v1.json) |
+
+The subject is in the draft and not an option of the script because it is the user's text, and it
+must not go into a command line the model builds (the `injection` rule). The draft schema only
+says `diagram` is an object: a `$ref` to the other file would not compile alone, as the schema
+test compiles each file by itself, and would give one error set per kind. `validateDiagramDraft`
+(`validate.ts`) checks the draft's own keys, then `validateDiagram` on `diagram`, with the paths
+written `diagram.steps[1].message.style`.
+
+```json
+{
+  "subject": "how adding an item to the cart works",
+  "diagram": {
+    "kind": "sequence",
+    "title": "Adding an item to the cart",
+    "participants": [
+      { "id": "page", "label": "Cart page" },
+      { "id": "cart", "label": "CartService", "source": { "file": "src/cart/service.ts", "startLine": 10, "endLine": 40 } }
+    ],
+    "steps": [{ "message": { "from": "page", "to": "cart", "text": "add(item)", "style": "call" } }]
+  }
+}
+```
+
+**The saved file.** [schemas/diagram-file.v1.json](../../schemas/diagram-file.v1.json) (1.0)
+describes `.tars/diagrams/<timestamp>-<slug>.json`, the slug made from `subject`. Every top-level
+key is required and every object refuses unknown keys. There is no `target` and no guideline
+source list: a diagram reads no guideline file. 3.10 and 3.11 embed the `diagram` object, not the
+file.
+
+| Key | From | What it holds |
+|---|---|---|
+| `schemaVersion`, `tool`, `createdAt` | script | as in the [review](#review-schema); this version writes `1.0` (a test keeps `tool`, `createdAt` and `warnings` equal to the review's) |
+| `subject`, `diagram` | draft | unchanged |
+| `sources` | script | every `source.file` of the diagram, each once, sorted |
+| `warnings` | script | the config and profile warnings, unchanged |
+
+`buildDiagramFile` (`draft.ts`) builds it. `validateDiagramFile` checks it and its diagram.
+
+**Source checks** (`checkDiagramSources`, `sources.ts`), on a diagram that passed the schema and
+`checkDiagram`. A diagram is grounded in the code: it must say where its parts are. Paths are
+relative to the diagram; the script writes them as `diagram.<path>`, and `diagram` alone for the
+first row.
+
+| Check | Problem |
+|---|---|
+| at least one item has a `source` | `no item says where it is in the code; give at least one a source` |
+| the file exists | `<path>.source.file: <file> does not exist` |
+| its real path, links followed, is inside the project | `<file> is outside the project` |
+| it is not under `.tars/` | `<file> is TARS output, not code` |
+| it is a file | `<file> is not a file` |
+| `endLine` is not past the end | `<path>.source: endLine 90 is past the end of <file> (61 lines)` |
+
+A file cited by several items is read once. Only the files cited are read, and only after the
+real path is inside the project, so a link cannot make the script read elsewhere. Not checked: that
+the code at those lines is what the label says (the skill's job).
+
+**The `diagram` script:** `node ../../scripts/diagram.mjs --project <dir> --draft <path>`
+(`src/bin/diagram.ts`). It reads the config and the files the draft cites and writes only under
+`.tars/`. The draft's place is checked as the other scripts do (`draftFile`). The order: options,
+`--project`, the config, `ensureTars`, the draft's place, read, parse, the draft schema, then
+`validateDiagram`, then, only when both pass, `checkDiagram` and `checkDiagramSources`.
+
+- **Exit 0:** the diagram is saved with the output store as
+  `.tars/diagrams/<timestamp>-<slug>.json`, `.md` and `.mmd` (the Mermaid alone, for the CLI and
+  the IDE plugins that open it), the draft is deleted, and one JSON line is printed: `base`,
+  `files`, `kind`, `gitignoreCreated` and `chat`.
+- **Exit 1:** the draft is refused and kept: at most 20 `draft:` lines, then
+  `diagram: <n> problems; fix <draft> and run again`. Not valid JSON is one problem,
+  `draft: not valid JSON: <message>`. Schema problems come first and the checks run only when the
+  schema passes.
+- **Exit 2:** the script cannot run, stderr `diagram: <message>`: an unknown option, `--draft is
+  required`, `--project is not a directory: <dir>`, `invalid config; /tars shows the problems`,
+  the draft not found or outside `.tars/drafts/`, `cannot read <draft>: <reason>`, an output
+  store error, or `internal error: <path>: <problem>` when the built file fails its own schema.
+
+**Renderers** are pure functions of the saved file (R6, N6), no humor. The kind line
+(`kindText`, `render/words.ts`) is `Sequence diagram · 4 participants · 11 steps` (nested steps
+counted), `Component diagram · 6 parts · 7 connections`, `C4 container diagram · 5 elements · 4
+relations` or `ER diagram · 4 entities · 3 relationships`, in the singular for one.
+
+**Markdown file** (`renderDiagramMarkdown`), only the sections that apply: `# <title>`; the
+`description`; a table (Subject, Diagram, Created as the review's); the Mermaid fenced as
+`mermaid`; `## Where it is in the code`, one line per item with a `source`, in diagram order, the
+label in bold and the place as `file:10-40`; `## Warnings`.
+
+**Chat block** (`renderDiagramChat(file, saved)`), at most 24 lines (N9): the bold lead
+`**Diagram saved:** <title>`; the kind line and `· subject: <subject>`; a blank line; the Mermaid
+fenced as `mermaid` when it has at most **12 lines** (`CHAT_MERMAID_LINES`), otherwise
+`Too large for chat (<n> lines of Mermaid); the file shows it.`; a blank line; `Warning: <text>`
+for the first 3 and `… <n> more warnings in the file`; and ``Diagram: `<saved Markdown>` `` last.
+An IDE chat that draws Mermaid shows the diagram; a terminal shows the source.
+
+**The skill** (`tars-diagram-builder`, run by the `/tars-diagram` command; the names differ
+because a name is used once). Code: none, it is extension content
+(`extensions/tars/commands/tars-diagram.md`,
+`extensions/tars/skills/tars-diagram-builder/SKILL.md`); a test keeps its draft example valid, its
+kind and level words equal to the schema's and its fixed replies equal to this section's.
+
+- **The typed text:** a first word `sequence`, `component`, `c4` or `er` is the kind (after `c4`,
+  `context`, `container` or `component` is the level, `container` by default); the rest is the
+  subject, `the whole project` when there is none. With no kind the skill picks one: a flow or
+  "how … works" is `sequence`; the data model or tables is `er`; the system and who uses it is
+  `c4` at `context`; a folder, a module, the project or anything else is `component`.
+- **Config first:** the skill runs `config` for the humor level. Exit 1 replies
+  `TARS can't use its config:` and the script's lines; exit 2 replies `TARS: <first stderr line>`.
+- **Grounding:** it reads only the code the subject needs (the path, or a search for the names,
+  then what it calls and what calls it, two levels at most). When nothing matches the whole
+  reply is `TARS: nothing in this project matches "<subject>".` and nothing is written. Every
+  item is something in the code, named as the code names it; each one in the project has a
+  `source`; people and external systems have none. Sizes for a readable picture: at most 8
+  participants and 30 steps, 15 nodes, 12 elements, 10 entities; with more the skill keeps what
+  the subject is about and says in `description` what it left out.
+- **Save and reply:** one repair after exit 1 (an item that cannot be fixed is removed); a second
+  exit 1 replies `TARS could not save the diagram:`, the stderr lines, and
+  `The draft is in .tars/drafts/diagram.json.`; exit 2 replies `TARS: <first stderr line>`. The
+  reply is the script's `chat` copied exactly, the humor warning line before it when it applies,
+  and at most one line after it.
+
 ## Repository layout
 
 Confirmed by the format spike (step 0.4); the formats and what was tested are in
@@ -1483,3 +1615,5 @@ match `DEFAULT_CONFIG`.
 | `test-gaps.v1.json` | 1.0 | 3.6 |
 | `test-gaps-draft.v1.json` | 1.0 | 3.7a |
 | `diagram.v1.json` | 1.0 | 3.8 |
+| `diagram-draft.v1.json` | 1.0 | 3.9 |
+| `diagram-file.v1.json` | 1.0 | 3.9 |
