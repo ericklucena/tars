@@ -2,9 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mergeConfig } from "../config/merge.ts";
 import type { Context } from "../context.ts";
-import { renderStatus } from "./render.ts";
+import { renderStatus, type TicketInfo } from "./render.ts";
 
-const opts = { version: "1.2.3", home: "/home/u", personalPath: "/home/u/.config/tars/config.yml" };
+const opts = {
+  version: "1.2.3",
+  home: "/home/u",
+  personalPath: "/home/u/.config/tars/config.yml",
+  ticket: { ticket: null } as TicketInfo,
+};
 
 function context(over: Partial<Context> = {}, project?: object, personal?: object): Context {
   const { config, origin } = mergeConfig(personal, project);
@@ -152,4 +157,38 @@ test("header: version and root; the text ends with one newline", () => {
   const out = renderStatus(context(), opts);
   assert.ok(out.startsWith("**TARS 1.2.3** · `/work/app`\n\n| Setting | Value | From |\n"));
   assert.ok(out.endsWith("\n") && !out.endsWith("\n\n"));
+});
+
+test("the ticket line: with a link, without one, with others, none, and an error", () => {
+  const line = (ticket: TicketInfo): string | undefined =>
+    renderStatus(context(), { ...opts, ticket })
+      .split("\n")
+      .find((l) => l.startsWith("**Ticket:**"));
+  const t = { key: "ABC-1", url: null, from: "commit" as const, others: [] };
+  assert.equal(
+    line({ ticket: { ...t, url: "https://x.test/browse/ABC-1", from: "branch" } }),
+    "**Ticket:** ABC-1 (from the branch) https://x.test/browse/ABC-1",
+  );
+  assert.equal(line({ ticket: t }), "**Ticket:** ABC-1 (from a commit)");
+  assert.equal(
+    line({ ticket: { ...t, others: ["ABC-2", "ABC-3"] } }),
+    "**Ticket:** ABC-1 (from a commit); also named: ABC-2, ABC-3",
+  );
+  assert.equal(line({ ticket: null }), "**Ticket:** none found in the branch name or its commits");
+  assert.equal(
+    line({ error: "HEAD is detached; use --range or --worktree" }),
+    "**Ticket:** no branch to read: HEAD is detached; use --range or --worktree",
+  );
+  assert.equal(
+    line({ error: "not a git repository: /w/my_app" }),
+    "**Ticket:** no branch to read: `not a git repository: /w/my_app`",
+  );
+  assert.equal(line({ ticket: { ...t, key: "A_B-1" } }), "**Ticket:** `A_B-1` (from a commit)");
+});
+
+test("the ticket line sits between the stacks and the guidelines", () => {
+  const lines = renderStatus(context(), opts).split("\n");
+  const at = lines.findIndex((l) => l.startsWith("**Ticket:**"));
+  assert.ok(lines[at - 2]?.startsWith("**Stacks"));
+  assert.equal(lines[at + 2], "**Guidelines**, highest precedence first:");
 });

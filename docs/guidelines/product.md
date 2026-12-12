@@ -67,7 +67,7 @@ TARS is named after the robot in *Interstellar*, and talks like it.
 
 | ID | Requirement |
 |---|---|
-| T1 | Extract the ticket key from the start of the branch name, then from commit messages, using `tracker.keyPattern`. |
+| T1 | Extract the ticket key using `tracker.keyPattern`: from the start of the branch name or of one of its `/`-separated parts, then from commit subjects. |
 | T2 | Build the ticket link from `tracker.baseUrl`. |
 | T3 | Later. Read ticket summary, description and acceptance criteria through Atlassian's remote MCP server. Optional: commands work without it. |
 

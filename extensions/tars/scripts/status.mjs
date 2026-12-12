@@ -15806,6 +15806,15 @@ function stackLayerLine(sources) {
   const groups = [...counts].map(([name, n]) => `${name} (${n})`);
   return `- stack (${sources.length})${groups.length > 0 ? `: ${groups.join(", ")}` : ""}`;
 }
+function ticketLine(info) {
+  if ("error" in info) return `**Ticket:** no branch to read: ${plain(info.error)}`;
+  const t = info.ticket;
+  if (t === null) return "**Ticket:** none found in the branch name or its commits";
+  let line = `**Ticket:** ${plain(t.key)} (from ${t.from === "branch" ? "the branch" : "a commit"})`;
+  if (t.url !== null) line += ` ${t.url}`;
+  if (t.others.length > 0) line += `; also named: ${t.others.map(plain).join(", ")}`;
+  return line;
+}
 function renderStatus(ctx, opts) {
   const out = [`**TARS ${opts.version}** \xB7 ${code(ctx.root)}`, ""];
   out.push("| Setting | Value | From |", "|---|---|---|");
@@ -15820,6 +15829,8 @@ function renderStatus(ctx, opts) {
     "",
     stackLine(ctx),
     "",
+    ticketLine(opts.ticket),
+    "",
     "**Guidelines**, highest precedence first:"
   );
   for (const { layer, sources } of ctx.layers) {
@@ -15832,7 +15843,347 @@ function renderStatus(ctx, opts) {
 `;
 }
 
+// src/core/target/git.ts
+import { execFile } from "node:child_process";
+var EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+var GitMissingError = class extends Error {
+};
+var GitError = class extends Error {
+  status;
+  stderr;
+  constructor(message, status, stderr) {
+    super(message);
+    this.status = status;
+    this.stderr = stderr;
+  }
+};
+function git(cwd, args, opts = {}) {
+  return new Promise((resolve4, reject) => {
+    execFile(
+      "git",
+      ["--no-pager", "-c", "core.quotePath=false", "-c", "color.ui=never", ...args],
+      {
+        cwd,
+        encoding: "utf8",
+        maxBuffer: 512 * 1024 * 1024,
+        env: { ...process.env, GIT_PAGER: "cat", LC_ALL: "C", GIT_OPTIONAL_LOCKS: "0" }
+      },
+      (error, stdout, stderr) => {
+        if (!error) return resolve4(stdout);
+        const code2 = error.code;
+        if (code2 === "ENOENT") return reject(new GitMissingError("git not found"));
+        const status = typeof code2 === "number" ? code2 : null;
+        if (status !== null && opts.okCodes?.includes(status)) return resolve4(stdout);
+        const first = stderr.trim().split("\n")[0] ?? "";
+        reject(new GitError(`git ${args[0]} failed: ${first}`, status, stderr));
+      }
+    );
+  });
+}
+async function gitTry(cwd, args) {
+  try {
+    return await git(cwd, args);
+  } catch (e) {
+    if (e instanceof GitError) return void 0;
+    throw e;
+  }
+}
+
+// src/core/target/resolve.ts
+import { lstat, readFile as readFile5 } from "node:fs/promises";
+import { join as join7 } from "node:path";
+
+// src/core/target/base.ts
+var NAMES = ["main", "master"];
+async function defaultBase(cwd) {
+  const exists = async (ref) => await gitTry(cwd, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]) !== void 0;
+  const remotes = (await gitTry(cwd, ["remote"]) ?? "").split("\n").filter(Boolean);
+  const remote = remotes.includes("origin") ? "origin" : remotes.length === 1 ? remotes[0] : void 0;
+  if (remote !== void 0) {
+    const head = (await gitTry(cwd, ["symbolic-ref", "--quiet", "--short", `refs/remotes/${remote}/HEAD`]))?.trim();
+    if (head && await exists(`refs/remotes/${head}`)) return head;
+    for (const name of NAMES) {
+      if (await exists(`refs/remotes/${remote}/${name}`)) return `${remote}/${name}`;
+    }
+  }
+  for (const name of NAMES) if (await exists(`refs/heads/${name}`)) return name;
+  return void 0;
+}
+
+// src/core/target/resolve.ts
+var TargetError = class extends Error {
+};
+var MAX_COMMITS = 500;
+var OWN_FILE = ".tars/.gitignore";
+var STATUS = {
+  A: "added",
+  M: "modified",
+  D: "deleted",
+  R: "renamed",
+  C: "copied",
+  T: "type-changed"
+};
+function parseNameStatus(z) {
+  const parts = z.split("\0");
+  const out = [];
+  let i = 0;
+  while (i < parts.length) {
+    const code2 = parts[i++];
+    if (code2 === "") continue;
+    const letter = code2.charAt(0);
+    if (letter === "R" || letter === "C") {
+      const oldPath = parts[i++];
+      const path = parts[i++];
+      out.push({ path, oldPath, status: STATUS[letter] });
+    } else {
+      out.push({ path: parts[i++], status: STATUS[letter] ?? "modified" });
+    }
+  }
+  return out;
+}
+function parseNumstat(z) {
+  const parts = z.split("\0");
+  const out = /* @__PURE__ */ new Map();
+  let i = 0;
+  while (i < parts.length) {
+    const entry = parts[i++];
+    const m = /^(\d+|-)\t(\d+|-)\t([\s\S]*)$/.exec(entry);
+    if (!m) continue;
+    let path = m[3];
+    if (path === "") {
+      i++;
+      path = parts[i++];
+    }
+    const binary = m[1] === "-";
+    out.set(path, {
+      additions: binary ? 0 : Number(m[1]),
+      deletions: binary ? 0 : Number(m[2]),
+      binary
+    });
+  }
+  return out;
+}
+var DIFF = ["diff", "--relative", "-M", "--no-ext-diff", "--no-color"];
+async function diffFiles(root, revs) {
+  const [names, counts] = await Promise.all([
+    git(root, [...DIFF, "--name-status", "-z", ...revs, "--"]),
+    git(root, [...DIFF, "--numstat", "-z", ...revs, "--"])
+  ]);
+  const numbers = parseNumstat(counts);
+  return parseNameStatus(names).map((f) => {
+    const n = numbers.get(f.path) ?? { additions: 0, deletions: 0, binary: false };
+    const file = { path: f.path, status: f.status, ...n };
+    if (f.oldPath !== void 0) file.oldPath = f.oldPath;
+    return file;
+  });
+}
+async function untracked(root, paths = []) {
+  const out = await git(root, ["ls-files", "--others", "--exclude-standard", "-z", "--", ...paths]);
+  return out.split("\0").filter((f) => f !== "" && !f.endsWith("/") && f !== OWN_FILE);
+}
+async function untrackedFile(root, path) {
+  const full = join7(root, path);
+  const info = await lstat(full).catch(() => null);
+  if (info === null) return void 0;
+  const file = { path, status: "added", additions: 0, deletions: 0, binary: false };
+  if (info.isSymbolicLink()) return { ...file, additions: 1 };
+  if (!info.isFile()) return void 0;
+  const bytes = await readFile5(full);
+  if (bytes.subarray(0, 8192).includes(0)) return { ...file, binary: true };
+  let lines = 0;
+  for (const b of bytes) if (b === 10) lines++;
+  if (bytes.length > 0 && bytes[bytes.length - 1] !== 10) lines++;
+  return { ...file, additions: lines };
+}
+var byPath = (a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
+function stats(files) {
+  return {
+    files: files.length,
+    additions: files.reduce((n, f) => n + f.additions, 0),
+    deletions: files.reduce((n, f) => n + f.deletions, 0)
+  };
+}
+function checkRev(rev) {
+  if (rev === "" || rev.startsWith("-")) throw new TargetError(`invalid revision: ${rev}`);
+}
+async function commitSha(root, rev) {
+  checkRev(rev);
+  const out = await gitTry(root, ["rev-parse", "--verify", "--quiet", `${rev}^{commit}`]);
+  if (out === void 0 || out.trim() === "") throw new TargetError(`unknown revision: ${rev}`);
+  return out.trim();
+}
+async function currentBranch(root) {
+  const out = await gitTry(root, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
+  return out === void 0 ? null : out.trim();
+}
+async function headSha(root) {
+  const out = await gitTry(root, ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"]);
+  return out === void 0 ? void 0 : out.trim();
+}
+async function listCommits(root, spec) {
+  const total = Number((await git(root, ["rev-list", "--count", spec])).trim());
+  const skip = Math.max(0, total - MAX_COMMITS);
+  const out = await git(root, ["log", "--reverse", `--skip=${skip}`, "--format=%H%x1f%s", spec]);
+  const commits = out.split("\n").filter(Boolean).map((line) => {
+    const [sha, subject] = line.split("");
+    return { sha, subject: subject ?? "" };
+  });
+  const warnings = skip > 0 ? [`commit list cut: ${total} commits, the ${MAX_COMMITS} oldest are listed`] : [];
+  return { commits, warnings };
+}
+async function worktreeFiles(root, head) {
+  const tracked = await diffFiles(root, [head ?? EMPTY_TREE]);
+  const fresh = (await Promise.all((await untracked(root)).map((f) => untrackedFile(root, f)))).filter((f) => f !== void 0);
+  return [...tracked, ...fresh].sort(byPath);
+}
+async function resolveWorktree(root) {
+  const head = await headSha(root);
+  const branch = await currentBranch(root);
+  const files = await worktreeFiles(root, head);
+  return {
+    root,
+    kind: "worktree",
+    label: branch === null ? "worktree" : `worktree-${branch}`,
+    branch,
+    refs: { base: "HEAD", head: null, baseSha: head ?? EMPTY_TREE, startSha: null, headSha: null },
+    commits: [],
+    files,
+    stats: stats(files),
+    warnings: []
+  };
+}
+async function resolveBranch(root, baseOpt) {
+  const head = await headSha(root);
+  if (head === void 0) throw new TargetError("no commits yet; use --worktree");
+  const branch = await currentBranch(root);
+  if (branch === null) throw new TargetError("HEAD is detached; use --range or --worktree");
+  const base = baseOpt ?? await defaultBase(root);
+  if (base === void 0) throw new TargetError("no base branch found; pass --base <branch>");
+  const startSha = await commitSha(root, base);
+  const mergeBase = (await gitTry(root, ["merge-base", startSha, head]))?.trim();
+  if (!mergeBase) throw new TargetError(`no common ancestor: ${base} and ${branch}`);
+  const { commits, warnings } = await listCommits(root, `${mergeBase}..${head}`);
+  if (base === branch || base.endsWith(`/${branch}`)) {
+    warnings.unshift("the branch is its base: nothing to compare");
+  }
+  if ((await worktreeFiles(root, head)).length > 0) {
+    warnings.unshift("working tree has uncommitted changes; they are not part of this target");
+  }
+  const files = await diffFiles(root, [mergeBase, head]);
+  return {
+    root,
+    kind: "branch",
+    label: branch,
+    branch,
+    refs: { base, head: branch, baseSha: mergeBase, startSha, headSha: head },
+    commits,
+    files,
+    stats: stats(files),
+    warnings
+  };
+}
+async function resolveRange(root, range) {
+  const three = range.indexOf("...");
+  const two = range.indexOf("..");
+  const split = three >= 0 ? three : two;
+  const branch = await currentBranch(root);
+  let refs;
+  let spec;
+  if (split < 0) {
+    const sha = await commitSha(root, range);
+    const parent = (await gitTry(root, ["rev-parse", "--verify", "--quiet", `${sha}^1`]))?.trim();
+    refs = { base: null, head: range, baseSha: parent || EMPTY_TREE, startSha: null, headSha: sha };
+    spec = `${sha}^!`;
+  } else {
+    const a = range.slice(0, split) || "HEAD";
+    const b = range.slice(split + (three >= 0 ? 3 : 2)) || "HEAD";
+    const aSha = await commitSha(root, a);
+    const bSha = await commitSha(root, b);
+    if (three >= 0) {
+      const mergeBase = (await gitTry(root, ["merge-base", aSha, bSha]))?.trim();
+      if (!mergeBase) throw new TargetError(`no common ancestor: ${a} and ${b}`);
+      refs = { base: a, head: b, baseSha: mergeBase, startSha: aSha, headSha: bSha };
+      spec = `${mergeBase}..${bSha}`;
+    } else {
+      refs = { base: a, head: b, baseSha: aSha, startSha: null, headSha: bSha };
+      spec = `${aSha}..${bSha}`;
+    }
+  }
+  const { commits, warnings } = await listCommits(root, spec);
+  const files = await diffFiles(root, [refs.baseSha, refs.headSha]);
+  return {
+    root,
+    kind: "range",
+    label: range,
+    branch,
+    refs,
+    commits,
+    files,
+    stats: stats(files),
+    warnings
+  };
+}
+async function resolveTarget(opts) {
+  const { root } = opts;
+  if (await gitTry(root, ["rev-parse", "--git-dir"]) === void 0) {
+    throw new TargetError(`not a git repository: ${root}`);
+  }
+  if (opts.kind === "worktree") return resolveWorktree(root);
+  if (opts.kind === "branch") return resolveBranch(root, opts.base);
+  if (opts.kind === "range") return resolveRange(root, opts.range ?? "");
+  const dirty = await resolveWorktree(root);
+  return dirty.files.length > 0 ? dirty : resolveBranch(root, opts.base);
+}
+
+// src/core/ticket.ts
+var LINKS = {
+  jira: (baseUrl, key) => `${baseUrl}/browse/${encodeURIComponent(key)}`
+};
+var ALNUM = /[A-Za-z0-9]/;
+function findKeys(text, pattern, atSegmentStart) {
+  const keys = [];
+  for (const m of text.matchAll(new RegExp(pattern, "g"))) {
+    const key = m[0];
+    if (key === "") continue;
+    const before = text[m.index - 1];
+    const after = text[m.index + key.length];
+    if (before !== void 0 && ALNUM.test(before)) continue;
+    if (after !== void 0 && ALNUM.test(after)) continue;
+    if (atSegmentStart && before !== void 0 && before !== "/") continue;
+    keys.push(key);
+  }
+  return keys;
+}
+function ticketUrl(tracker, key) {
+  if (tracker.baseUrl === void 0 || tracker.baseUrl === "") return null;
+  return LINKS[tracker.type](tracker.baseUrl.replace(/\/+$/, ""), key);
+}
+function ticketOf(target, tracker) {
+  const fromBranch = target.kind !== "range" && target.branch !== null ? findKeys(target.branch, tracker.keyPattern, true) : [];
+  const fromCommits = target.commits.flatMap((c) => findKeys(c.subject, tracker.keyPattern, false));
+  const all = [.../* @__PURE__ */ new Set([...fromBranch, ...fromCommits])];
+  const key = all[0];
+  if (key === void 0) return null;
+  return {
+    key,
+    url: ticketUrl(tracker, key),
+    from: fromBranch.length > 0 ? "branch" : "commit",
+    others: all.slice(1)
+  };
+}
+
 // src/bin/status.ts
+async function branchTicket(root, tracker) {
+  try {
+    const target = await resolveTarget({ root, kind: "branch" });
+    return { ticket: ticketOf(target, tracker) };
+  } catch (e) {
+    if (e instanceof TargetError || e instanceof GitError || e instanceof GitMissingError) {
+      return { error: e.message };
+    }
+    throw e;
+  }
+}
 async function main() {
   let project;
   try {
@@ -15866,7 +16217,8 @@ async function main() {
       renderStatus(ctx, {
         version: "0.0.0",
         home,
-        personalPath: personalConfigPath(process.env, home)
+        personalPath: personalConfigPath(process.env, home),
+        ticket: await branchTicket(root, ctx.config.tracker)
       })
     );
     return 0;

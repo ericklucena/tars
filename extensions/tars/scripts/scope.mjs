@@ -16116,6 +16116,43 @@ async function resolveTarget(opts) {
   return dirty.files.length > 0 ? dirty : resolveBranch(root, opts.base);
 }
 
+// src/core/ticket.ts
+var LINKS = {
+  jira: (baseUrl, key) => `${baseUrl}/browse/${encodeURIComponent(key)}`
+};
+var ALNUM = /[A-Za-z0-9]/;
+function findKeys(text, pattern, atSegmentStart) {
+  const keys = [];
+  for (const m of text.matchAll(new RegExp(pattern, "g"))) {
+    const key = m[0];
+    if (key === "") continue;
+    const before = text[m.index - 1];
+    const after = text[m.index + key.length];
+    if (before !== void 0 && ALNUM.test(before)) continue;
+    if (after !== void 0 && ALNUM.test(after)) continue;
+    if (atSegmentStart && before !== void 0 && before !== "/") continue;
+    keys.push(key);
+  }
+  return keys;
+}
+function ticketUrl(tracker, key) {
+  if (tracker.baseUrl === void 0 || tracker.baseUrl === "") return null;
+  return LINKS[tracker.type](tracker.baseUrl.replace(/\/+$/, ""), key);
+}
+function ticketOf(target, tracker) {
+  const fromBranch = target.kind !== "range" && target.branch !== null ? findKeys(target.branch, tracker.keyPattern, true) : [];
+  const fromCommits = target.commits.flatMap((c) => findKeys(c.subject, tracker.keyPattern, false));
+  const all = [.../* @__PURE__ */ new Set([...fromBranch, ...fromCommits])];
+  const key = all[0];
+  if (key === void 0) return null;
+  return {
+    key,
+    url: ticketUrl(tracker, key),
+    from: fromBranch.length > 0 ? "branch" : "commit",
+    others: all.slice(1)
+  };
+}
+
 // src/bin/scope.ts
 function fail(message, code) {
   process.stderr.write(`scope: ${message}
@@ -16149,7 +16186,8 @@ async function main() {
     const target = await resolveTarget({ root, ...chosen });
     const { chunks, notReviewed } = reviewScope(target.files, ctx.config.review.ignore);
     const guidelines = ctx.layers.flatMap((l) => l.sources);
-    const out = { target, chunks, notReviewed, config: ctx.config, guidelines };
+    const ticket = ticketOf(target, ctx.config.tracker);
+    const out = { target, chunks, notReviewed, config: ctx.config, guidelines, ticket };
     process.stdout.write(`${JSON.stringify(out)}
 `);
     return 0;

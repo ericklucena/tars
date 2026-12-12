@@ -124,6 +124,14 @@ the steps in [plan.md](plan.md) create them.
 | Test helper (temporary git repositories) | `src/core/target/test-repo.ts` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Target resolution, [product.md](guidelines/product.md) C6 |
 
+### Ticket
+
+| | |
+|---|---|
+| Code | `src/core/ticket.ts`, shown by `src/bin/scope.ts` and `src/bin/status.ts` |
+| Tests | `src/core/ticket.test.ts`, `src/bin/scope.test.ts`, `src/bin/status.test.ts` |
+| Guidelines | [architecture.md](guidelines/architecture.md) § Ticket key, [product.md](guidelines/product.md) T1, T2 |
+
 ### Guidelines
 
 | | |

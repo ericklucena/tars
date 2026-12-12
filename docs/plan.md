@@ -38,7 +38,7 @@ Markdown under `.tars/`. GitLab moved to slice 4 so these are usable first; an M
 saved as a draft to paste by hand until then. Diagrams come before explanations and guides, which
 embed them.
 
-- [ ] **3.1 Ticket key and link (S, spec).** T1 and T2 in core: the key from the start of the
+- [x] **3.1 Ticket key and link (S, spec).** T1 and T2 in core: the key from the start of the
   branch name, then from commit messages, with `tracker.keyPattern`; the link from
   `tracker.baseUrl`. Reported by the `scope` script and by `/tars status`. Cases: no key, a key
   only in commits, several keys, no `baseUrl`, a detached `HEAD`.

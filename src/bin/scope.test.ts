@@ -49,7 +49,15 @@ test("a branch: chunks, left-out files and the target as target.mjs prints it", 
   ]);
   const t = run(target, ["--branch"], dir);
   assert.deepEqual(out.target, JSON.parse(t.stdout));
-  assert.deepEqual(Object.keys(out), ["target", "chunks", "notReviewed", "config", "guidelines"]);
+  assert.deepEqual(Object.keys(out), [
+    "target",
+    "chunks",
+    "notReviewed",
+    "config",
+    "guidelines",
+    "ticket",
+  ]);
+  assert.equal(out.ticket, null);
 });
 
 test("review.ignore: [] in the project config leaves out only binary files", () => {
@@ -235,4 +243,18 @@ test("exit 2: .tars/config.yml is a folder", () => {
   assert.equal(r.status, 2);
   assert.equal(r.stdout, "");
   assert.match(r.stderr, /^scope: /);
+});
+
+test("ticket: from a keyed branch, with a link when tracker.baseUrl is set", () => {
+  const dir = makeRepo();
+  put(dir, "a.txt", "1\n");
+  commitAll(dir, "init");
+  sh(dir, "checkout", "-q", "-b", "feature/ABC-1-x");
+  put(dir, "a.txt", "2\n");
+  commitAll(dir, "ABC-2 change");
+  const bare = JSON.parse(run(scope, ["--branch"], dir).stdout);
+  assert.deepEqual(bare.ticket, { key: "ABC-1", url: null, from: "branch", others: ["ABC-2"] });
+  put(dir, ".tars/config.yml", "tracker:\n  baseUrl: https://j.test\n");
+  const linked = JSON.parse(run(scope, ["--branch"], dir).stdout);
+  assert.equal(linked.ticket.url, "https://j.test/browse/ABC-1");
 });

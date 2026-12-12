@@ -3,6 +3,7 @@ import { displayPath } from "../config/load.ts";
 import type { Context } from "../context.ts";
 import type { Source } from "../guidelines/types.ts";
 import { cell, code } from "../markdown.ts";
+import type { Ticket } from "../ticket.ts";
 
 const ACTIVE = /[`*_\\[\]{}<>|#]/;
 const plain = (text: string): string => (ACTIVE.test(text) ? code(text) : text);
@@ -39,10 +40,23 @@ function stackLayerLine(sources: Source[]): string {
   return `- stack (${sources.length})${groups.length > 0 ? `: ${groups.join(", ")}` : ""}`;
 }
 
+/** The ticket of the current branch, or why it could not be read. */
+export type TicketInfo = { ticket: Ticket | null } | { error: string };
+
+function ticketLine(info: TicketInfo): string {
+  if ("error" in info) return `**Ticket:** no branch to read: ${plain(info.error)}`;
+  const t = info.ticket;
+  if (t === null) return "**Ticket:** none found in the branch name or its commits";
+  let line = `**Ticket:** ${plain(t.key)} (from ${t.from === "branch" ? "the branch" : "a commit"})`;
+  if (t.url !== null) line += ` ${t.url}`;
+  if (t.others.length > 0) line += `; also named: ${t.others.map(plain).join(", ")}`;
+  return line;
+}
+
 /** The chat block of `/tars`: settings with their origin, stacks, guideline layers, warnings. */
 export function renderStatus(
   ctx: Context,
-  opts: { version: string; home: string; personalPath: string },
+  opts: { version: string; home: string; personalPath: string; ticket: TicketInfo },
 ): string {
   const out: string[] = [`**TARS ${opts.version}** · ${code(ctx.root)}`, ""];
 
@@ -59,6 +73,8 @@ export function renderStatus(
       `project ${code(".tars/config.yml")}${ctx.files.project ? "" : " (none)"}`,
     "",
     stackLine(ctx),
+    "",
+    ticketLine(opts.ticket),
     "",
     "**Guidelines**, highest precedence first:",
   );

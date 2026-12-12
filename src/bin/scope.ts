@@ -8,6 +8,7 @@ import { ProfileError } from "../core/stacks/profiles.ts";
 import { GitError, GitMissingError } from "../core/target/git.ts";
 import { TARGET_ARG_OPTIONS, targetOptions } from "../core/target/options.ts";
 import { resolveTarget, TargetError } from "../core/target/resolve.ts";
+import { ticketOf } from "../core/ticket.ts";
 
 function fail(message: string, code: number): number {
   process.stderr.write(`scope: ${message}\n`);
@@ -41,7 +42,8 @@ async function main(): Promise<number> {
     const target = await resolveTarget({ root, ...chosen });
     const { chunks, notReviewed } = reviewScope(target.files, ctx.config.review.ignore);
     const guidelines = ctx.layers.flatMap((l) => l.sources);
-    const out = { target, chunks, notReviewed, config: ctx.config, guidelines };
+    const ticket = ticketOf(target, ctx.config.tracker);
+    const out = { target, chunks, notReviewed, config: ctx.config, guidelines, ticket };
     process.stdout.write(`${JSON.stringify(out)}\n`);
     return 0;
   } catch (e) {

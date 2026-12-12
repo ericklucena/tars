@@ -4,9 +4,28 @@ import { parseArgs } from "node:util";
 import { ConfigReadError, formatProblems, personalConfigPath } from "../core/config/load.ts";
 import { loadContext, projectRoot } from "../core/context.ts";
 import { ProfileError } from "../core/stacks/profiles.ts";
-import { renderStatus } from "../core/status/render.ts";
+import { renderStatus, type TicketInfo } from "../core/status/render.ts";
+import { GitError, GitMissingError } from "../core/target/git.ts";
+import { resolveTarget, TargetError } from "../core/target/resolve.ts";
+import { ticketOf } from "../core/ticket.ts";
 
 declare const TARS_VERSION: string;
+
+/** The ticket a description of the current branch would use; a git problem is a message. */
+async function branchTicket(
+  root: string,
+  tracker: Parameters<typeof ticketOf>[1],
+): Promise<TicketInfo> {
+  try {
+    const target = await resolveTarget({ root, kind: "branch" });
+    return { ticket: ticketOf(target, tracker) };
+  } catch (e) {
+    if (e instanceof TargetError || e instanceof GitError || e instanceof GitMissingError) {
+      return { error: e.message };
+    }
+    throw e;
+  }
+}
 
 async function main(): Promise<number> {
   let project: string | undefined;
@@ -41,6 +60,7 @@ async function main(): Promise<number> {
         version: TARS_VERSION,
         home,
         personalPath: personalConfigPath(process.env, home),
+        ticket: await branchTicket(root, ctx.config.tracker),
       }),
     );
     return 0;

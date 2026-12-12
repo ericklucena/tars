@@ -279,6 +279,38 @@ its first 8 KiB is `binary`. An untracked `.tars/.gitignore` is not counted: TAR
 - **Exit 2:** the script cannot run: an unknown or conflicting option, `--project` not a
   directory, paths without `--diff`, or `git not found`. Stderr is `target: <message>`.
 
+## Ticket key
+
+The ticket a change belongs to (T1, T2). Code: `src/core/ticket.ts`. Core only reads what the
+target already holds (the branch name and the commit subjects); nothing is fetched.
+
+**Finding the key.** `tracker.keyPattern` is run as a global regular expression, case-sensitive.
+A match counts only when no ASCII letter or digit touches it on either side (`ABC-123x` and
+`xABC-123` give nothing) and it is not empty.
+
+| Target | Read, in this order |
+|---|---|
+| `branch` | the branch name, then the commit subjects, oldest first |
+| `worktree` | the branch name (it has no commits) |
+| `range` | the commit subjects; the current branch need not relate to the range |
+
+In a **branch name** a match counts only at the start or right after a `/`, so
+`feature/ABC-123-login` and `alice/fix/ABC-123` give `ABC-123`, while `fix-UTF-8-bug` and
+`feature/abc-123` give nothing. In a **commit subject** it counts anywhere (`feat(ABC-123): login`).
+Bodies are not read: the target carries subjects only. A detached `HEAD` has no branch name.
+
+The **key** is the first one found. Every other distinct key, in the order found, is in `others`.
+`from` is `branch` when the branch name held a key, else `commit`.
+
+**The link.** `<tracker.baseUrl without trailing slashes>/browse/<key, URL-encoded>` for
+`tracker.type: jira`, the only type; `null` without `baseUrl`. The format sits in core, in a map
+keyed by `tracker.type`, not in a `tracker/jira` adapter: it is one string with no I/O, and
+reading tickets (T3) goes through Atlassian's remote MCP server, called by the agent, so a Jira
+script adapter may never exist. If one does, the entry moves into it.
+
+The `scope` script prints the result as `ticket` (below) and `/tars` shows it
+([status](#the-status-script)).
+
 ## The `.tars/` folder in a user's project
 
 ```
@@ -472,9 +504,16 @@ and the script's stderr lines, unchanged.
   optional key with no value, `none` for an empty list; values with Markdown-active characters in
   a code span); the two config file paths, `(none)` for one that does not exist; the stacks with
   the files that detected them (`(from config)` and no files when `stacks` names them, `none
-  detected` when empty); the guideline layers, highest precedence first, with their counts (the
+  detected` when empty); the ticket line ([Ticket key](#ticket-key)), read from the current
+  branch against its base; the guideline layers, highest precedence first, with their counts (the
   project layer names its files and the `paths` of a `.claude/rules` file, the stack layer counts
   per profile); and the warnings, one per line under `Warnings:`, only when there are any.
+  The ticket line is `**Ticket:** ABC-123 (from the branch) <link>`, or `(from a commit)`, with
+  `; also named: ABC-130, ABC-131` for other keys and no link without `tracker.baseUrl`;
+  `**Ticket:** none found in the branch name or its commits`; or, when the branch target cannot be
+  resolved, `**Ticket:** no branch to read: <the target message>` (a detached `HEAD`, no
+  repository, no `git`). A git problem never fails the script. Keys and a message with
+  Markdown-active characters go in a code span.
 - **Exit 1:** invalid config, stderr as `config.mjs`. **Exit 2:** the script cannot run, as
   `guidelines.mjs`, with the prefix `status:`.
 
@@ -768,8 +807,10 @@ git, and writes nothing.
   `{ "files": [...], "lines": 640 }`), `notReviewed` (as in the [review](#review-schema):
   `path`, `reason`, optional `detail`), `config` (the config in effect, as `config.mjs` prints
   it under `config`) and `guidelines` (every source the `guidelines` script lists, with the
-  same fields, its three layers in one array: project, stack, baseline). Both keys are present
-  also when there is nothing to review. The skill reads each chunk's diff with
+  same fields, its three layers in one array: project, stack, baseline) and `ticket`
+  (`{ "key", "url", "from", "others" }` as in [Ticket key](#ticket-key); `url` is `null` without
+  `tracker.baseUrl`, `others` is `[]` when there are none, and the whole value is `null` when no
+  key is found). Every key is present also when there is nothing to review. The skill reads each chunk's diff with
   `target.mjs <same options> --diff -- <the chunk's files>`, and every file in `guidelines`
   before the first chunk. The list carries paths, not text: Claude Code keeps a command's output
   inline only up to about 30,000 characters and gives the model a file path and a short preview
