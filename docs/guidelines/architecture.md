@@ -29,7 +29,8 @@ belongs in a script, not in a prompt.
 
 ## Guideline resolution
 
-Used by every command, through the `tars-project-context` skill and its script. Three layers,
+Used by every command, through the `tars-project-context` skill and its script; the review gets
+the same list from the `scope` script (2.10). Three layers,
 highest first; on a conflict a higher layer wins, and within the project layer an earlier source
 wins. The script lists sources, in order, with their paths; it does not put their text in its
 output. The skill reads the files.
@@ -643,7 +644,11 @@ script fills in everything else:
   JSON is one problem, `draft: not valid JSON: <message>`. Schema messages: `missing key: <key>`,
   `unknown key: <key>`, `must be one of <a>, <b>, … (got <value>)`, `not a rule reference: …`,
   `startLine, endLine and side go together`, otherwise Ajv's. One problem per cause; a value
-  shown is cut to 40 characters.
+  shown is cut to 40 characters. A rule reference written as a source path with a rule id
+  (`tars:profiles/<folder>/<area>.md#<id>`, `profiles/<folder>/<area>#<id>`) gets the reference
+  it meant in place of the grammar: `not a rule reference: <value> (write <folder>/<area>#<id>,
+  baseline/general or project:<source id>)`, so the one repair can succeed (2.10: 3 of 30 runs
+  cited the `id` of the scope's list and failed both tries).
 - **Exit 2:** the script cannot run. Stderr is `review: <message>`: an unknown or conflicting
   option, no `--draft`, `--project` not a directory, `draft not found`, a draft outside
   `.tars/drafts/`, an unreadable draft, `invalid config; /tars shows the problems`,
@@ -752,9 +757,18 @@ that starts with `.`, so `**/*.lock` would miss `.github/x.lock`.
 git, and writes nothing.
 
 - **Exit 0:** one JSON line: `target` (exactly what the `target` script prints), `chunks` (each
-  `{ "files": [...], "lines": 640 }`) and `notReviewed` (as in the [review](#review-schema):
-  `path`, `reason`, optional `detail`). The skill reads each chunk's diff with
-  `target.mjs <same options> --diff -- <the chunk's files>`.
+  `{ "files": [...], "lines": 640 }`), `notReviewed` (as in the [review](#review-schema):
+  `path`, `reason`, optional `detail`), `config` (the config in effect, as `config.mjs` prints
+  it under `config`) and `guidelines` (every source the `guidelines` script lists, with the
+  same fields, its three layers in one array: project, stack, baseline). Both keys are present
+  also when there is nothing to review. The skill reads each chunk's diff with
+  `target.mjs <same options> --diff -- <the chunk's files>`, and every file in `guidelines`
+  before the first chunk. The list carries paths, not text: Claude Code keeps a command's output
+  inline only up to about 30,000 characters and gives the model a file path and a short preview
+  beyond that ([E23](extension-format.md#spike-log)), and the guidelines of a project can pass
+  it. A source with `paths` (a `.claude/rules` file) is applied by the skill to the changed
+  files that match; the script does not filter. Guideline warnings are not printed here: the
+  `review` script puts them in the review.
 - **Exit 1:** invalid config (stderr as `config.mjs`), or a target that cannot be resolved
   (`scope: target: <message>`, the `target` script's messages).
 - **Exit 2:** the script cannot run: an unknown or conflicting option, `--project` not a
@@ -854,16 +868,16 @@ reply says `Ran quick: <level> is not built yet.` (2.11 and 2.12 remove this).
 `medium` confidence: no minors, nits or `low` suspicions, since there is no verification pass.
 `dropped` is 0. Files the model does not get to are listed as `not-reached`.
 
-**Procedure.** Project context first: read the `tars-project-context` skill file
-(`../tars-project-context/SKILL.md`), do what it says and read every guideline file its
-`guidelines` script lists, before the scope (the 2.8 baseline showed that naming the skill was
-not enough: no run used it and 105 of 106 findings cited `baseline/general`); voice; `scope` (a
-failure is `TARS: <first stderr line>`, no changed files is `Nothing to review: <label> has no changes.` and nothing is written); each
-chunk's diff by `target --diff -- <files>`; the draft written to `.tars/drafts/review.json`, the
-only file the skill writes; `review`. Exit 1 gets **one repair** (fix the draft by the stderr
-lines, a problem that cannot be fixed removes the finding); a second exit 1 replies
-`TARS could not save the review:`, the stderr lines, and where the draft is kept. Exit 2 replies
-`TARS: <first stderr line>`.
+**Procedure.** `scope`, then every file in its `guidelines`, in order, before the first chunk;
+the voice and the default level come from the scope's `config`. A failure of `scope` is
+`TARS: <first stderr line>`; no changed files is `Nothing to review: <label> has no changes.` and
+nothing is written. Then each chunk's diff by `target --diff -- <files>`; the draft written to
+`.tars/drafts/review.json`, the only file the skill writes; `review`. Exit 1 gets **one repair**
+(fix the draft by the stderr lines, a problem that cannot be fixed removes the finding); a second
+exit 1 replies `TARS could not save the review:`, the stderr lines, and where the draft is kept.
+Exit 2 replies `TARS: <first stderr line>`. The context skill is not used here: in 2.8 no run
+opened it (105 of 106 findings cited `baseline/general`), and in 2.9, once told to, 4 of 30
+stopped, taking it for an unavailable skill.
 
 **Reply.** The `chat` string of the script's output, printed exactly. Before it, the humor
 warning line and the `Ran quick:` line when they apply; after it, at most one line under the

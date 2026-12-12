@@ -54,6 +54,14 @@ test("a rule that breaks the grammar", () => {
   ]);
 });
 
+test("a source path cited as a rule gets the reference it meant", () => {
+  const { d, f } = good();
+  f.rule = "tars:profiles/react-vite/security.md#raw-html";
+  assert.deepEqual(messages(d), [
+    "findings[0].rule: not a rule reference: tars:profiles/react-vite/security.md#raw… (write react-vite/security#raw-html, baseline/general or project:<source id>)",
+  ]);
+});
+
 test("lines and side go together, once", () => {
   const { d, f } = good();
   delete (f.location as Record<string, unknown>).side;

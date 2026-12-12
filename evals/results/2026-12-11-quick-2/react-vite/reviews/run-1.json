@@ -1,0 +1,189 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-11T21:10:52-06:00",
+  "level": "quick",
+  "target": {
+    "kind": "branch",
+    "label": "reviews",
+    "branch": "reviews",
+    "refs": {
+      "base": "main",
+      "head": "reviews",
+      "baseSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "startSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "headSha": "0b40f5849bda3506df2617e1a6d3e657c5d7c698"
+    },
+    "files": [
+      {
+        "path": "src/App.tsx",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/components/ReviewList.tsx",
+        "status": "added",
+        "additions": 45,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 2,
+      "additions": 47,
+      "deletions": 0
+    }
+  },
+  "context": {
+    "stacks": [
+      "react-vite"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/components.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/hooks.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/performance.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/security.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/tests.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/typescript.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "The review list renders unsanitized API content and has lifecycle and empty-state defects.",
+    "counts": {
+      "blocker": 1,
+      "major": 3,
+      "minor": 0,
+      "nit": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "area": "security",
+      "title": "Unsanitized review HTML is rendered",
+      "detail": "`review.body` comes from the API response and is passed directly to `dangerouslySetInnerHTML`; a malicious review can execute script in the storefront. Sanitize the HTML or render the body as text.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 35,
+        "endLine": 35,
+        "side": "new"
+      },
+      "evidence": "<div dangerouslySetInnerHTML={{ __html: review.body }} />",
+      "confidence": "high",
+      "rule": "react-vite/security#raw-html"
+    },
+    {
+      "id": "F2",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Review fetch does not follow productId changes",
+      "detail": "The effect reads `productId` through `load` but has an empty dependency list, so a mounted list continues showing the original product's reviews when the prop changes. Include the reactive value in the dependencies and keep the callback current.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 20,
+        "endLine": 21,
+        "side": "new"
+      },
+      "evidence": "useEffect(() => {\n    load();\n  }, []);",
+      "confidence": "high",
+      "rule": "react-vite/hooks#effect-deps"
+    },
+    {
+      "id": "F3",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Polling interval is never cleared",
+      "detail": "The effect starts an interval but discards its handle and has no cleanup. Every unmount leaves a timer fetching indefinitely and attempting state updates; clear the interval in the effect cleanup.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 24,
+        "endLine": 24,
+        "side": "new"
+      },
+      "evidence": "setInterval(load, 10_000);",
+      "confidence": "high",
+      "rule": "react-vite/hooks#effect-cleanup"
+    },
+    {
+      "id": "F4",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Empty reviews produce a NaN rating",
+      "detail": "When the API returns no reviews, this divides zero by zero and renders `NaN` as the average. Handle the empty collection explicitly so the initial and no-reviews states display a meaningful value.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 27,
+        "endLine": 27,
+        "side": "new"
+      },
+      "evidence": "const average = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;",
+      "confidence": "high",
+      "rule": "baseline/correctness#missing-empty-case"
+    }
+  ],
+  "verification": {
+    "ran": false,
+    "dropped": 0
+  },
+  "coverage": {
+    "notReviewed": []
+  },
+  "ticketAlignment": {
+    "status": "not-run"
+  },
+  "warnings": []
+}

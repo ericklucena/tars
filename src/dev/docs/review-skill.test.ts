@@ -46,11 +46,27 @@ test("product.md says what quick reports", () => {
   assert.ok(product.includes("`quick` reports blockers and majors at `high` or `medium`"));
 });
 
-test("the review skill reads the project context file first, before § 1", () => {
-  const path = "../tars-project-context/SKILL.md";
-  assert.ok(skill.includes(`Read \`${path}\``));
-  assert.ok(existsSync(resolve("extensions/tars/skills/tars-code-review", path)));
-  const zero = skill.indexOf("## 0. Project context");
-  const one = skill.indexOf("## 1. ");
-  assert.ok(zero >= 0 && one > zero, "§ 0 must come before § 1");
+test("the review skill takes its guidelines from the scope, not from the context skill", () => {
+  assert.ok(!skill.includes("tars-project-context"));
+  assert.ok(!skill.includes("## 0."));
+  const voice = "../tars-voice/SKILL.md";
+  assert.ok(skill.includes(`\`${voice}\``));
+  assert.ok(existsSync(resolve("extensions/tars/skills/tars-code-review", voice)));
+  const two = skill.indexOf("## 2. Scope and guidelines");
+  const three = skill.indexOf("## 3. ");
+  const read = skill.indexOf("read every file in `guidelines`");
+  assert.ok(two >= 0 && read > two && read < three, "the guidelines are read in § 2");
+});
+
+test("the precedence and citing rules are the same in the review skill and the context skill", () => {
+  const context = readFileSync("extensions/tars/skills/tars-project-context/SKILL.md", "utf8");
+  for (const name of ["Precedence", "Citing a rule"]) {
+    const bullet = (text: string) =>
+      new RegExp(`- \\*\\*${name}\\.\\*\\*[\\s\\S]*?\\n(?=- |\\n)`)
+        .exec(text)?.[0]
+        .replace(/\s+/g, " ")
+        .trim();
+    assert.ok(bullet(skill), name);
+    assert.equal(bullet(skill), bullet(context), name);
+  }
 });

@@ -413,11 +413,11 @@ var require_codegen = __commonJS({
         const rhs = this.rhs === void 0 ? "" : ` = ${this.rhs}`;
         return `${varKind} ${this.name}${rhs};` + _n;
       }
-      optimizeNames(names, constants) {
+      optimizeNames(names, constants2) {
         if (!names[this.name.str])
           return;
         if (this.rhs)
-          this.rhs = optimizeExpr(this.rhs, names, constants);
+          this.rhs = optimizeExpr(this.rhs, names, constants2);
         return this;
       }
       get names() {
@@ -434,10 +434,10 @@ var require_codegen = __commonJS({
       render({ _n }) {
         return `${this.lhs} = ${this.rhs};` + _n;
       }
-      optimizeNames(names, constants) {
+      optimizeNames(names, constants2) {
         if (this.lhs instanceof code_1.Name && !names[this.lhs.str] && !this.sideEffects)
           return;
-        this.rhs = optimizeExpr(this.rhs, names, constants);
+        this.rhs = optimizeExpr(this.rhs, names, constants2);
         return this;
       }
       get names() {
@@ -498,8 +498,8 @@ var require_codegen = __commonJS({
       optimizeNodes() {
         return `${this.code}` ? this : void 0;
       }
-      optimizeNames(names, constants) {
-        this.code = optimizeExpr(this.code, names, constants);
+      optimizeNames(names, constants2) {
+        this.code = optimizeExpr(this.code, names, constants2);
         return this;
       }
       get names() {
@@ -528,12 +528,12 @@ var require_codegen = __commonJS({
         }
         return nodes.length > 0 ? this : void 0;
       }
-      optimizeNames(names, constants) {
+      optimizeNames(names, constants2) {
         const { nodes } = this;
         let i = nodes.length;
         while (i--) {
           const n = nodes[i];
-          if (n.optimizeNames(names, constants))
+          if (n.optimizeNames(names, constants2))
             continue;
           subtractNames(names, n.names);
           nodes.splice(i, 1);
@@ -586,12 +586,12 @@ var require_codegen = __commonJS({
           return void 0;
         return this;
       }
-      optimizeNames(names, constants) {
+      optimizeNames(names, constants2) {
         var _a;
-        this.else = (_a = this.else) === null || _a === void 0 ? void 0 : _a.optimizeNames(names, constants);
-        if (!(super.optimizeNames(names, constants) || this.else))
+        this.else = (_a = this.else) === null || _a === void 0 ? void 0 : _a.optimizeNames(names, constants2);
+        if (!(super.optimizeNames(names, constants2) || this.else))
           return;
-        this.condition = optimizeExpr(this.condition, names, constants);
+        this.condition = optimizeExpr(this.condition, names, constants2);
         return this;
       }
       get names() {
@@ -614,10 +614,10 @@ var require_codegen = __commonJS({
       render(opts) {
         return `for(${this.iteration})` + super.render(opts);
       }
-      optimizeNames(names, constants) {
-        if (!super.optimizeNames(names, constants))
+      optimizeNames(names, constants2) {
+        if (!super.optimizeNames(names, constants2))
           return;
-        this.iteration = optimizeExpr(this.iteration, names, constants);
+        this.iteration = optimizeExpr(this.iteration, names, constants2);
         return this;
       }
       get names() {
@@ -653,10 +653,10 @@ var require_codegen = __commonJS({
       render(opts) {
         return `for(${this.varKind} ${this.name} ${this.loop} ${this.iterable})` + super.render(opts);
       }
-      optimizeNames(names, constants) {
-        if (!super.optimizeNames(names, constants))
+      optimizeNames(names, constants2) {
+        if (!super.optimizeNames(names, constants2))
           return;
-        this.iterable = optimizeExpr(this.iterable, names, constants);
+        this.iterable = optimizeExpr(this.iterable, names, constants2);
         return this;
       }
       get names() {
@@ -698,11 +698,11 @@ var require_codegen = __commonJS({
         (_b = this.finally) === null || _b === void 0 ? void 0 : _b.optimizeNodes();
         return this;
       }
-      optimizeNames(names, constants) {
+      optimizeNames(names, constants2) {
         var _a, _b;
-        super.optimizeNames(names, constants);
-        (_a = this.catch) === null || _a === void 0 ? void 0 : _a.optimizeNames(names, constants);
-        (_b = this.finally) === null || _b === void 0 ? void 0 : _b.optimizeNames(names, constants);
+        super.optimizeNames(names, constants2);
+        (_a = this.catch) === null || _a === void 0 ? void 0 : _a.optimizeNames(names, constants2);
+        (_b = this.finally) === null || _b === void 0 ? void 0 : _b.optimizeNames(names, constants2);
         return this;
       }
       get names() {
@@ -1003,7 +1003,7 @@ var require_codegen = __commonJS({
     function addExprNames(names, from) {
       return from instanceof code_1._CodeOrName ? addNames(names, from.names) : names;
     }
-    function optimizeExpr(expr, names, constants) {
+    function optimizeExpr(expr, names, constants2) {
       if (expr instanceof code_1.Name)
         return replaceName(expr);
       if (!canOptimize(expr))
@@ -1018,14 +1018,14 @@ var require_codegen = __commonJS({
         return items;
       }, []));
       function replaceName(n) {
-        const c = constants[n.str];
+        const c = constants2[n.str];
         if (c === void 0 || names[n.str] !== 1)
           return n;
         delete names[n.str];
         return c;
       }
       function canOptimize(e) {
-        return e instanceof code_1._Code && e._items.some((c) => c instanceof code_1.Name && names[c.str] === 1 && constants[c.str] !== void 0);
+        return e instanceof code_1._Code && e._items.some((c) => c instanceof code_1.Name && names[c.str] === 1 && constants2[c.str] !== void 0);
       }
     }
     function subtractNames(names, from) {
@@ -2987,7 +2987,7 @@ var require_compile = __commonJS({
       const schOrFunc = root.refs[ref];
       if (schOrFunc)
         return schOrFunc;
-      let _sch = resolve3.call(this, root, ref);
+      let _sch = resolve4.call(this, root, ref);
       if (_sch === void 0) {
         const schema = (_a = root.localRefs) === null || _a === void 0 ? void 0 : _a[ref];
         const { schemaId } = this.opts;
@@ -3014,7 +3014,7 @@ var require_compile = __commonJS({
     function sameSchemaEnv(s1, s2) {
       return s1.schema === s2.schema && s1.root === s2.root && s1.baseId === s2.baseId;
     }
-    function resolve3(root, ref) {
+    function resolve4(root, ref) {
       let sch;
       while (typeof (sch = this.refs[ref]) == "string")
         ref = sch;
@@ -3878,7 +3878,7 @@ var require_fast_uri = __commonJS({
       }
       return uri;
     }
-    function resolve3(baseURI, relativeURI, options) {
+    function resolve4(baseURI, relativeURI, options) {
       const schemelessOptions = options ? Object.assign({ scheme: "null" }, options) : { scheme: "null" };
       const {
         parsed: baseParsed,
@@ -3914,50 +3914,50 @@ var require_fast_uri = __commonJS({
       schemelessOptions.skipEscape = true;
       return serialize(resolved, schemelessOptions);
     }
-    function resolveComponent(base, relative2, options, skipNormalization) {
+    function resolveComponent(base, relative4, options, skipNormalization) {
       const target = {};
       if (!skipNormalization) {
         base = parse2(serialize(base, options), options);
-        relative2 = parse2(serialize(relative2, options), options);
+        relative4 = parse2(serialize(relative4, options), options);
       }
       options = options || {};
-      if (!options.tolerant && relative2.scheme) {
-        target.scheme = relative2.scheme;
-        target.userinfo = relative2.userinfo;
-        target.host = relative2.host;
-        target.port = relative2.port;
-        target.path = removeDotSegments(relative2.path || "");
-        target.query = relative2.query;
+      if (!options.tolerant && relative4.scheme) {
+        target.scheme = relative4.scheme;
+        target.userinfo = relative4.userinfo;
+        target.host = relative4.host;
+        target.port = relative4.port;
+        target.path = removeDotSegments(relative4.path || "");
+        target.query = relative4.query;
       } else {
-        if (relative2.userinfo !== void 0 || relative2.host !== void 0 || relative2.port !== void 0) {
-          target.userinfo = relative2.userinfo;
-          target.host = relative2.host;
-          target.port = relative2.port;
-          target.path = removeDotSegments(relative2.path || "");
-          target.query = relative2.query;
+        if (relative4.userinfo !== void 0 || relative4.host !== void 0 || relative4.port !== void 0) {
+          target.userinfo = relative4.userinfo;
+          target.host = relative4.host;
+          target.port = relative4.port;
+          target.path = removeDotSegments(relative4.path || "");
+          target.query = relative4.query;
         } else {
-          if (!relative2.path) {
+          if (!relative4.path) {
             target.path = base.path;
-            if (relative2.query !== void 0) {
-              target.query = relative2.query;
+            if (relative4.query !== void 0) {
+              target.query = relative4.query;
             } else {
               target.query = base.query;
             }
           } else {
-            if (relative2.path[0] === "/") {
-              target.path = removeDotSegments(relative2.path);
+            if (relative4.path[0] === "/") {
+              target.path = removeDotSegments(relative4.path);
             } else {
               const baseHasAuthority = base.userinfo !== void 0 || base.host !== void 0 || base.port !== void 0;
               if (baseHasAuthority && !base.path) {
-                target.path = "/" + relative2.path;
+                target.path = "/" + relative4.path;
               } else if (!base.path) {
-                target.path = relative2.path;
+                target.path = relative4.path;
               } else {
-                target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative2.path;
+                target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative4.path;
               }
               target.path = base.scheme === void 0 && !baseHasAuthority && target.path[0] !== "/" ? removeDotSegmentsRelative(target.path) : removeDotSegments(target.path);
             }
-            target.query = relative2.query;
+            target.query = relative4.query;
           }
           target.userinfo = base.userinfo;
           target.host = base.host;
@@ -3965,7 +3965,7 @@ var require_fast_uri = __commonJS({
         }
         target.scheme = base.scheme;
       }
-      target.fragment = relative2.fragment;
+      target.fragment = relative4.fragment;
       return target;
     }
     function equal(uriA, uriB, options) {
@@ -4269,7 +4269,7 @@ var require_fast_uri = __commonJS({
     var fastUri = {
       SCHEMES,
       normalize,
-      resolve: resolve3,
+      resolve: resolve4,
       resolveComponent,
       equal,
       serialize,
@@ -15301,19 +15301,231 @@ async function loadConfig(opts) {
 }
 
 // src/core/context.ts
-import { stat as stat2 } from "node:fs/promises";
-import { resolve as resolve2 } from "node:path";
+import { stat as stat6 } from "node:fs/promises";
+import { resolve as resolve3 } from "node:path";
+
+// src/core/guidelines/resolve.ts
+import { stat as stat4 } from "node:fs/promises";
+import { join as join4, relative as relative3 } from "node:path";
 
 // src/core/guidelines/files.ts
+import { readdir, stat as stat2 } from "node:fs/promises";
+import { join as join2 } from "node:path";
 var MAX_BYTES = 256 * 1024;
+async function listMarkdown(dir, recursive) {
+  const out = [];
+  async function visit(current) {
+    const entries = await readdir(current, { withFileTypes: true }).catch(() => []);
+    for (const entry of entries) {
+      const path = join2(current, entry.name);
+      if (entry.isDirectory()) {
+        if (recursive) await visit(path);
+      } else if (entry.name.endsWith(".md")) {
+        const isFile = entry.isFile() || entry.isSymbolicLink() && (await stat2(path).catch(() => null))?.isFile();
+        if (isFile) out.push(path);
+      }
+    }
+  }
+  await visit(dir);
+  return out.sort();
+}
+
+// src/core/guidelines/project.ts
+import { constants } from "node:fs";
+import { access, readFile as readFile2, realpath, stat as stat3 } from "node:fs/promises";
+import { dirname as dirname2, isAbsolute as isAbsolute2, join as join3, relative as relative2, resolve as resolve2 } from "node:path";
 
 // src/core/guidelines/imports.ts
 var import_yaml3 = __toESM(require_dist(), 1);
+function findImports(text) {
+  const kept = [];
+  let fence = null;
+  for (const line of text.split(/\r?\n/)) {
+    const marker = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
+    if (fence) {
+      if (marker && marker[0] === fence[0] && marker.length >= fence.length) fence = null;
+      continue;
+    }
+    if (marker) {
+      fence = marker;
+      continue;
+    }
+    kept.push(line.replace(/`[^`]*`/g, " "));
+  }
+  const found = [];
+  for (const m of kept.join("\n").matchAll(/(?<![\w.@])@((?:\\ |[^\s"'`<>()[\]{}])+)/g)) {
+    const path = (m[1] ?? "").replace(/[.,;:!?]+$/, "").replaceAll("\\ ", " ");
+    if (path.includes("/") || path.includes(".")) found.push(path);
+  }
+  return [...new Set(found)];
+}
+function readPathsFrontMatter(text) {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);
+  if (!match) return void 0;
+  let data;
+  try {
+    data = (0, import_yaml3.parse)(match[1] ?? "");
+  } catch {
+    return void 0;
+  }
+  const value = data?.paths;
+  const list = typeof value === "string" ? value.split(",") : Array.isArray(value) ? value.filter((v) => typeof v === "string") : [];
+  const paths = list.map((p) => p.trim()).filter((p) => p !== "");
+  return paths.length > 0 ? paths : void 0;
+}
+
+// src/core/guidelines/project.ts
+var MAX_IMPORT_HOPS = 4;
+function inside2(base, path) {
+  const rel = relative2(base, path);
+  return rel === "" || !rel.startsWith("..") && !isAbsolute2(rel);
+}
+async function projectSources(root, extra) {
+  const realRoot = await realpath(root);
+  const sources = [];
+  const warnings = [];
+  const seen = /* @__PURE__ */ new Set();
+  const idOf = (path) => relative2(root, path).split("\\").join("/");
+  async function add(path, kind) {
+    const id = idOf(path);
+    const real = await realpath(path).catch(() => null);
+    if (real === null) return null;
+    if (!inside2(realRoot, real)) {
+      warnings.push(`${id}: outside the project, skipped`);
+      return null;
+    }
+    if (seen.has(real)) return null;
+    seen.add(real);
+    try {
+      await access(real, constants.R_OK);
+    } catch (e) {
+      warnings.push(`${id}: cannot read: ${e.code ?? "error"}`);
+      return null;
+    }
+    const bytes = (await stat3(real)).size;
+    if (bytes > MAX_BYTES) {
+      warnings.push(`${id}: skipped, larger than 256 KiB`);
+      return null;
+    }
+    const source = { layer: "project", id, path, bytes, kind };
+    sources.push(source);
+    return source;
+  }
+  const addIfFile = async (rel, kind) => {
+    const path = join3(root, rel);
+    return (await stat3(path).catch(() => null))?.isFile() ? add(path, kind) : null;
+  };
+  const addAll = async (rel, recursive, kind) => {
+    const added = [];
+    for (const path of await listMarkdown(join3(root, rel), recursive)) {
+      const s = await add(path, kind);
+      if (s) added.push(s);
+    }
+    return added;
+  };
+  await addAll(".tars/guidelines", true, "tars");
+  for (const p of extra) {
+    const abs = resolve2(root, p);
+    if (isAbsolute2(p) || !inside2(root, abs)) {
+      warnings.push(`guidelines.extra: outside the project: ${p}`);
+      continue;
+    }
+    const info = await stat3(abs).catch(() => null);
+    if (!info) warnings.push(`guidelines.extra: not found: ${p}`);
+    else if (info.isDirectory()) await addAll(p, true, "extra");
+    else await add(abs, "extra");
+  }
+  await addIfFile(".junie/AGENTS.md", "junie");
+  await addIfFile("AGENTS.md", "agents");
+  await addIfFile(".junie/playbook.md", "junie");
+  await addAll(".junie/rules", false, "junie");
+  await addIfFile(".junie/guidelines.md", "junie");
+  await addAll(".junie/guidelines", false, "junie");
+  const claude = [];
+  for (const rel of ["CLAUDE.md", ".claude/CLAUDE.md", ".claude/AGENTS.md"]) {
+    const s = await addIfFile(rel, "claude");
+    if (s) claude.push(s);
+  }
+  const rules = await addAll(".claude/rules", true, "claude");
+  claude.push(...rules);
+  for (const rule of rules) {
+    const paths = readPathsFrontMatter(await readFile2(rule.path, "utf8").catch(() => ""));
+    if (paths) rule.paths = paths;
+  }
+  const expanded = /* @__PURE__ */ new Set();
+  let queue = claude.map((s) => ({ file: s.path, hop: 0 }));
+  while (queue.length > 0) {
+    const next = [];
+    for (const { file, hop } of queue) {
+      const real = await realpath(file).catch(() => null);
+      if (real === null || expanded.has(real)) continue;
+      expanded.add(real);
+      const text = await readFile2(real, "utf8").catch(() => null);
+      if (text === null) continue;
+      for (const target of findImports(text)) {
+        const where = idOf(file);
+        if (hop >= MAX_IMPORT_HOPS) {
+          warnings.push(`${where}: import deeper than ${MAX_IMPORT_HOPS} hops: ${target}`);
+          continue;
+        }
+        const abs = resolve2(dirname2(file), target);
+        if (target.startsWith("~") || isAbsolute2(target) || !inside2(root, abs)) {
+          warnings.push(`${where}: import outside the project: ${target}`);
+          continue;
+        }
+        if (!(await stat3(abs).catch(() => null))?.isFile()) {
+          warnings.push(`${where}: import not found: ${target}`);
+          continue;
+        }
+        await add(abs, "import");
+        next.push({ file: abs, hop: hop + 1 });
+      }
+    }
+    queue = next;
+  }
+  await addIfFile("CONTRIBUTING.md", "contributing");
+  await addIfFile("README.md", "readme");
+  return { sources, warnings };
+}
+
+// src/core/guidelines/resolve.ts
+var BASELINE = "baseline";
+async function bundled(profilesDir, folder, layer, profile) {
+  const dir = join4(profilesDir, folder);
+  const out = [];
+  for (const path of await listMarkdown(dir, true)) {
+    const rel = relative3(dir, path).split("\\").join("/");
+    const source = {
+      layer,
+      id: `tars:profiles/${folder}/${rel}`,
+      path,
+      bytes: (await stat4(path)).size
+    };
+    if (profile) source.profile = profile;
+    out.push(source);
+  }
+  return out;
+}
+async function resolveGuidelines(opts) {
+  const project = await projectSources(opts.root, opts.config.guidelines.extra);
+  const stackSources = [];
+  for (const stack of [...opts.stacks].sort((a, b) => a.name < b.name ? -1 : 1)) {
+    stackSources.push(...await bundled(opts.profilesDir, stack.name, "stack", stack.name));
+  }
+  return {
+    layers: [
+      { layer: "project", sources: project.sources },
+      { layer: "stack", sources: stackSources },
+      { layer: "baseline", sources: await bundled(opts.profilesDir, BASELINE, "baseline") }
+    ],
+    warnings: project.warnings
+  };
+}
 
 // src/core/stacks/profiles.ts
 var import__2 = __toESM(require__(), 1);
-import { readdir, readFile as readFile2 } from "node:fs/promises";
-import { join as join2 } from "node:path";
+import { readdir as readdir2, readFile as readFile3 } from "node:fs/promises";
+import { join as join5 } from "node:path";
 
 // schemas/profile.v1.json
 var profile_v1_default = {
@@ -15378,7 +15590,7 @@ var check2 = ajv2.compile(profile_v1_default);
 async function loadProfiles(dir) {
   let entries;
   try {
-    entries = (await readdir(dir, { withFileTypes: true })).filter((e) => e.isDirectory() && !RESERVED.includes(e.name)).map((e) => e.name).sort();
+    entries = (await readdir2(dir, { withFileTypes: true })).filter((e) => e.isDirectory() && !RESERVED.includes(e.name)).map((e) => e.name).sort();
   } catch (e) {
     throw new ProfileError(`cannot read profiles folder ${dir}: ${e.message}`);
   }
@@ -15389,7 +15601,7 @@ async function loadProfiles(dir) {
     };
     let text;
     try {
-      text = await readFile2(join2(dir, folder, "profile.json"), "utf8");
+      text = await readFile3(join5(dir, folder, "profile.json"), "utf8");
     } catch {
       return fail2("profile.json not found");
     }
@@ -15422,13 +15634,97 @@ async function loadProfiles(dir) {
 }
 
 // src/core/stacks/detect.ts
+import { readdir as readdir3, readFile as readFile4, stat as stat5 } from "node:fs/promises";
+import { join as join6 } from "node:path";
+var MAX_DEPTH = 3;
 var MAX_FILE_BYTES = 1024 * 1024;
+async function detectStacks(root, profiles) {
+  const skip = new Set(profiles.flatMap((p) => p.skipDirs ?? []));
+  const markers = profiles.flatMap(
+    (profile) => profile.detect.map((m) => ({
+      profile: profile.name,
+      file: m.file,
+      contains: (m.contains ?? []).map((source) => new RegExp(source, "m"))
+    }))
+  );
+  const fileNames = new Set(markers.map((m) => m.file));
+  const found = /* @__PURE__ */ new Map();
+  async function visit(dir, rel, depth) {
+    let entries;
+    try {
+      entries = await readdir3(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    entries.sort((a, b) => a.name < b.name ? -1 : 1);
+    for (const entry of entries) {
+      const path = join6(dir, entry.name);
+      const relPath = rel ? `${rel}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        if (depth < MAX_DEPTH && !entry.name.startsWith(".") && !skip.has(entry.name)) {
+          await visit(path, relPath, depth + 1);
+        }
+      } else if (entry.isFile() && fileNames.has(entry.name)) {
+        const candidates = markers.filter((m) => m.file === entry.name);
+        const info = await stat5(path).catch(() => null);
+        if (!info || info.size > MAX_FILE_BYTES) continue;
+        const text = candidates.some((m) => m.contains.length > 0) ? await readFile4(path, "utf8").catch(() => null) : "";
+        if (text === null) continue;
+        for (const m of candidates) {
+          if (m.contains.every((re) => re.test(text))) {
+            const set = found.get(m.profile) ?? /* @__PURE__ */ new Set();
+            set.add(relPath);
+            found.set(m.profile, set);
+          }
+        }
+      }
+    }
+  }
+  await visit(root, "", 0);
+  return [...found.entries()].map(([name, files]) => ({ name, markers: [...files].sort() })).sort((a, b) => a.name < b.name ? -1 : 1);
+}
+
+// src/core/stacks/resolve.ts
+async function resolveStacks(root, config, profiles) {
+  if (config.stacks === "auto") {
+    return { source: "detected", stacks: await detectStacks(root, profiles) };
+  }
+  return { source: "config", stacks: config.stacks.map((name) => ({ name, markers: [] })) };
+}
 
 // src/core/context.ts
 async function projectRoot(cwd, project) {
   if (project === void 0) return findProjectRoot(cwd);
-  const root = resolve2(cwd, project);
-  return (await stat2(root).catch(() => null))?.isDirectory() ? root : null;
+  const root = resolve3(cwd, project);
+  return (await stat6(root).catch(() => null))?.isDirectory() ? root : null;
+}
+async function loadContext(opts) {
+  const profiles = await loadProfiles(opts.profilesDir);
+  const loaded = await loadConfig({
+    root: opts.root,
+    personalPath: personalConfigPath(opts.env, opts.home),
+    home: opts.home,
+    cwd: opts.cwd,
+    knownStacks: profiles.map((p) => p.name)
+  });
+  if (!loaded.ok) return loaded;
+  const stacks = await resolveStacks(opts.root, loaded.config, profiles);
+  const { layers, warnings } = await resolveGuidelines({
+    root: opts.root,
+    config: loaded.config,
+    stacks: stacks.stacks,
+    profilesDir: opts.profilesDir
+  });
+  return {
+    ok: true,
+    root: loaded.root,
+    files: loaded.files,
+    config: loaded.config,
+    origin: loaded.origin,
+    stacks,
+    layers,
+    warnings
+  };
 }
 
 // src/core/glob.ts
@@ -15522,7 +15818,7 @@ var GitError = class extends Error {
   }
 };
 function git(cwd, args, opts = {}) {
-  return new Promise((resolve3, reject) => {
+  return new Promise((resolve4, reject) => {
     execFile(
       "git",
       ["--no-pager", "-c", "core.quotePath=false", "-c", "color.ui=never", ...args],
@@ -15533,11 +15829,11 @@ function git(cwd, args, opts = {}) {
         env: { ...process.env, GIT_PAGER: "cat", LC_ALL: "C", GIT_OPTIONAL_LOCKS: "0" }
       },
       (error, stdout, stderr) => {
-        if (!error) return resolve3(stdout);
+        if (!error) return resolve4(stdout);
         const code = error.code;
         if (code === "ENOENT") return reject(new GitMissingError("git not found"));
         const status = typeof code === "number" ? code : null;
-        if (status !== null && opts.okCodes?.includes(status)) return resolve3(stdout);
+        if (status !== null && opts.okCodes?.includes(status)) return resolve4(stdout);
         const first = stderr.trim().split("\n")[0] ?? "";
         reject(new GitError(`git ${args[0]} failed: ${first}`, status, stderr));
       }
@@ -15575,8 +15871,8 @@ function targetOptions(values) {
 }
 
 // src/core/target/resolve.ts
-import { lstat, readFile as readFile3 } from "node:fs/promises";
-import { join as join3 } from "node:path";
+import { lstat, readFile as readFile5 } from "node:fs/promises";
+import { join as join7 } from "node:path";
 
 // src/core/target/base.ts
 var NAMES = ["main", "master"];
@@ -15667,13 +15963,13 @@ async function untracked(root, paths = []) {
   return out.split("\0").filter((f) => f !== "" && !f.endsWith("/") && f !== OWN_FILE);
 }
 async function untrackedFile(root, path) {
-  const full = join3(root, path);
+  const full = join7(root, path);
   const info = await lstat(full).catch(() => null);
   if (info === null) return void 0;
   const file = { path, status: "added", additions: 0, deletions: 0, binary: false };
   if (info.isSymbolicLink()) return { ...file, additions: 1 };
   if (!info.isFile()) return void 0;
-  const bytes = await readFile3(full);
+  const bytes = await readFile5(full);
   if (bytes.subarray(0, 8192).includes(0)) return { ...file, binary: true };
   let lines = 0;
   for (const b of bytes) if (b === 10) lines++;
@@ -15838,23 +16134,23 @@ async function main() {
   const cwd = process.cwd();
   const root = await projectRoot(cwd, values.project);
   if (root === null) return fail(`--project is not a directory: ${values.project}`, 2);
-  const home = homedir();
   try {
-    const profiles = await loadProfiles(fileURLToPath(new URL("../profiles/", import.meta.url)));
-    const config = await loadConfig({
+    const ctx = await loadContext({
       root,
-      personalPath: personalConfigPath(process.env, home),
-      home,
       cwd,
-      knownStacks: profiles.map((p) => p.name)
+      home: homedir(),
+      env: process.env,
+      profilesDir: fileURLToPath(new URL("../profiles/", import.meta.url))
     });
-    if (!config.ok) {
-      process.stderr.write(formatProblems(config.problems));
+    if (!ctx.ok) {
+      process.stderr.write(formatProblems(ctx.problems));
       return 1;
     }
     const target = await resolveTarget({ root, ...chosen });
-    const { chunks, notReviewed } = reviewScope(target.files, config.config.review.ignore);
-    process.stdout.write(`${JSON.stringify({ target, chunks, notReviewed })}
+    const { chunks, notReviewed } = reviewScope(target.files, ctx.config.review.ignore);
+    const guidelines = ctx.layers.flatMap((l) => l.sources);
+    const out = { target, chunks, notReviewed, config: ctx.config, guidelines };
+    process.stdout.write(`${JSON.stringify(out)}
 `);
     return 0;
   } catch (e) {

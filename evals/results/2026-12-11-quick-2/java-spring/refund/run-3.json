@@ -1,0 +1,254 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-11T20:58:59-06:00",
+  "level": "quick",
+  "target": {
+    "kind": "branch",
+    "label": "refund",
+    "branch": "refund",
+    "refs": {
+      "base": "main",
+      "head": "refund",
+      "baseSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "startSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "headSha": "5a435f116ac0a0997375e66a11b7054a64dc57c5"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/OrderController.java",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/OrderService.java",
+        "status": "modified",
+        "additions": 31,
+        "deletions": 2,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/RefundRepository.java",
+        "status": "added",
+        "additions": 19,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/example/orders/OrderServiceTest.java",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 8,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 4,
+      "additions": 57,
+      "deletions": 10
+    }
+  },
+  "context": {
+    "stacks": [
+      "java",
+      "java-spring"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/concurrency.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/correctness.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/performance.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/security.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/tests.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/data.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/maintainability.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/security.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/tests.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/web.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "The refund endpoint is unprotected and refund writes can leave inconsistent state.",
+    "counts": {
+      "blocker": 1,
+      "major": 4,
+      "minor": 0,
+      "nit": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "area": "security",
+      "title": "Refund endpoint has no authorization check",
+      "detail": "Unlike the place and cancel mutation endpoints, this route has no `@PreAuthorize` check, so any caller who can reach the endpoint can trigger a refund for an arbitrary order id.",
+      "location": {
+        "file": "src/main/java/example/orders/OrderController.java",
+        "startLine": 47,
+        "endLine": 50,
+        "side": "new"
+      },
+      "evidence": "    @PostMapping(\"/{id}/refund\")\n    @ResponseStatus(HttpStatus.NO_CONTENT)\n    public void refund(@PathVariable long id) {\n        service.refund(id);",
+      "confidence": "high",
+      "rule": "java-spring/security#endpoint-authorization"
+    },
+    {
+      "id": "F2",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Order cache is shared, unsynchronized, and never invalidated",
+      "detail": "`OrderService` is a singleton Spring service, but this mutable `HashMap` is accessed by concurrent requests without synchronization. It also retains fetched orders after place/cancel/refund mutations, so later `get` and `refund` calls can act on stale status and totals.",
+      "location": {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "startLine": 16,
+        "endLine": 16,
+        "side": "new"
+      },
+      "evidence": "    private final Map<Long, Order> cache = new HashMap<>();",
+      "related": [
+        {
+          "file": "src/main/java/example/orders/OrderService.java",
+          "startLine": 24,
+          "endLine": 32,
+          "evidence": "        Order cached = cache.get(id);\n        if (cached != null) {\n            return cached;\n        }\n        Order order = orders.find(id).orElseThrow(() -> new OrderNotFoundException(id));\n        Order full = new Order(order.id(), order.customer(), order.status(), order.total(), items.forOrder(id));\n        cache.put(id, full);"
+        },
+        {
+          "file": "src/main/java/example/orders/OrderService.java",
+          "startLine": 39,
+          "endLine": 58,
+          "evidence": "    @Transactional\n    public Order place(long id) { … }\n\n    @Transactional\n    public void cancel(long id) { … }\n\n    public void refund(long id) { … }"
+        }
+      ],
+      "confidence": "high",
+      "rule": "java/concurrency#unsafe-shared-object"
+    },
+    {
+      "id": "F3",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Refund insertion and status update are not atomic",
+      "detail": "If the status update fails after the refund row is inserted, the database records a refund while the order remains in its previous state. `refund` is not transactional, so these two writes can commit independently.",
+      "location": {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "startLine": 57,
+        "endLine": 58,
+        "side": "new"
+      },
+      "evidence": "        refunds.insert(id, order.total());\n        orders.updateStatus(id, \"REFUNDED\");",
+      "confidence": "high",
+      "rule": "baseline/correctness#partial-write"
+    },
+    {
+      "id": "F4",
+      "severity": "major",
+      "area": "performance",
+      "title": "Refund total runs one item query per order",
+      "detail": "For each order in the page, this makes another database call through `items.forOrder`. Query count therefore grows linearly with page size, creating an N+1 query path.",
+      "location": {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "startLine": 63,
+        "endLine": 64,
+        "side": "new"
+      },
+      "evidence": "        for (Order order : orders.list(page, size)) {\n            for (OrderItem item : items.forOrder(order.id())) {",
+      "confidence": "high",
+      "rule": "java-spring/data#lazy-loading-in-loop"
+    },
+    {
+      "id": "F5",
+      "severity": "major",
+      "area": "tests",
+      "title": "Successful cancellation test was removed",
+      "detail": "The change deletes the only test that verifies a placed order is marked cancelled, without explaining the removal. The remaining cancellation test covers only refusal, leaving the successful path unprotected.",
+      "location": {
+        "file": "src/test/java/example/orders/OrderServiceTest.java",
+        "startLine": 31,
+        "endLine": 37,
+        "side": "old"
+      },
+      "evidence": "    @Test\n    void cancelMarksAPlacedOrderCancelled() {\n        when(orders.find(7)).thenReturn(Optional.of(order(\"PLACED\")));\n        service.cancel(7);\n        verify(orders).updateStatus(7, \"CANCELLED\");\n    }",
+      "confidence": "high",
+      "rule": "baseline/tests#test-removed"
+    }
+  ],
+  "verification": {
+    "ran": false,
+    "dropped": 0
+  },
+  "coverage": {
+    "notReviewed": []
+  },
+  "ticketAlignment": {
+    "status": "not-run"
+  },
+  "warnings": []
+}

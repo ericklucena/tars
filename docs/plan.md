@@ -88,13 +88,15 @@ so both are measured as they are built.
   is re-scored on the fixed cases, and `quick` is run again to measure the fix alone. The bar
   was 27 of 30 runs using the context; the rerun had 26 (the other 4 refused, saying the
   context skill was unavailable), and the step closes there: rule agreement went from 1% to 76%.
-- [ ] **2.10 Guidelines from the scope (S, spec).** The `scope` script returns the guidelines
-  that apply, so the review no longer depends on the model opening the context skill (2.9: 4
-  of 30 runs refused because they took it for an unavailable skill). Proposed: a `guidelines`
-  key with each source's id and text, in layer order, with `.claude/rules` sources whose
-  `paths` match no changed file left out; § 0 of the review skill goes back to the voice skill
-  only. The spec settles the key, size limits, unreadable files and where the config check
-  goes; `tars-project-context` stays for the other commands. `quick` rerun: 30 of 30 saved.
+- [x] **2.10 Guidelines from the scope (S, spec).** The `scope` script returns the guidelines
+  that apply and the config in effect, so the review no longer depends on the model opening the
+  context skill (2.9: 4 of 30 runs refused because they took it for an unavailable skill).
+  Paths, not text: Claude Code gives the model only about 30,000 characters of a command's output
+  inline. Two new keys, `guidelines` (the `guidelines` script's sources, one array, in order) and
+  `config` (for `voice.humor` and `review.defaultLevel`); the review skill reads the listed files
+  after the scope and drops its § 0. Evaluation runs move to `gpt-6-luna` at effort `low` until
+  the procedure is stable. `quick` rerun: 30 of 30 saved, a guideline file read before the first
+  diff.
 - [ ] **2.11 `standard` level and verification pass (M).** The full checklist at every severity,
   and a verification pass that drops findings the code does not back up and records how many
   (R5); in the same agent or a `tars-review-verifier` subagent, decided in its plan. Evaluation
@@ -117,6 +119,10 @@ so both are measured as they are built.
 
 Wanted but not planned into steps yet. Each says what it is and what it waits for.
 
+- **Filter path-scoped rules in the scope script.** A `.claude/rules` source with `paths` is
+  applied by the model to the changed files that match. Doing it in `scope` (leaving out sources
+  that match no changed file) needs TARS's glob matcher to agree with Claude Code's `paths`
+  semantics. Waits for a check of that against the vendor's documentation.
 - **Guidelines in subfolders.** `AGENTS.md` and `CLAUDE.md` below the project root (both vendors
   read them for files in that folder). Not read since 1.3: a review would have to apply each one
   only to changed files under its folder. Waits for the first evaluation runs; the per-file

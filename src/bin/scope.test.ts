@@ -8,6 +8,8 @@ import { commitAll, makeRepo, put, sh } from "../core/target/test-repo.ts";
 
 const scope = resolve("extensions/tars/scripts/scope.mjs");
 const target = resolve("extensions/tars/scripts/target.mjs");
+const configScript = resolve("extensions/tars/scripts/config.mjs");
+const guidelinesScript = resolve("extensions/tars/scripts/guidelines.mjs");
 
 function run(bundle: string, args: string[], cwd: string) {
   const env: NodeJS.ProcessEnv = { ...process.env };
@@ -47,7 +49,7 @@ test("a branch: chunks, left-out files and the target as target.mjs prints it", 
   ]);
   const t = run(target, ["--branch"], dir);
   assert.deepEqual(out.target, JSON.parse(t.stdout));
-  assert.deepEqual(Object.keys(out), ["target", "chunks", "notReviewed"]);
+  assert.deepEqual(Object.keys(out), ["target", "chunks", "notReviewed", "config", "guidelines"]);
 });
 
 test("review.ignore: [] in the project config leaves out only binary files", () => {
@@ -145,4 +147,92 @@ test("exit 2: conflicting options, an unknown option, --project not a directory"
   assert.equal(c.status, 2);
   assert.match(c.stderr, /^scope: --project is not a directory: /);
   assert.equal(c.stdout, "");
+});
+
+test("config and guidelines are what the config and guidelines scripts print", () => {
+  const dir = repo();
+  put(dir, "AGENTS.md", "# Rules\n");
+  commitAll(dir, "rules");
+  const out = JSON.parse(run(scope, ["--branch"], dir).stdout);
+  const c = JSON.parse(run(configScript, [], dir).stdout);
+  const g = JSON.parse(run(guidelinesScript, [], dir).stdout);
+  assert.deepEqual(out.config, c.config);
+  assert.deepEqual(
+    out.guidelines,
+    g.layers.flatMap((l: { sources: unknown[] }) => l.sources),
+  );
+  assert.deepEqual(
+    out.guidelines
+      .map((x: { layer: string }) => x.layer)
+      .filter((l: string, i: number, a: string[]) => a.indexOf(l) === i),
+    ["project", "baseline"],
+  );
+});
+
+test("project sources come first, in order; a rules file keeps its paths; a missing extra file is not listed", () => {
+  const dir = repo();
+  put(dir, "AGENTS.md", "# Rules\n");
+  put(dir, ".claude/rules/api.md", "---\npaths:\n  - src/api/**\n---\nUse the client.\n");
+  put(dir, ".tars/config.yml", "guidelines:\n  extra: [docs/missing.md]\n");
+  const r = run(scope, ["--branch"], dir);
+  assert.equal(r.status, 0, r.stderr);
+  const { guidelines } = JSON.parse(r.stdout);
+  const project = guidelines.filter((x: { layer: string }) => x.layer === "project");
+  assert.deepEqual(
+    project.map((x: { id: string }) => x.id),
+    ["AGENTS.md", ".claude/rules/api.md"],
+  );
+  assert.deepEqual(project[1].paths, ["src/api/**"]);
+  assert.ok(!guidelines.some((x: { id: string }) => x.id === "docs/missing.md"));
+  assert.equal(guidelines[0].id, "AGENTS.md");
+});
+
+test("a stack's profile sits between the project and the baseline", () => {
+  const dir = makeRepo();
+  put(dir, "pom.xml", "<project/>\n");
+  put(dir, "AGENTS.md", "x\n");
+  commitAll(dir, "init");
+  sh(dir, "checkout", "-q", "-b", "f");
+  put(dir, "A.java", "class A {}\n");
+  commitAll(dir, "add");
+  const { guidelines } = JSON.parse(run(scope, ["--branch"], dir).stdout);
+  const layers = guidelines.map((x: { layer: string }) => x.layer);
+  assert.deepEqual(
+    layers.filter((l: string, i: number) => layers.indexOf(l) === i),
+    ["project", "stack", "baseline"],
+  );
+  assert.ok(guidelines.some((x: { profile?: string }) => x.profile === "java"));
+});
+
+test("a repo with no stack lists only project and baseline sources", () => {
+  const { guidelines } = JSON.parse(run(scope, ["--branch"], repo()).stdout);
+  assert.deepEqual(
+    new Set(guidelines.map((x: { layer: string }) => x.layer)),
+    new Set(["baseline"]),
+  );
+});
+
+test("voice.humor and review.defaultLevel come from the project config, else the defaults", () => {
+  const dir = repo();
+  const plain = JSON.parse(run(scope, ["--branch"], dir).stdout).config;
+  assert.deepEqual([plain.voice.humor, plain.review.defaultLevel], [30, "standard"]);
+  put(dir, ".tars/config.yml", "voice:\n  humor: 70\nreview:\n  defaultLevel: deep\n");
+  const set = JSON.parse(run(scope, ["--branch"], dir).stdout).config;
+  assert.deepEqual([set.voice.humor, set.review.defaultLevel], [70, "deep"]);
+});
+
+test("no changes: config and guidelines are still printed", () => {
+  const out = JSON.parse(run(scope, ["--range", "HEAD..HEAD"], repo()).stdout);
+  assert.deepEqual(out.chunks, []);
+  assert.ok(out.guidelines.length > 0);
+  assert.equal(out.config.version, 1);
+});
+
+test("exit 2: .tars/config.yml is a folder", () => {
+  const dir = repo();
+  put(dir, ".tars/config.yml/x", "x\n");
+  const r = run(scope, ["--branch"], dir);
+  assert.equal(r.status, 2);
+  assert.equal(r.stdout, "");
+  assert.match(r.stderr, /^scope: /);
 });

@@ -19,7 +19,8 @@ those carry no humor at all.
 
 Find the setting `voice.humor` (0 to 100):
 
-1. If the `tars-project-context` skill already loaded the config, use its value.
+1. If the command already has the config in effect (from the `tars-project-context` skill or a
+   script such as `scope`), use its `voice.humor`.
 2. Otherwise run `node ../../scripts/config.mjs --project <project>`, with `<project>` the
    absolute path of the user's project folder (the script path is relative to this skill's
    folder; do not change into that folder), and read `config.voice.humor` from its JSON.

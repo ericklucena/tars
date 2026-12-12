@@ -7,21 +7,15 @@ description: "Reviews a change (working tree, branch or commit range) against th
 
 Run every script below with `--project` set to the absolute path of the user's project
 folder; the script paths are relative to this skill's folder, and you do not change into that
-folder. Write nothing except the draft in section 4.
-
-## 0. Project context, before anything else
-
-Read `../tars-project-context/SKILL.md` (relative to this skill's folder) and do what it says
-now. Then read every file its `guidelines` script listed, in its order. Do not run the scope
-until you have: the rules you cite come from those files, and a review that has not read them
-cites `baseline/general` everywhere, which is wrong. Use the `tars-voice` skill for the tone
-of your reply.
+folder. Write nothing except the draft in section 4. For the tone of your reply follow
+`../tars-voice/SKILL.md`, with `voice.humor` from the scope's `config`; if you cannot read that
+file, keep the reply short and plain and go on.
 
 ## 1. Read what the user typed
 
 | Text | Meaning |
 |---|---|
-| `quick`, `standard`, `deep` | the level; with none, `review.defaultLevel` from the config |
+| `quick`, `standard`, `deep` | the level; with none, `review.defaultLevel` from the scope's `config` (section 2) |
 | `worktree`, `working tree`, `uncommitted`, `staged` | target option `--worktree` |
 | `branch` | target option `--branch` |
 | a range or one revision: `main..HEAD`, `a...b`, `HEAD~3..`, `abc1234` | `--range <text as typed>` |
@@ -36,7 +30,7 @@ otherwise the branch.
 as `quick` and start the reply, after the humor warning line when there is one, with
 `Ran quick: <level> is not built yet.`
 
-## 2. Scope
+## 2. Scope and guidelines
 
 Run `node ../../scripts/scope.mjs --project <project> <target options>`. Exit 1 or 2: the whole
 reply is `TARS: <first line of stderr>`. When `target.files` is empty, the whole reply is
@@ -48,11 +42,24 @@ From here on use the explicit options for `target.kind` in every call: `--worktr
 script then resolves the same target the scope did. `chunks` is what you review, `notReviewed`
 is what was left out; the `review` script adds it to the review itself.
 
+Then read every file in `guidelines`, in the order given, before section 3. They are the rules
+you review against; read no other guideline file. A file you cannot open is skipped; do not stop
+the review for it.
+
+- **Precedence.** On a conflict a higher layer wins: project over stack over baseline. Inside the
+  project layer an earlier source wins. Stacks do not outrank each other.
+- A source with `paths` (a `.claude/rules` file) applies only to changed files that match one of
+  those patterns.
+- **Citing a rule.** A rule from a stack or baseline file is cited as `<folder>/<area>#<id>`,
+  for example `baseline/security#injection`. A finding that no rule backs cites
+  `baseline/general`. A project-layer source is cited as `project:<id>`, with the sentence
+  relied on quoted verbatim.
+
 ## 3. Review each chunk, in order
 
 Read the chunk's diff with
 `node ../../scripts/target.mjs --project <project> <options> --diff -- <the chunk's files>`.
-Check it against the guidelines the context skill loaded. You may read any other file you need:
+Check it against the guidelines from section 2. You may read any other file you need:
 callers of a changed function, the definitions it uses, the tests next to it.
 
 What `quick` reports: **blockers and majors only**, at confidence **`high` or `medium`**. Do not

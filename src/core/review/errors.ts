@@ -1,5 +1,6 @@
 import type { ErrorObject } from "ajv";
 import type { DraftProblem } from "./check.ts";
+import { suggestRuleRef } from "./rule-ref.ts";
 
 const MAX_LINES = 20;
 const MAX_VALUE = 40;
@@ -32,7 +33,9 @@ function message(e: ErrorObject): string {
       return "startLine, endLine and side go together";
     case "pattern":
       if (e.instancePath.endsWith("/rule")) {
-        return `not a rule reference: ${show(e.data)} (use <folder>/<area>#<id>, baseline/general or project:<source id>)`;
+        const guess = typeof e.data === "string" ? suggestRuleRef(e.data) : undefined;
+        const hint = guess ? `write ${guess}` : "use <folder>/<area>#<id>";
+        return `not a rule reference: ${show(e.data)} (${hint}, baseline/general or project:<source id>)`;
       }
       return `${e.message} (got ${show(e.data)})`;
     default:

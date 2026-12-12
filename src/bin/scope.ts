@@ -1,15 +1,10 @@
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import {
-  ConfigReadError,
-  formatProblems,
-  loadConfig,
-  personalConfigPath,
-} from "../core/config/load.ts";
-import { projectRoot } from "../core/context.ts";
+import { ConfigReadError, formatProblems } from "../core/config/load.ts";
+import { loadContext, projectRoot } from "../core/context.ts";
 import { reviewScope } from "../core/review/scope.ts";
-import { loadProfiles, ProfileError } from "../core/stacks/profiles.ts";
+import { ProfileError } from "../core/stacks/profiles.ts";
 import { GitError, GitMissingError } from "../core/target/git.ts";
 import { TARGET_ARG_OPTIONS, targetOptions } from "../core/target/options.ts";
 import { resolveTarget, TargetError } from "../core/target/resolve.ts";
@@ -31,23 +26,23 @@ async function main(): Promise<number> {
   const cwd = process.cwd();
   const root = await projectRoot(cwd, values.project);
   if (root === null) return fail(`--project is not a directory: ${values.project}`, 2);
-  const home = homedir();
   try {
-    const profiles = await loadProfiles(fileURLToPath(new URL("../profiles/", import.meta.url)));
-    const config = await loadConfig({
+    const ctx = await loadContext({
       root,
-      personalPath: personalConfigPath(process.env, home),
-      home,
       cwd,
-      knownStacks: profiles.map((p) => p.name),
+      home: homedir(),
+      env: process.env,
+      profilesDir: fileURLToPath(new URL("../profiles/", import.meta.url)),
     });
-    if (!config.ok) {
-      process.stderr.write(formatProblems(config.problems));
+    if (!ctx.ok) {
+      process.stderr.write(formatProblems(ctx.problems));
       return 1;
     }
     const target = await resolveTarget({ root, ...chosen });
-    const { chunks, notReviewed } = reviewScope(target.files, config.config.review.ignore);
-    process.stdout.write(`${JSON.stringify({ target, chunks, notReviewed })}\n`);
+    const { chunks, notReviewed } = reviewScope(target.files, ctx.config.review.ignore);
+    const guidelines = ctx.layers.flatMap((l) => l.sources);
+    const out = { target, chunks, notReviewed, config: ctx.config, guidelines };
+    process.stdout.write(`${JSON.stringify(out)}\n`);
     return 0;
   } catch (e) {
     if (e instanceof GitMissingError) return fail(e.message, 2);

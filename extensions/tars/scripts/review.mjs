@@ -15998,6 +15998,14 @@ function parseFindingRuleRef(ref) {
   const parsed = parseRuleRef(ref);
   return parsed && { kind: "profile", ...parsed };
 }
+function suggestRuleRef(ref) {
+  const hash = ref.indexOf("#");
+  if (hash < 0) return void 0;
+  const segments = ref.slice(0, hash).replace(/\.md$/, "").split("/");
+  if (segments.length < 2) return void 0;
+  const guess = `${segments.slice(-2).join("/")}${ref.slice(hash)}`;
+  return parseRuleRef(guess) && guess !== ref ? guess : void 0;
+}
 
 // src/core/review/check.ts
 var LIST_MAX = 8;
@@ -16316,7 +16324,9 @@ function message(e) {
       return "startLine, endLine and side go together";
     case "pattern":
       if (e.instancePath.endsWith("/rule")) {
-        return `not a rule reference: ${show(e.data)} (use <folder>/<area>#<id>, baseline/general or project:<source id>)`;
+        const guess = typeof e.data === "string" ? suggestRuleRef(e.data) : void 0;
+        const hint = guess ? `write ${guess}` : "use <folder>/<area>#<id>";
+        return `not a rule reference: ${show(e.data)} (${hint}, baseline/general or project:<source id>)`;
       }
       return `${e.message} (got ${show(e.data)})`;
     default:

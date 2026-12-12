@@ -224,8 +224,19 @@ ran `guidelines.mjs` before `scope.mjs` and read the listed files; the plan's ba
 Over the 26: recall 98% (78/80); stable blockers 5/5; false positives 0.2 per run, none
 "never rendered" (most are "invalid quantities can be submitted" in `checkout`); duplicates
 0.6 per run; severity exact 74%; rule agreement 76%. `refund` E4 found in 4 of 4. Getting the
-guidelines from the `scope` script instead is step 2.10. 2.11 and 2.12 run with the same model
-and effort.
+guidelines from the `scope` script instead is step 2.10.
+
+**Scope gives the guidelines** (`evals/results/2026-12-11-quick-2/`, step 2.10): `quick`,
+`gpt-6-luna` at effort `low` (from this step; the numbers are not compared directly with the runs
+above, which used `gpt-6.1-terra`), Junie 26.12.1, TARS 0.0.0 at `feaaaf0` plus the step's
+uncommitted changes. 30 of 30 saved a review, 26–58 s each; all 30 read guideline files after
+`scope.mjs` and before the first diff, and none needed the context skill. Recall 82% (70/85); stable
+blockers 5/5; false positives 0.1 per run; duplicates 0.2 per run; severity exact 81%; rule
+agreement 81%. 8 runs first cited a rule by its file (`tars:profiles/<folder>/<area>#<id>` and
+variants) and saved after the one repair, helped by the `review` script naming the reference meant;
+an earlier run of the same step without that hint and without the citing rule in the review skill
+lost 3 of 30 this way. From 2.10 the runs use `gpt-6-luna` at effort `low`, until the procedure is
+stable.
 
 The cases are in `evals/cases/`: `java-spring/discount` and `refund`, `react-vite/reviews` and
 `checkout`, each with several seeds, and a clean `rename` case per repository for false positives.
