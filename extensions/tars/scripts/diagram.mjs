@@ -16007,13 +16007,7 @@ async function read(root, file2) {
   if (!(await stat7(real)).isFile()) return { problem: `${file2} is not a file` };
   return { text: await readFile5(real, "utf8") };
 }
-async function checkDiagramSources(d, root) {
-  const items = sourcesOf(d);
-  if (items.length === 0) {
-    return [
-      { path: "", message: "no item says where it is in the code; give at least one a source" }
-    ];
-  }
+async function checkSourceRefs(items, root) {
   const files = /* @__PURE__ */ new Map();
   const out = [];
   for (const { path, source } of items) {
@@ -16036,6 +16030,15 @@ async function checkDiagramSources(d, root) {
     }
   }
   return out;
+}
+async function checkDiagramSources(d, root) {
+  const items = sourcesOf(d);
+  if (items.length === 0) {
+    return [
+      { path: "", message: "no item says where it is in the code; give at least one a source" }
+    ];
+  }
+  return checkSourceRefs(items, root);
 }
 
 // src/core/diagram/draft.ts
@@ -17137,7 +17140,7 @@ function timestamp(now) {
 }
 
 // src/core/output/store.ts
-var OUTPUT_TYPES = ["reviews", "mr", "test-gaps", "diagrams"];
+var OUTPUT_TYPES = ["reviews", "mr", "test-gaps", "diagrams", "explain"];
 var OutputError = class extends Error {
 };
 var GITIGNORE = `# Written by TARS. Generated output stays local; config.yml and guidelines/ are committed.

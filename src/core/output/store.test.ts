@@ -94,6 +94,19 @@ test("a clash on a later extension moves the whole set and leaves no stray file"
   assert.equal(readFileSync(join(root, `.tars/reviews/${STAMP}-feature-x.md`), "utf8"), "old");
 });
 
+test("the explain type is accepted", async () => {
+  const root = temp();
+  const r = await writeOutput({
+    root,
+    type: "explain",
+    label: "src/cart",
+    files: JSON_FILE,
+    now: NOW,
+  });
+  assert.equal(r.base, `.tars/explain/${STAMP}-src-cart`);
+  assert.ok(readdirSync(join(root, ".tars/explain")).includes(`${STAMP}-src-cart.json`));
+});
+
 test("the project's own .gitignore is untouched", async () => {
   const root = temp();
   writeFileSync(join(root, ".gitignore"), "node_modules\r\n");

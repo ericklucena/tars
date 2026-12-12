@@ -79,7 +79,7 @@ embed them.
   and guides: `schemas/document.v1.json` (kind `explanation`), its draft and saved file, the
   checks, and the Markdown and chat renderers with snapshots. Split from 3.10 (about 690 lines of
   main code).
-- [ ] **3.10b `/tars-explain` (M, spec).** E1's fixed structure, with a sequence diagram for the
+- [x] **3.10b `/tars-explain` (M, spec).** E1's fixed structure, with a sequence diagram for the
   flow from 3.8: the source checks shared with diagrams, the `document` script, `.tars/explain/`,
   command and skill, hand runs.
 - [ ] **3.11 `/tars-onboard` (M, spec).** O1's fixed structure, with a component diagram for the
@@ -211,7 +211,8 @@ is not, and the options, so it can be picked up cold.
   E31 and E33 suggested; Claude Code had text after the block in 3 of 4 saved runs. On the test-gap
   cases (3.7d): Junie 4 of 12 (3 summaries instead of the block, 1 with 5 lines after it), Claude
   Code 2 of 4, one short line each. On the four diagram runs (3.9, E35 and E36): Junie 1 of 4 (a summary
-  instead of the block), Claude Code 2 of 4 before the skill said to start with the block, 0 of 1 after. The MR
+  instead of the block), Claude Code 2 of 4 before the skill said to start with the block, 0 of 1 after. On the explanation
+  runs (3.10b, E37 and E38): Junie 1 of 3 (a summary instead of the block), Claude Code 0 of 4. The MR
   checker's `answer` check (3.7c) and the test-gap checker (3.7d) record this per run, so the rate
   per tool and model is measured. Only if the rate is high, or Junie does it too (both are now
   true; not acted on in 3.7c), put "your answer ends with the block" first in the reply section

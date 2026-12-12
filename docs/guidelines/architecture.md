@@ -323,16 +323,17 @@ The `scope` script prints the result as `ticket` (below) and `/tars` shows it
   mr/             MR description drafts
   test-gaps/      test-gap reports
   diagrams/       Mermaid diagrams: .json, .md and .mmd
+  explain/        explanations: .json and .md
 ```
 
-Later steps add `onboarding/` and `explain/`. `<target>` is the slug
+3.11 adds `onboarding/`. `<target>` is the slug
 described below.
 
 **Writing output** (`writeOutput` in `src/core/output/store.ts`; scripts call it, there is no
 script of its own). It writes `<root>/.tars/<type>/<timestamp>-<slug>.<ext>`, where `<root>` is
 the [project root](#configuration).
 
-- **Type** comes from a fixed list in code (`reviews`, `mr`, `test-gaps`, `diagrams` so far); another value is an error.
+- **Type** comes from a fixed list in code (`reviews`, `mr`, `test-gaps`, `diagrams`, `explain` so far); another value is an error.
 - **Timestamp** is the machine's local time to the second, with no zone:
   `2026-12-10T14-30-05`. It has no `:`, which not every system allows in a file name. Names sort
   by time except where daylight saving repeats an hour; a name clash is handled as below.
@@ -1508,7 +1509,8 @@ first row.
 | it is a file | `<file> is not a file` |
 | `endLine` is not past the end | `<path>.source: endLine 90 is past the end of <file> (61 lines)` |
 
-A file cited by several items is read once. Only the files cited are read, and only after the
+A file cited by several items is read once; the file checks are `checkSourceRefs`, which
+`/tars-explain`'s documents share (§ Documents). Only the files cited are read, and only after the
 real path is inside the project, so a link cannot make the script read elsewhere. Not checked: that
 the code at those lines is what the label says (the skill's job).
 
@@ -1578,10 +1580,10 @@ kind and level words equal to the schema's and its fixed replies equal to this s
 
 What `/tars-explain` produces (E1), and, from 3.11, `/tars-onboard` (O1). One family: both are a
 title, fixed sections of prose and short cited items, and one embedded diagram; they differ only
-in which sections there are. This section is the schema, the checks and the renderers (3.10a);
-the script, the command and the skill come in 3.10b. Code: `src/core/document/` (`types.ts`,
-`validate.ts`, `check.ts`, `draft.ts`, `render/words.ts`, `render/markdown.ts`,
-`render/chat.ts`); vectors in `src/core/document/vectors/`, snapshots in
+in which sections there are. This section is the schema, the checks and the renderers (3.10a),
+then the source checks, the `document` script, the command and the skill (3.10b). Code:
+`src/core/document/` (`types.ts`, `validate.ts`, `check.ts`, `sources.ts`, `draft.ts`,
+`render/words.ts`, `render/markdown.ts`, `render/chat.ts`), `src/bin/document.ts`; vectors in `src/core/document/vectors/`, snapshots in
 `src/core/document/render/expected/`.
 
 **Schema.** [schemas/document.v1.json](../../schemas/document.v1.json) (1.0) is a `oneOf` of kinds,
@@ -1628,8 +1630,56 @@ order, paths as the review's draft:
 | `startLine` not after `endLine` | `entryPoints[1].source: startLine 50 is after endLine 42` |
 | a name once per section | `gotchas[3].name: <name> is listed twice` |
 
-Not checked here: that the cited files exist and hold the lines (3.10b, with the diagram's source
-reader).
+**Source checks** (`checkDocumentSources`, `sources.ts`), on a document that passed the schema and
+`checkDocument`. The file checks are the diagram's (§ Diagrams, Source checks), shared through
+`checkSourceRefs` in `src/core/diagram/sources.ts`: the file exists, its real path is inside the
+project, it is not under `.tars/`, it is a file, `endLine` is not past its end. The places are
+checked in document order (`entryPoints[i]`, the flow's diagram as `flow.diagram.<path>`,
+`dependencies[i]`, `gotchas[i]`); a file cited several times is read once; a dependency without a
+source is not checked. One more check: the flow's diagram says where at least one part is in the
+code (`flow.diagram: no item says where it is in the code; give at least one a source`), whatever
+the other items cite. Not checked: that the code at those lines is what the text says (the skill's
+job).
+
+**The `document` script:** `node ../../scripts/document.mjs --project <dir> --draft <path>`
+(`src/bin/document.ts`), the `diagram` script's pattern and order: options, `--project`, the
+config, `ensureTars`, the draft's place, read, parse, `validateDocumentDraft`, then, only when it
+passes, `checkDocument` and `checkDocumentSources`, their paths written `document.<path>`. One
+script for every kind of document; the kind picks the output type (`explanation`: `explain`), the
+Markdown renderer and the chat renderer.
+
+- **Exit 0:** saved with the output store as `.tars/explain/<timestamp>-<slug>.json` and `.md`
+  (no `.mmd`: the diagram is inside the Markdown), the draft deleted, one JSON line printed:
+  `base`, `files`, `kind`, `gitignoreCreated` and `chat`.
+- **Exit 1:** the draft is refused and kept: at most 20 `draft:` lines, then `document: <n>
+  problems; fix <draft> and run again`. Not valid JSON is one problem.
+- **Exit 2:** the script cannot run, stderr `document: <message>`: an unknown option, `--draft is
+  required`, `--project is not a directory: <dir>`, `invalid config; /tars shows the problems`,
+  the draft not found or outside `.tars/drafts/`, `cannot read <draft>: <reason>`, an output store
+  error, or `internal error: <path>: <problem>`.
+
+**The skill** (`tars-code-explanation`, run by the `/tars-explain` command). Code: none, it is
+extension content (`extensions/tars/commands/tars-explain.md`,
+`extensions/tars/skills/tars-code-explanation/SKILL.md`); a test keeps its draft example valid, its
+fixed replies equal to this section's and its limits equal to the diagram skill's.
+
+- **The typed text** is the subject, as typed. With none, an explanation has nothing to explain (the
+  whole project is the guide's, O1), nothing is written and the whole reply is
+  `TARS: name a path or a topic to explain, such as /tars-explain src/cart.`
+- **Config first**, as the diagram skill: exit 1 replies `TARS can't use its config:` and the
+  script's lines; exit 2 replies `TARS: <first stderr line>`. No guideline script runs: an
+  explanation reads no guideline layer.
+- **Grounding:** it reads the path, or searches for the names, then what calls into it and what it
+  calls, two levels at most; a project document about the subject may be read and cited. When
+  nothing matches the whole reply is `TARS: nothing in this project matches "<subject>".` and
+  nothing is written. Everything is something in the code, named as the code names it. The flow's
+  diagram follows the diagram skill's rules (at most 8 participants and 30 steps, a source for
+  every part in the project). Gotchas are only what the code shows; an empty list is correct.
+- **Save and reply:** one repair after exit 1 (an item that cannot be fixed is removed); a second
+  exit 1 replies `TARS could not save the explanation:`, the stderr lines, and
+  `The draft is in .tars/drafts/explain.json.`; exit 2 replies `TARS: <first stderr line>`. The
+  reply is the script's `chat` copied exactly, the humor warning line before it when it applies,
+  and at most one line after it.
 
 **Markdown file** (`renderExplanationMarkdown`, no humor): `# <title>`, a table (Subject, Created),
 then always the five sections of E1: `## Purpose`, `## Entry points`, `## Flow` (the prose, then the

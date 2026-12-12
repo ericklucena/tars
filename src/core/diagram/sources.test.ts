@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { checkDiagramSources, sourceFiles, sourcesOf } from "./sources.ts";
+import { checkDiagramSources, checkSourceRefs, sourceFiles, sourcesOf } from "./sources.ts";
 import type { Diagram } from "./types.ts";
 
 // biome-ignore lint/suspicious/noExplicitAny: documents are edited by path
@@ -157,4 +157,17 @@ test("sourcesOf lists items in diagram order for every kind", () => {
 test("sourceFiles: each file once, sorted", () => {
   const d = diagram({ file: "b.ts" }, { file: "a.ts" }, { file: "b.ts", startLine: 1, endLine: 2 });
   assert.deepEqual(sourceFiles(d), ["a.ts", "b.ts"]);
+});
+
+test("checkSourceRefs: no items, no problems; the paths are the caller's", async () => {
+  const { dir } = project();
+  assert.deepEqual(await checkSourceRefs([], dir), []);
+  const found = await checkSourceRefs(
+    [{ path: "gotchas[2]", source: { file: "src/gone.ts" } }],
+    dir,
+  );
+  assert.deepEqual(
+    found.map((p) => `${p.path}: ${p.message}`),
+    ["gotchas[2].source.file: src/gone.ts does not exist"],
+  );
 });

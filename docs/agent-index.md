@@ -114,7 +114,8 @@ the steps in [plan.md](plan.md) create them.
 | | |
 |---|---|
 | Schemas | `schemas/document.v1.json`, `schemas/document-draft.v1.json`, `schemas/document-file.v1.json` |
-| Code | `src/core/document/types.ts`, `src/core/document/validate.ts`, `src/core/document/check.ts`, `src/core/document/draft.ts`, `src/core/document/render/words.ts`, `src/core/document/render/markdown.ts`, `src/core/document/render/chat.ts` |
+| Code | `src/core/document/types.ts`, `src/core/document/validate.ts`, `src/core/document/check.ts`, `src/core/document/sources.ts`, `src/core/document/draft.ts`, `src/core/document/render/words.ts`, `src/core/document/render/markdown.ts`, `src/core/document/render/chat.ts`, `src/bin/document.ts` |
+| Command and skill | `extensions/tars/commands/tars-explain.md`, `extensions/tars/skills/tars-code-explanation/SKILL.md`, `src/dev/docs/explain-skill.test.ts` |
 | Test vectors and expected output | `src/core/document/vectors/`, `src/core/document/render/expected/` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Documents, [product.md](guidelines/product.md) E1, O1 |
 
@@ -134,7 +135,7 @@ the steps in [plan.md](plan.md) create them.
 
 | | |
 |---|---|
-| Code | `src/core/output/store.ts`, `src/core/output/slug.ts`, `src/core/output/draft-file.ts` (the draft's place, shared by the `review`, `mr`, `test-gaps` and `diagram` scripts) |
+| Code | `src/core/output/store.ts`, `src/core/output/slug.ts`, `src/core/output/draft-file.ts` (the draft's place, shared by the `review`, `mr`, `test-gaps`, `diagram` and `document` scripts) |
 | Guidelines | [architecture.md](guidelines/architecture.md) § The .tars/ folder in a user's project ("Writing output"), [product.md](guidelines/product.md) C5 |
 
 ### Target
