@@ -5,10 +5,17 @@ description: "Reviews a change (working tree, branch or commit range) against th
 
 # TARS code review
 
-Use the `tars-project-context` skill first, and the `tars-voice` skill for the tone of your
-reply. Run every script below with `--project` set to the absolute path of the user's project
+Run every script below with `--project` set to the absolute path of the user's project
 folder; the script paths are relative to this skill's folder, and you do not change into that
 folder. Write nothing except the draft in section 4.
+
+## 0. Project context, before anything else
+
+Read `../tars-project-context/SKILL.md` (relative to this skill's folder) and do what it says
+now. Then read every file its `guidelines` script listed, in its order. Do not run the scope
+until you have: the rules you cite come from those files, and a review that has not read them
+cites `baseline/general` everywhere, which is wrong. Use the `tars-voice` skill for the tone
+of your reply.
 
 ## 1. Read what the user typed
 

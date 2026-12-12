@@ -208,14 +208,30 @@ saved, 23–52 s each. Recall 79% (67/85); stable blockers 4/5 (`refund` E2, the
 duplicates 0.4 per run; severity exact 79%; rule agreement 1%. Rule agreement is low because no
 run used `tars-project-context`: no rules were loaded and 105 of 106 findings cite
 `baseline/general`. Most false positives are a blocker saying the new component is never
-rendered (the fixtures do not wire it in). `refund` E3 (query in a loop), E4 (shared `HashMap`;
-found every run, but at the lines that read it, 25–27, outside the seed's range) and E5 (test
-deleted) were never matched. Its reviews carry the warning `working tree has uncommitted
+rendered (the fixtures do not wire it in). `refund` E3 (query in a loop), E4 (shared `HashMap`)
+and E5 (test deleted) were never matched; the stale-cache findings at lines 25–27, in every run,
+are `refund` A1, not E4. Its reviews carry the warning `working tree has uncommitted
 changes`, from the runner's own `.junie/` file before it was excluded; no score depends on it.
-2.10 and 2.11 run with the same model and effort.
+Re-scored on the cases as fixed in step 2.9: false positives 0.3 per run (the repeated-submit
+findings in `checkout` became its A1); the other scores are unchanged.
+
+**Rerun with the project context** (`evals/results/2026-12-11-quick/`, step 2.9): same model,
+effort and Junie, TARS 0.0.0 at `4155ef2` plus the step's uncommitted changes (the review skill's
+§ 0 and the fixed cases). 26 of 30 runs saved a review, 41–91 s each; the other 4
+(`java-spring/refund` run 5, `java-spring/rename` runs 1, 2 and 4) stopped after about 11 s
+saying the project-context skill was unavailable, without opening its file. All 26 saved runs
+ran `guidelines.mjs` before `scope.mjs` and read the listed files; the plan's bar was 27 of 30.
+Over the 26: recall 98% (78/80); stable blockers 5/5; false positives 0.2 per run, none
+"never rendered" (most are "invalid quantities can be submitted" in `checkout`); duplicates
+0.6 per run; severity exact 74%; rule agreement 76%. `refund` E4 found in 4 of 4. Getting the
+guidelines from the `scope` script instead is step 2.10. 2.11 and 2.12 run with the same model
+and effort.
 
 The cases are in `evals/cases/`: `java-spring/discount` and `refund`, `react-vite/reviews` and
 `checkout`, each with several seeds, and a clean `rename` case per repository for false positives.
+Since step 2.9 the React cases' `src/App.tsx` renders the new component, so "never rendered" is
+not a fair finding, and `checkout` has an acceptable entry from the 2.8 baseline (the order
+button can be pressed again while an order is being placed, found in 5 of 5 runs).
 
 ## Before each release (manual)
 

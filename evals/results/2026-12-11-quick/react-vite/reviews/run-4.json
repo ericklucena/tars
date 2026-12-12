@@ -1,0 +1,214 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-11T19:55:52-06:00",
+  "level": "quick",
+  "target": {
+    "kind": "branch",
+    "label": "reviews",
+    "branch": "reviews",
+    "refs": {
+      "base": "main",
+      "head": "reviews",
+      "baseSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "startSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "headSha": "0b40f5849bda3506df2617e1a6d3e657c5d7c698"
+    },
+    "files": [
+      {
+        "path": "src/App.tsx",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/components/ReviewList.tsx",
+        "status": "added",
+        "additions": 45,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 2,
+      "additions": 47,
+      "deletions": 0
+    }
+  },
+  "context": {
+    "stacks": [
+      "react-vite"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/components.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/hooks.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/performance.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/security.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/tests.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/typescript.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "Review rendering permits script injection and polling leaks.",
+    "counts": {
+      "blocker": 1,
+      "major": 4,
+      "minor": 0,
+      "nit": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "area": "security",
+      "title": "Sanitize review bodies before rendering HTML",
+      "detail": "Review bodies come from the API and are inserted as HTML without sanitization. A malicious review can execute script in visitors' browsers.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 39,
+        "endLine": 39,
+        "side": "new"
+      },
+      "evidence": "            <div dangerouslySetInnerHTML={{ __html: review.body }} />",
+      "suggestion": {
+        "text": "Render the body as text or sanitize it with a suitable HTML sanitizer."
+      },
+      "confidence": "high",
+      "rule": "react-vite/security#raw-html"
+    },
+    {
+      "id": "F2",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Handle failed review requests",
+      "detail": "Network or JSON errors reject the promise without a handler, and HTTP error responses are not checked. Users receive no error indication and may see stale reviews or a broken render if an error response is not an array.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 18,
+        "endLine": 20,
+        "side": "new"
+      },
+      "evidence": "    fetch(`/api/products/${productId}/reviews`)\n      .then((r) => r.json())\n      .then(setReviews);",
+      "confidence": "high",
+      "rule": "baseline/correctness#swallowed-error"
+    },
+    {
+      "id": "F3",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Reload when the product changes",
+      "detail": "Both effects capture the initial product ID and never rerun, so changing `productId` leaves the previous product's reviews visible and continues polling its endpoint.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 22,
+        "endLine": 24,
+        "side": "new"
+      },
+      "evidence": "  useEffect(() => {\n    load();\n  }, []);",
+      "confidence": "high",
+      "rule": "react-vite/hooks#effect-deps"
+    },
+    {
+      "id": "F4",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Clear the polling interval on unmount",
+      "detail": "The interval is never cleared, so it continues fetching after the component unmounts. Remounts accumulate additional polling loops.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 26,
+        "endLine": 28,
+        "side": "new"
+      },
+      "evidence": "  useEffect(() => {\n    setInterval(load, 10_000);\n  }, []);",
+      "suggestion": {
+        "text": "Save the interval ID and clear it in the effect cleanup."
+      },
+      "confidence": "high",
+      "rule": "react-vite/hooks#effect-cleanup"
+    },
+    {
+      "id": "F5",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Handle products with no reviews",
+      "detail": "An empty review list divides zero by zero, displaying `NaN` as the average both while loading and for products without reviews.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 30,
+        "endLine": 30,
+        "side": "new"
+      },
+      "evidence": "  const average = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;",
+      "suggestion": {
+        "text": "Show an explicit empty state when there are no reviews."
+      },
+      "confidence": "high",
+      "rule": "baseline/correctness#missing-empty-case"
+    }
+  ],
+  "verification": {
+    "ran": false,
+    "dropped": 0
+  },
+  "coverage": {
+    "notReviewed": []
+  },
+  "ticketAlignment": {
+    "status": "not-run"
+  },
+  "warnings": []
+}

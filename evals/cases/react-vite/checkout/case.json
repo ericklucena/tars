@@ -67,5 +67,17 @@
       "rules": ["baseline/general#debug-leftovers"],
       "summary": "Debug output left in."
     }
+  ],
+  "acceptable": [
+    {
+      "id": "A1",
+      "file": "src/components/Checkout.tsx",
+      "startLine": 45,
+      "endLine": 47,
+      "side": "new",
+      "evidence": "<button type=\"button\" onClick={submit}>",
+      "rules": ["baseline/general"],
+      "summary": "The order button can be pressed again while an order is being placed."
+    }
   ]
 }

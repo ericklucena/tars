@@ -1,0 +1,255 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-11T19:31:45-06:00",
+  "level": "quick",
+  "target": {
+    "kind": "branch",
+    "label": "discount",
+    "branch": "discount",
+    "refs": {
+      "base": "main",
+      "head": "discount",
+      "baseSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "startSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "headSha": "58b69f1f9e75f488f825371d00f70e4ddd495a40"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/DiscountController.java",
+        "status": "added",
+        "additions": 25,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/DiscountRepository.java",
+        "status": "added",
+        "additions": 20,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/DiscountService.java",
+        "status": "added",
+        "additions": 30,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 3,
+      "additions": 75,
+      "deletions": 0
+    }
+  },
+  "context": {
+    "stacks": [
+      "java",
+      "java-spring"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/concurrency.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/correctness.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/performance.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/security.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/tests.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/data.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/maintainability.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/security.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/tests.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/web.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "SQL injection and unauthorized order changes in discount checkout.",
+    "counts": {
+      "blocker": 3,
+      "major": 3,
+      "minor": 0,
+      "nit": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "area": "security",
+      "title": "Check ownership before changing an order",
+      "detail": "Any user with the USER role can supply another customer's order ID and change its total; neither this endpoint nor the service checks the order against the authenticated user.",
+      "location": {
+        "file": "src/main/java/example/orders/DiscountController.java",
+        "startLine": 20,
+        "endLine": 23,
+        "side": "new"
+      },
+      "evidence": "    @PreAuthorize(\"hasRole('USER')\")\n    @PostMapping(\"/{id}/discount\")\n    public Order apply(@PathVariable long id, @RequestParam String code) {\n        return discounts.applyDiscount(id, code);",
+      "confidence": "high",
+      "rule": "baseline/security#missing-authorization"
+    },
+    {
+      "id": "F2",
+      "severity": "blocker",
+      "area": "security",
+      "title": "Bind the discount code in the SQL query",
+      "detail": "The request-supplied code is concatenated into SQL, allowing an attacker to alter the query and potentially access or modify database data.",
+      "location": {
+        "file": "src/main/java/example/orders/DiscountRepository.java",
+        "startLine": 17,
+        "endLine": 17,
+        "side": "new"
+      },
+      "evidence": "        String sql = \"SELECT percent FROM discount WHERE code = '\" + code + \"'\";",
+      "suggestion": {
+        "text": "Use a parameterized query for the code."
+      },
+      "confidence": "high",
+      "rule": "java-spring/data#query-concatenation"
+    },
+    {
+      "id": "F3",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "Prevent repeated application of discount codes",
+      "detail": "Each request calculates the discount from the already discounted stored total, with no record or check for a previously applied code. Repeating a valid request continually reduces the price below the intended 15% cap.",
+      "location": {
+        "file": "src/main/java/example/orders/DiscountService.java",
+        "startLine": 22,
+        "endLine": 24,
+        "side": "new"
+      },
+      "evidence": "            double total = order.total().doubleValue();\n            double discounted = total - total * Math.min(percent / 100, 0.15);\n            orders.updateTotal(orderId, java.math.BigDecimal.valueOf(discounted));",
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F4",
+      "severity": "major",
+      "area": "tests",
+      "title": "Cover the new discount behavior",
+      "detail": "The new checkout operation has no tests for valid and invalid codes, repeated use, authorization, rounding, or persistence failures, leaving price-changing behavior unprotected against regressions.",
+      "location": {
+        "file": "src/main/java/example/orders/DiscountService.java",
+        "startLine": 18,
+        "endLine": 18,
+        "side": "new"
+      },
+      "evidence": "    public Order applyDiscount(long orderId, String code) {",
+      "confidence": "high",
+      "rule": "baseline/tests#untested-change"
+    },
+    {
+      "id": "F5",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Calculate monetary totals using exact decimals",
+      "detail": "Converting the stored BigDecimal total to double and calculating without currency rounding can persist fractions of a cent or binary floating-point artifacts, producing incorrect checkout amounts.",
+      "location": {
+        "file": "src/main/java/example/orders/DiscountService.java",
+        "startLine": 22,
+        "endLine": 24,
+        "side": "new"
+      },
+      "evidence": "            double total = order.total().doubleValue();\n            double discounted = total - total * Math.min(percent / 100, 0.15);\n            orders.updateTotal(orderId, java.math.BigDecimal.valueOf(discounted));",
+      "suggestion": {
+        "text": "Use BigDecimal for the percentage and total, with an explicit currency rounding policy."
+      },
+      "confidence": "high",
+      "rule": "java/correctness#money-as-double"
+    },
+    {
+      "id": "F6",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Propagate discount failures to the client",
+      "detail": "Database and calculation failures are caught and returned as a successful response containing the original order. If the update succeeded but the following reload fails, the response even reports a total different from what was saved.",
+      "location": {
+        "file": "src/main/java/example/orders/DiscountService.java",
+        "startLine": 26,
+        "endLine": 27,
+        "side": "new"
+      },
+      "evidence": "        } catch (Exception e) {\n            return order;",
+      "confidence": "high",
+      "rule": "baseline/correctness#swallowed-error"
+    }
+  ],
+  "verification": {
+    "ran": false,
+    "dropped": 0
+  },
+  "coverage": {
+    "notReviewed": []
+  },
+  "ticketAlignment": {
+    "status": "not-run"
+  },
+  "warnings": []
+}

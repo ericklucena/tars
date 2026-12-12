@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { test } from "node:test";
 import { validateDraft } from "../../core/review/validate.ts";
 
@@ -43,4 +44,13 @@ test("every script the review skill runs gets --project, and review gets the dra
 
 test("product.md says what quick reports", () => {
   assert.ok(product.includes("`quick` reports blockers and majors at `high` or `medium`"));
+});
+
+test("the review skill reads the project context file first, before § 1", () => {
+  const path = "../tars-project-context/SKILL.md";
+  assert.ok(skill.includes(`Read \`${path}\``));
+  assert.ok(existsSync(resolve("extensions/tars/skills/tars-code-review", path)));
+  const zero = skill.indexOf("## 0. Project context");
+  const one = skill.indexOf("## 1. ");
+  assert.ok(zero >= 0 && one > zero, "§ 0 must come before § 1");
 });

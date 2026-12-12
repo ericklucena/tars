@@ -110,7 +110,7 @@ async function main(): Promise<number> {
     const bug = validateReview(review)[0];
     if (bug) return fail(`internal error: ${bug.path}: ${bug.message}`, 2);
 
-    // html arrives with 2.13; gitlab is never rendered here (posting needs a preview first).
+    // html arrives with 2.14; gitlab is never rendered here (posting needs a preview first).
     const { renderers } = ctx.config.review;
     const hasMd = renderers.includes("md");
     const files = [{ ext: "json", content: `${JSON.stringify(review, null, 2)}\n` }];

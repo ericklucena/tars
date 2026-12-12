@@ -1,0 +1,260 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-11T19:40:34-06:00",
+  "level": "quick",
+  "target": {
+    "kind": "branch",
+    "label": "checkout",
+    "branch": "checkout",
+    "refs": {
+      "base": "main",
+      "head": "checkout",
+      "baseSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "startSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "headSha": "18a8a72efa4b1b7614bf831a4d1374d9c5afed60"
+    },
+    "files": [
+      {
+        "path": "src/App.tsx",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 1,
+        "binary": false
+      },
+      {
+        "path": "src/components/Checkout.tsx",
+        "status": "added",
+        "additions": 51,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/components/ProductList.test.tsx",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 3,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 3,
+      "additions": 57,
+      "deletions": 4
+    }
+  },
+  "context": {
+    "stacks": [
+      "react-vite"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/components.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/hooks.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/performance.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/security.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/tests.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/typescript.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "Checkout exposes a payment secret and mishandles orders.",
+    "counts": {
+      "blocker": 3,
+      "major": 5,
+      "minor": 0,
+      "nit": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "Quantity changes mutate state without triggering a render",
+      "detail": "The cart array and its line are mutated in place and the same array is passed back to React. React can skip the update, leaving the controlled quantity input and cart count stale while the submitted cart has changed.",
+      "location": {
+        "file": "src/components/Checkout.tsx",
+        "startLine": 14,
+        "endLine": 16,
+        "side": "new"
+      },
+      "evidence": "    const line = cart.find((l) => l.productId === productId);\n    if (line) line.quantity = quantity;\n    setCart(cart);",
+      "confidence": "high",
+      "rule": "react-vite/components#state-mutation"
+    },
+    {
+      "id": "F2",
+      "severity": "blocker",
+      "area": "security",
+      "title": "Payment secret is exposed to every browser",
+      "detail": "Vite embeds `VITE_` variables in the client bundle, and this header also exposes the payment secret in the network request. Anyone using the site can extract and reuse it; keep the secret and payment authentication on the server.",
+      "location": {
+        "file": "src/components/Checkout.tsx",
+        "startLine": 23,
+        "endLine": 23,
+        "side": "new"
+      },
+      "evidence": "      headers: { \"X-Payment-Key\": import.meta.env.VITE_PAYMENT_SECRET },",
+      "confidence": "high",
+      "rule": "react-vite/security#client-env-secret"
+    },
+    {
+      "id": "F3",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "Failed orders are treated as successful or silently ignored",
+      "detail": "Fetch resolves for HTTP error responses, so a rejected order still redirects as if it succeeded. Network failures are also swallowed, leaving the customer at 'Placing your order' with no recovery or indication that no order was placed.",
+      "location": {
+        "file": "src/components/Checkout.tsx",
+        "startLine": 26,
+        "endLine": 30,
+        "side": "new"
+      },
+      "evidence": "      .then(() => {\n        window.location.href = params.get(\"returnTo\") ?? \"/\";\n      })\n      .catch(() => {});\n    setMessage(\"Placing your order\");",
+      "confidence": "high",
+      "rule": "baseline/correctness#swallowed-error"
+    },
+    {
+      "id": "F4",
+      "severity": "major",
+      "area": "tests",
+      "title": "Checkout has no behavioral tests",
+      "detail": "The new checkout submits orders and changes cart quantities, but the change adds no tests for successful submission, failure handling or quantity editing. These critical paths can regress without detection.",
+      "location": {
+        "file": "src/components/Checkout.tsx",
+        "startLine": 19,
+        "endLine": 21,
+        "side": "new"
+      },
+      "evidence": "  function submit() {\n    console.log(cart);\n    fetch(\"/api/orders\", {",
+      "confidence": "high",
+      "rule": "baseline/tests#untested-change"
+    },
+    {
+      "id": "F5",
+      "severity": "major",
+      "area": "security",
+      "title": "Untrusted return URL permits external redirects",
+      "detail": "An attacker can supply `returnTo` in a checkout link and redirect a customer to an arbitrary external site after submission. Restrict the destination to approved local paths or an allow-list.",
+      "location": {
+        "file": "src/components/Checkout.tsx",
+        "startLine": 27,
+        "endLine": 27,
+        "side": "new"
+      },
+      "evidence": "        window.location.href = params.get(\"returnTo\") ?? \"/\";",
+      "confidence": "high",
+      "rule": "react-vite/security#unsafe-url"
+    },
+    {
+      "id": "F6",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Invalid quantities can be submitted",
+      "detail": "The quantity field accepts zero, negative and fractional numbers, and clearing it produces zero. These values are copied into the order without validation, allowing invalid order lines to reach the API.",
+      "location": {
+        "file": "src/components/Checkout.tsx",
+        "startLine": 38,
+        "endLine": 41,
+        "side": "new"
+      },
+      "evidence": "          <input\n            type=\"number\"\n            value={line.quantity}\n            onChange={(e) => changeQuantity(line.productId, Number(e.target.value))}",
+      "confidence": "high",
+      "rule": "baseline/security#unvalidated-input"
+    },
+    {
+      "id": "F7",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Repeated clicks submit duplicate orders",
+      "detail": "The order button remains enabled while the request is pending, and `submit` has no in-flight guard. A double click or retry before the response sends multiple POST requests and can create duplicate orders or charges.",
+      "location": {
+        "file": "src/components/Checkout.tsx",
+        "startLine": 45,
+        "endLine": 45,
+        "side": "new"
+      },
+      "evidence": "      <button type=\"button\" onClick={submit}>",
+      "confidence": "medium",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F8",
+      "severity": "major",
+      "area": "tests",
+      "title": "Product add behavior is no longer asserted",
+      "detail": "The snapshot checks rendered markup but cannot verify that clicking the button calls `onAdd` with the product ID. Removing the explicit callback assertion lets a broken add-to-cart action pass unnoticed.",
+      "location": {
+        "file": "src/components/ProductList.test.tsx",
+        "startLine": 17,
+        "endLine": 17,
+        "side": "new"
+      },
+      "evidence": "  expect(container).toMatchSnapshot();",
+      "confidence": "high",
+      "rule": "baseline/tests#test-removed"
+    }
+  ],
+  "verification": {
+    "ran": false,
+    "dropped": 0
+  },
+  "coverage": {
+    "notReviewed": []
+  },
+  "ticketAlignment": {
+    "status": "not-run"
+  },
+  "warnings": []
+}
