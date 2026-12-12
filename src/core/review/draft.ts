@@ -64,7 +64,7 @@ export function localIso(now: Date): string {
   return `${date}T${time}${sign}${two(Math.floor(abs / 60))}:${two(abs % 60)}`;
 }
 
-function sourceRecord(s: Source): SourceRecord {
+export function sourceRecord(s: Source): SourceRecord {
   const out: SourceRecord = { layer: s.layer, id: s.id };
   if (s.kind) out.kind = s.kind;
   if (s.profile) out.profile = s.profile;

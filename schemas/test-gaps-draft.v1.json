@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tars.invalid/schemas/test-gaps-draft.v1.json",
+  "title": "TARS test gaps draft",
+  "description": "What the model writes to .tars/drafts/test-gaps.json; the test-gaps script builds the report from it.",
+  "x-schemaVersion": "1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["headline", "gaps"],
+  "properties": {
+    "headline": {
+      "description": "One line, no humor.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^\\r\\n]+$"
+    },
+    "gaps": {
+      "description": "Untested code, in any order; the script ranks and numbers it.",
+      "type": "array",
+      "items": {
+        "description": "A place in the code that no test reaches, with the tests to write.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["risk", "title", "detail", "location", "evidence", "existing", "tests"],
+        "properties": {
+          "risk": {
+            "description": "How much it matters that no test reaches this code.",
+            "enum": ["high", "medium", "low"]
+          },
+          "title": {
+            "description": "One line: what is untested.",
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^\\r\\n]+$",
+            "maxLength": 120
+          },
+          "detail": {
+            "description": "Markdown: why it is risky here and what breaks if it is wrong.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "location": {
+            "description": "Where the code is, in the new version of the project; without lines it is about the whole file.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["file"],
+            "properties": {
+              "file": {
+                "description": "Project-relative path.",
+                "$ref": "#/$defs/relPath"
+              },
+              "startLine": {
+                "description": "First line.",
+                "type": "integer",
+                "minimum": 1
+              },
+              "endLine": {
+                "description": "Last line, not before startLine.",
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "dependentRequired": {
+              "startLine": ["endLine"],
+              "endLine": ["startLine"]
+            }
+          },
+          "evidence": {
+            "description": "The code the gap is about, copied verbatim.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "existing": {
+            "description": "Tests that reach this code, and what they miss; empty when none was found.",
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "$ref": "#/$defs/existingTest"
+            }
+          },
+          "tests": {
+            "description": "The tests to write.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 5,
+            "items": {
+              "$ref": "#/$defs/suggestedTest"
+            }
+          }
+        }
+      }
+    },
+    "notReviewed": {
+      "description": "Files the analysis did not get to (reason not-reached); the scope lists ignored, binary and too-large files itself.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "reason"],
+        "properties": {
+          "path": {
+            "description": "Project-relative path.",
+            "$ref": "#/$defs/relPath"
+          },
+          "reason": {
+            "description": "Why the file was left out.",
+            "enum": ["ignored", "binary", "too-large", "not-reached"]
+          },
+          "detail": {
+            "description": "The glob for ignored, why for not-reached.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "relPath": {
+      "description": "Project-relative path with / separators, no leading / and no .. segment.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*\\\\)(?!(?:.*/)?\\.\\.(?:/|$)).+$"
+    },
+    "existingTest": {
+      "description": "A test that reaches the code.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "note"],
+      "properties": {
+        "file": {
+          "description": "The test file.",
+          "$ref": "#/$defs/relPath"
+        },
+        "note": {
+          "description": "One line: what the test covers and what it misses.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\r\\n]+$",
+          "maxLength": 300
+        }
+      }
+    },
+    "suggestedTest": {
+      "description": "A test to write.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "kind", "file", "checks"],
+      "properties": {
+        "name": {
+          "description": "The test's name as the stack writes it.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\r\\n]+$",
+          "maxLength": 120
+        },
+        "kind": {
+          "description": "How much of the system the test runs.",
+          "enum": ["unit", "integration", "end-to-end"]
+        },
+        "file": {
+          "description": "The test file it goes in, existing or new.",
+          "$ref": "#/$defs/relPath"
+        },
+        "checks": {
+          "description": "Markdown: the setup, the action and the expected result.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "code": {
+          "description": "A sketch of the test in the stack's style.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      }
+    }
+  }
+}

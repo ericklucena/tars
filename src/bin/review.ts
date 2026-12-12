@@ -1,10 +1,11 @@
-import { readFile, realpath, unlink } from "node:fs/promises";
+import { readFile, unlink } from "node:fs/promises";
 import { homedir } from "node:os";
-import { resolve, sep } from "node:path";
+import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { ConfigReadError } from "../core/config/load.ts";
 import { loadContext, projectRoot } from "../core/context.ts";
+import { draftFile } from "../core/output/draft-file.ts";
 import { ensureTars, OutputError, writeOutput } from "../core/output/store.ts";
 import { checkDraft, type DraftProblem } from "../core/review/check.ts";
 import { buildReview, type Draft } from "../core/review/draft.ts";
@@ -58,15 +59,9 @@ async function main(): Promise<number> {
     // part of a worktree target.
     const { gitignoreCreated } = await ensureTars(root);
 
-    const draftPath = resolve(root, values.draft);
-    const real = await realpath(draftPath).catch(() => null);
-    if (real === null) return fail(`draft not found: ${values.draft}`, 2);
-    // Only drafts/ is TARS's scratch space: config.yml and guidelines/ are committed files that
-    // a saved review must never delete.
-    const drafts = await realpath(resolve(root, ".tars/drafts")).catch(() => null);
-    if (drafts === null || !real.startsWith(drafts + sep)) {
-      return fail(`the draft must be inside ${resolve(root, ".tars/drafts")}: ${values.draft}`, 2);
-    }
+    const found = await draftFile(root, values.draft);
+    if ("error" in found) return fail(found.error, 2);
+    const real = found.real;
 
     const target = await resolveTarget({ root, ...chosen });
     const scope = reviewScope(target.files, ctx.config.review.ignore).notReviewed;

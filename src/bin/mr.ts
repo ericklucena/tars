@@ -1,6 +1,5 @@
-import { readFile, realpath, unlink } from "node:fs/promises";
+import { readFile, unlink } from "node:fs/promises";
 import { homedir } from "node:os";
-import { resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { ConfigReadError } from "../core/config/load.ts";
@@ -11,6 +10,7 @@ import { renderMrChat } from "../core/mr/render/chat.ts";
 import { renderMrMarkdown } from "../core/mr/render/markdown.ts";
 import { buildTitle } from "../core/mr/title.ts";
 import { validateMr, validateMrDraft } from "../core/mr/validate.ts";
+import { draftFile } from "../core/output/draft-file.ts";
 import { ensureTars, OutputError, writeOutput } from "../core/output/store.ts";
 import type { DraftProblem } from "../core/review/check.ts";
 import { formatProblems } from "../core/review/errors.ts";
@@ -59,12 +59,9 @@ async function main(): Promise<number> {
     // part of a worktree target.
     const { gitignoreCreated } = await ensureTars(root);
 
-    const real = await realpath(resolve(root, values.draft)).catch(() => null);
-    if (real === null) return fail(`draft not found: ${values.draft}`, 2);
-    const drafts = await realpath(resolve(root, ".tars/drafts")).catch(() => null);
-    if (drafts === null || !real.startsWith(drafts + sep)) {
-      return fail(`the draft must be inside ${resolve(root, ".tars/drafts")}: ${values.draft}`, 2);
-    }
+    const found = await draftFile(root, values.draft);
+    if ("error" in found) return fail(found.error, 2);
+    const real = found.real;
 
     const target = await resolveTarget({ root, ...chosen });
     if (target.files.length === 0) return fail(`the target has no changes: ${target.label}`, 2);

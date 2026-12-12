@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { slugify, timestamp } from "./slug.ts";
 
 /** Output folders under `.tars/`. Later slices add theirs. */
-export const OUTPUT_TYPES = ["reviews", "mr"] as const;
+export const OUTPUT_TYPES = ["reviews", "mr", "test-gaps"] as const;
 export type OutputType = (typeof OUTPUT_TYPES)[number];
 
 export class OutputError extends Error {}

@@ -14847,9 +14847,8 @@ var require_dist = __commonJS({
 });
 
 // src/bin/mr.ts
-import { readFile as readFile7, realpath as realpath2, unlink as unlink2 } from "node:fs/promises";
+import { readFile as readFile7, unlink as unlink2 } from "node:fs/promises";
 import { homedir } from "node:os";
-import { resolve as resolve4, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -16855,6 +16854,19 @@ function validateMr(value) {
   return mr(value) ? [] : schemaProblems(mr.errors ?? []);
 }
 
+// src/core/output/draft-file.ts
+import { realpath as realpath2 } from "node:fs/promises";
+import { resolve as resolve4, sep } from "node:path";
+async function draftFile(root, given) {
+  const real = await realpath2(resolve4(root, given)).catch(() => null);
+  if (real === null) return { error: `draft not found: ${given}` };
+  const drafts = await realpath2(resolve4(root, ".tars/drafts")).catch(() => null);
+  if (drafts === null || !real.startsWith(drafts + sep)) {
+    return { error: `the draft must be inside ${resolve4(root, ".tars/drafts")}: ${given}` };
+  }
+  return { real };
+}
+
 // src/core/output/store.ts
 import { lstat, mkdir, open, unlink } from "node:fs/promises";
 import { join as join7 } from "node:path";
@@ -16872,7 +16884,7 @@ function timestamp(now) {
 }
 
 // src/core/output/store.ts
-var OUTPUT_TYPES = ["reviews", "mr"];
+var OUTPUT_TYPES = ["reviews", "mr", "test-gaps"];
 var OutputError = class extends Error {
 };
 var GITIGNORE = `# Written by TARS. Generated output stays local; config.yml and guidelines/ are committed.
@@ -17387,12 +17399,9 @@ async function main() {
     });
     if (!ctx.ok) return fail("invalid config; /tars shows the problems", 2);
     const { gitignoreCreated } = await ensureTars(root);
-    const real = await realpath2(resolve4(root, values.draft)).catch(() => null);
-    if (real === null) return fail(`draft not found: ${values.draft}`, 2);
-    const drafts = await realpath2(resolve4(root, ".tars/drafts")).catch(() => null);
-    if (drafts === null || !real.startsWith(drafts + sep)) {
-      return fail(`the draft must be inside ${resolve4(root, ".tars/drafts")}: ${values.draft}`, 2);
-    }
+    const found = await draftFile(root, values.draft);
+    if ("error" in found) return fail(found.error, 2);
+    const real = found.real;
     const target = await resolveTarget({ root, ...chosen });
     if (target.files.length === 0) return fail(`the target has no changes: ${target.label}`, 2);
     const text = await readFile7(real, "utf8").catch((e) => e);

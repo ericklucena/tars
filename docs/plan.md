@@ -57,9 +57,15 @@ embed them.
 - [x] **3.6 Test-gaps schema and renderers (M, spec).** `schemas/test-gaps.v1.json` (TG1):
   changed or risky code without tests, ranked by risk, each with suggested test cases. Decides
   how it relates to the review's `tests` specialist (2.12), which looks at the same code.
-- [ ] **3.7 `/tars-test-gaps` (M, spec).** Command, skill and script over a target, suggested
-  tests in the stack's test style from the profiles, saved to `.tars/test-gaps/`. Evaluation
-  fixtures with seeded gaps.
+- [x] **3.7a Test-gaps draft and script (M, spec).** `schemas/test-gaps-draft.v1.json`, the
+  checks (a gap may be in any file; evidence and lines read in the new version), the build, the
+  `test-gaps` script and `.tars/test-gaps/`. Split from 3.7 (about 450 lines of main code).
+- [ ] **3.7b `/tars-test-gaps` (M, spec).** Command and skill over a target, suggested tests in
+  the stack's test style (the `tests` rule files of the stacks in effect, the project guidelines,
+  one existing test as the model), the risk table quoted, saved to `.tars/test-gaps/`.
+- [ ] **3.7c Test-gap cases and checker (M, spec).** Cases on `evals/repos/` with seeded gaps and
+  tested code that must not be reported, a checker for the fixed parts, the runner learning
+  `--skill test-gaps`; runs and a baseline.
 - [ ] **3.8 Diagram schema and renderer (S, spec).** Mermaid source only (D1): sequence,
   component, C4 and ER. A schema the model fills, a script that writes the Mermaid text and
   checks it is well formed, snapshots per diagram kind.

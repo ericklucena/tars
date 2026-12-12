@@ -321,16 +321,17 @@ The `scope` script prints the result as `ticket` (below) and `/tars` shows it
   reviews/        <timestamp>-<target>.json and its renderings
   drafts/         the model's review draft; deleted when the review is saved
   mr/             MR description drafts
+  test-gaps/      test-gap reports
 ```
 
-Later slices add `onboarding/`, `explain/`, `test-gaps/` and `diagrams/`. `<target>` is the slug
+Later slices add `onboarding/`, `explain/` and `diagrams/`. `<target>` is the slug
 described below.
 
 **Writing output** (`writeOutput` in `src/core/output/store.ts`; scripts call it, there is no
 script of its own). It writes `<root>/.tars/<type>/<timestamp>-<slug>.<ext>`, where `<root>` is
 the [project root](#configuration).
 
-- **Type** comes from a fixed list in code (`reviews`, `mr` so far); another value is an error.
+- **Type** comes from a fixed list in code (`reviews`, `mr`, `test-gaps` so far); another value is an error.
 - **Timestamp** is the machine's local time to the second, with no zone:
   `2026-12-10T14-30-05`. It has no `:`, which not every system allows in a file name. Names sort
   by time except where daylight saving repeats an hour; a name clash is handled as below.
@@ -1164,9 +1165,10 @@ the humor warning line before it when it applies, and at most one line after it.
 ## Test gaps
 
 What `/tars-test-gaps` produces (TG1): code that no test reaches, ranked by risk, each with the
-tests to write. This section is the schema and the renderers (3.6); the command, skill and
-script are 3.7. Code: `src/core/test-gaps/` (`types.ts`, `render/words.ts`, `render/chat.ts`,
-`render/markdown.ts`); vectors in `src/core/test-gaps/vectors/`.
+tests to write. This section is the schema, the renderers (3.6), the draft and the script (3.7a);
+the command and skill are 3.7b. Code: `src/core/test-gaps/` (`types.ts`, `render/words.ts`, `render/chat.ts`,
+`render/markdown.ts`, `draft.ts`, `check.ts`, `validate.ts`), `src/bin/test-gaps.ts`; vectors in
+`src/core/test-gaps/vectors/`.
 
 **Against the review's `tests` area.** They answer different questions and neither reads the
 other. The review judges whether the change can merge: findings with a severity, a place in the
@@ -1174,14 +1176,14 @@ diff and a rule. A test-gap report says what tests to write: places in the code,
 that no test reaches, so it can name code the change relies on and a review finding cannot
 anchor. A review finding and a gap may name the same code. Risk is not severity
 ([definitions](product.md#risk-in-a-test-gap-report)). Reading a review's `tests` findings as
-input would be an optional `review` key, a minor bump, left until the 3.7 runs show a need.
+input would be an optional `review` key, a minor bump, left until the 3.7c runs show a need.
 
 **Schema.** [schemas/test-gaps.v1.json](../../schemas/test-gaps.v1.json) describes the saved
-file `.tars/test-gaps/<timestamp>-<slug>.json` (the folder is added to the output store in 3.7).
+file `.tars/test-gaps/<timestamp>-<slug>.json` (the folder is written by the `test-gaps` script, 3.7a).
 Every top-level key is required and every object refuses unknown keys. As with the review, the
 model writes a draft and a script fills what must not be typed.
 
-| Key | From (3.7) | What it holds |
+| Key | From (3.7a) | What it holds |
 |---|---|---|
 | `schemaVersion`, `tool`, `createdAt` | script | as in the [review](#review-schema); this version writes `1.0` |
 | `target`, `context` | script | the review's definitions, copied (a test keeps them equal) |
@@ -1204,10 +1206,91 @@ model writes a draft and a script fills what must not be typed.
 | `existing` | 0–5 `{ file, note }`: tests that reach the code and what they miss (`note` one line, at most 300); empty when none was found |
 | `tests` | 1–5 suggested tests: `name` (one line, at most 120, as the stack writes it), `kind` (`unit`, `integration`, `end-to-end`), `file` (existing or new), `checks` (Markdown, 1–1000: setup, action, expected result) and optional `code` (a sketch in the stack's style, at most 4000) |
 
-**Order and ids** (by the 3.7 script, relied on by the renderers): risk `high`, `medium`, `low`;
-then changed before not changed; then file; then first line (a whole-file gap first); then title;
-equal ones in draft order. Ids follow that order. **The draft** (3.7) is the gaps without `id` and
-`changed`, the `headline` and the `not-reached` entries of `notReviewed`.
+**The draft.** [schemas/test-gaps-draft.v1.json](../../schemas/test-gaps-draft.v1.json) (1.0) is
+what the model writes to `.tars/drafts/test-gaps.json` (3.7a). Every object refuses unknown keys.
+`headline` and `gaps` are required; `notReviewed` is optional and holds only `not-reached` entries
+(the scope lists the others). A draft gap is a saved gap without `id` and `changed` (a test keeps
+the definitions equal, `relPath`, `existingTest` and `suggestedTest` included).
+
+```json
+{
+  "headline": "Expired coupons and refund rounding have no tests.",
+  "gaps": [
+    {
+      "risk": "high",
+      "title": "Expired coupons are still applied",
+      "detail": "`apply` checks the coupon code but not its expiry date.",
+      "location": { "file": "src/main/java/app/Discount.java", "startLine": 42, "endLine": 60 },
+      "evidence": "return total.multiply(coupon.rate());",
+      "existing": [],
+      "tests": [
+        { "name": "rejectsExpiredCoupon", "kind": "unit", "file": "src/test/java/app/DiscountTest.java", "checks": "A coupon that expired yesterday gives no discount." }
+      ]
+    }
+  ],
+  "notReviewed": [{ "path": "src/late.ts", "reason": "not-reached", "detail": "ran out of time" }]
+}
+```
+
+**Scope.** The review's: `reviewScope(target.files, review.ignore)` (see [Review scope](#review-scope)).
+Ignored, binary and too-large files are listed in `coverage.notReviewed` by the script, and the
+draft adds `not-reached` ones. There is no config key of its own; one is left until a need shows.
+
+**Checks the schema cannot make** (`checkTestGapsDraft` in `src/core/test-gaps/check.ts`), one
+`draft: <path>: <problem>` line each, `i` and `j` the 0-based index in the draft. A gap may be in
+**any file of the project**, changed or not (code the change relies on). A file is read in the new
+version, as the review reads its `new` side: from disk for a `worktree` target, else
+`git cat-file blob <headSha>:./<path>`.
+
+| Check | Problem |
+|---|---|
+| `location.file` exists in the new version (deleted code has no gaps) | `gaps[i].location.file: <file> does not exist in this version` |
+| `startLine` not after `endLine` | `gaps[i].location: startLine 50 is after endLine 42` |
+| `endLine` not past the end of the file | `gaps[i].location: endLine 90 is past the end of <file> (61 lines)` |
+| `evidence` is in the file (the review's [evidence matching](#the-review-script)) | `gaps[i].evidence: not found in <file>: "<piece>"; copy the code exactly, and write … where you leave something out` |
+| `location.file` is not listed in `notReviewed` (the scope's or the draft's) and is not a binary changed file | `gaps[i].location.file: <file> is listed as not examined` |
+| each `existing[j].file` exists in the new version | `gaps[i].existing[j].file: <file> does not exist in this version` |
+| `notReviewed` entries: the review's checks and messages (the path is changed, not listed by the scope, not listed twice, the reason is `not-reached`) | as the [review's](#the-review-script) |
+
+Not checked: that a suggested test's `file` exists (it may be new), that a file is a test (that
+needs the stack's conventions), and whether two gaps overlap. The first three rows are the
+review's `related` checks (`placeProblems` in `src/core/review/check.ts`).
+
+**What the script fills in** (`buildTestGaps`, `src/core/test-gaps/draft.ts`):
+
+| Saved key | From |
+|---|---|
+| `schemaVersion`, `tool`, `createdAt` | the script (`createdAt` as the review's) |
+| `target` | the resolved target without `root`, `commits` and `warnings` |
+| `context` | stack names and the sources without `path` and `bytes` |
+| `summary.counts` | counted from `gaps` |
+| `gaps` | the draft's, sorted and numbered `G1`, `G2`, … The order: risk `high`, `medium`, `low`; then changed before not changed; then file; then first line (a whole-file gap first); then title; equal ones in draft order |
+| `gaps[].changed` | the target lists `location.file` with a status other than `deleted` |
+| `coverage.notReviewed` | the scope's entries and the draft's, sorted by path |
+| `warnings` | the target's, then the context's |
+| everything else | the draft, unchanged |
+
+**The `test-gaps` script:**
+`node ../../scripts/test-gaps.mjs --project <dir> --draft <path> [--worktree | --branch | --range <revs>] [--base <ref>]`
+(`src/bin/test-gaps.ts`). Target options as the `target` script. It reads config and git and
+writes only under `.tars/`. The draft's place is checked as the `review` and `mr` scripts do
+(`src/core/output/draft-file.ts`: inside `.tars/drafts/`, links resolved).
+
+- **Exit 0:** the report is saved with the output store as `.tars/test-gaps/<timestamp>-<slug>.json`
+  and `.md`, always both (the Markdown is the report; `review.renderers` is the review's), the
+  draft is deleted, and one JSON line is printed: `base`, `files`, `counts`, `notReviewed` (a
+  count), `gitignoreCreated` and `chat`.
+- **Exit 1:** the draft is refused and kept: at most 20 `draft:` lines, then
+  `test-gaps: <n> problems; fix <draft> and run again`. Not valid JSON is one problem,
+  `draft: not valid JSON: <message>`; schema problems come first and the checks run only when the
+  schema passes.
+- **Exit 2:** the script cannot run, stderr `test-gaps: <message>`: an unknown or conflicting
+  option, no `--draft`, `--project` not a directory, `invalid config; /tars shows the problems`,
+  the draft not found or outside `.tars/drafts/`, `target: <message>`,
+  `the target has no changes: <label>`, `git not found`, an output store error, or
+  `internal error: <path>: <problem>` when the built report fails its own schema.
+
+The command and skill that write the draft are 3.7b.
 
 **Renderers** are pure functions of the saved JSON (R6, N6), no humor, `md` and `chat` only.
 Wording: counts as `high 2 · low 1`, zeros left out, `no gaps` for none; the lead is
@@ -1269,3 +1352,4 @@ match `DEFAULT_CONFIG`.
 | `mr.v1.json` | 1.1 | 3.2, 3.3 |
 | `mr-draft.v1.json` | 1.0 | 3.3 |
 | `test-gaps.v1.json` | 1.0 | 3.6 |
+| `test-gaps-draft.v1.json` | 1.0 | 3.7a |

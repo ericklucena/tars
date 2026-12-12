@@ -134,6 +134,60 @@ async function evidenceProblems(
 const lineCount = (text: string): number =>
   text === "" ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
 
+/** A place in the new version of the project: lines optional, evidence always. */
+export interface Place {
+  file: string;
+  startLine?: number;
+  endLine?: number;
+  evidence: string;
+}
+
+/** Where a place's problems are reported: the path of its file, its lines and its evidence. */
+export interface PlacePaths {
+  file: string;
+  lines: string;
+  evidence: string;
+}
+
+/**
+ * The checks of a place read in the new version: the file exists, the lines are in order and
+ * inside it, and the evidence is in it. Used for a finding's related places and a test gap's
+ * location.
+ */
+export async function placeProblems(
+  r: Place,
+  paths: PlacePaths,
+  source: CodeSource,
+): Promise<DraftProblem[]> {
+  const out: DraftProblem[] = [];
+  const text = await source.text(r.file, "new");
+  if (text === null) {
+    return [{ path: paths.file, message: `${r.file} does not exist in this version` }];
+  }
+  if (r.startLine !== undefined && r.endLine !== undefined) {
+    const total = lineCount(text);
+    if (r.startLine > r.endLine) {
+      out.push({
+        path: paths.lines,
+        message: `startLine ${r.startLine} is after endLine ${r.endLine}`,
+      });
+    } else if (r.endLine > total) {
+      out.push({
+        path: paths.lines,
+        message: `endLine ${r.endLine} is past the end of ${r.file} (${total} lines)`,
+      });
+    }
+  }
+  const piece = missingPiece(r.evidence, text);
+  if (piece !== undefined) {
+    out.push({
+      path: paths.evidence,
+      message: `not found in ${r.file}: "${piece}"; ${COPY_EXACTLY}`,
+    });
+  }
+  return out;
+}
+
 async function relatedProblems(
   f: DraftFinding,
   at: string,
@@ -142,29 +196,13 @@ async function relatedProblems(
   const out: DraftProblem[] = [];
   for (const [j, r] of (f.related ?? []).entries()) {
     const here = `${at}.related[${j}]`;
-    const text = await source.text(r.file, "new");
-    if (text === null) {
-      out.push({ path: `${here}.file`, message: `${r.file} does not exist in this version` });
-      continue;
-    }
-    if (r.startLine !== undefined && r.endLine !== undefined) {
-      const total = lineCount(text);
-      if (r.startLine > r.endLine) {
-        out.push({ path: here, message: `startLine ${r.startLine} is after endLine ${r.endLine}` });
-      } else if (r.endLine > total) {
-        out.push({
-          path: here,
-          message: `endLine ${r.endLine} is past the end of ${r.file} (${total} lines)`,
-        });
-      }
-    }
-    const piece = missingPiece(r.evidence, text);
-    if (piece !== undefined) {
-      out.push({
-        path: `${here}.evidence`,
-        message: `not found in ${r.file}: "${piece}"; ${COPY_EXACTLY}`,
-      });
-    }
+    out.push(
+      ...(await placeProblems(
+        r,
+        { file: `${here}.file`, lines: here, evidence: `${here}.evidence` },
+        source,
+      )),
+    );
   }
   return out;
 }
@@ -233,6 +271,42 @@ async function ruleProblems(
 }
 
 /**
+ * The checks of the entries a draft adds to `notReviewed`: the path is changed by the target and
+ * not already listed by the scope or twice, and the reason is `not-reached`.
+ */
+export function notReviewedProblems(
+  entries: NotReviewed[],
+  files: Map<string, ChangedFile>,
+  scoped: Map<string, NotReviewed>,
+): DraftProblem[] {
+  const out: DraftProblem[] = [];
+  const seen = new Set<string>();
+  for (const [i, n] of entries.entries()) {
+    const at = `notReviewed[${i}].path`;
+    const listed = scoped.get(n.path);
+    if (!files.has(n.path)) {
+      out.push({ path: at, message: `${n.path} is not changed by this target` });
+    } else if (listed) {
+      out.push({
+        path: at,
+        message: `${n.path} is already listed by the scope (${listed.reason})`,
+      });
+    } else if (seen.has(n.path)) {
+      out.push({ path: at, message: `${n.path} is listed twice` });
+    }
+    seen.add(n.path);
+    if (n.reason !== "not-reached") {
+      out.push({
+        path: `notReviewed[${i}].reason`,
+        message:
+          "the scope lists ignored, binary and too-large files; only not-reached belongs in the draft",
+      });
+    }
+  }
+  return out;
+}
+
+/**
  * The checks a schema cannot express. Run on a draft that passed its schema. `scope` is what
  * the review scope leaves out; `source` gives the hunks and file texts the diff checks read;
  * `read` gives a guideline file's text and is called at most once per path.
@@ -289,28 +363,6 @@ export async function checkDraft(
   if (draft.level === "quick" && draft.dropped > 0) {
     out.push({ path: "dropped", message: "quick has no verification pass; use 0" });
   }
-  const seen = new Set<string>();
-  for (const [i, n] of (draft.notReviewed ?? []).entries()) {
-    const at = `notReviewed[${i}].path`;
-    const listed = scoped.get(n.path);
-    if (!files.has(n.path)) {
-      out.push({ path: at, message: `${n.path} is not changed by this target` });
-    } else if (listed) {
-      out.push({
-        path: at,
-        message: `${n.path} is already listed by the scope (${listed.reason})`,
-      });
-    } else if (seen.has(n.path)) {
-      out.push({ path: at, message: `${n.path} is listed twice` });
-    }
-    seen.add(n.path);
-    if (n.reason !== "not-reached") {
-      out.push({
-        path: `notReviewed[${i}].reason`,
-        message:
-          "the scope lists ignored, binary and too-large files; only not-reached belongs in the draft",
-      });
-    }
-  }
+  out.push(...notReviewedProblems(draft.notReviewed ?? [], files, scoped));
   return out;
 }

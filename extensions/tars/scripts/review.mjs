@@ -2987,7 +2987,7 @@ var require_compile = __commonJS({
       const schOrFunc = root.refs[ref];
       if (schOrFunc)
         return schOrFunc;
-      let _sch = resolve5.call(this, root, ref);
+      let _sch = resolve6.call(this, root, ref);
       if (_sch === void 0) {
         const schema = (_a = root.localRefs) === null || _a === void 0 ? void 0 : _a[ref];
         const { schemaId } = this.opts;
@@ -3014,7 +3014,7 @@ var require_compile = __commonJS({
     function sameSchemaEnv(s1, s2) {
       return s1.schema === s2.schema && s1.root === s2.root && s1.baseId === s2.baseId;
     }
-    function resolve5(root, ref) {
+    function resolve6(root, ref) {
       let sch;
       while (typeof (sch = this.refs[ref]) == "string")
         ref = sch;
@@ -3878,7 +3878,7 @@ var require_fast_uri = __commonJS({
       }
       return uri;
     }
-    function resolve5(baseURI, relativeURI, options) {
+    function resolve6(baseURI, relativeURI, options) {
       const schemelessOptions = options ? Object.assign({ scheme: "null" }, options) : { scheme: "null" };
       const {
         parsed: baseParsed,
@@ -4269,7 +4269,7 @@ var require_fast_uri = __commonJS({
     var fastUri = {
       SCHEMES,
       normalize,
-      resolve: resolve5,
+      resolve: resolve6,
       resolveComponent,
       equal,
       serialize,
@@ -14847,9 +14847,9 @@ var require_dist = __commonJS({
 });
 
 // src/bin/review.ts
-import { readFile as readFile8, realpath as realpath3, unlink as unlink3 } from "node:fs/promises";
+import { readFile as readFile8, unlink as unlink3 } from "node:fs/promises";
 import { homedir } from "node:os";
-import { resolve as resolve4, sep as sep2 } from "node:path";
+import { resolve as resolve5 } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -15721,6 +15721,19 @@ async function loadContext(opts) {
   };
 }
 
+// src/core/output/draft-file.ts
+import { realpath as realpath2 } from "node:fs/promises";
+import { resolve as resolve4, sep } from "node:path";
+async function draftFile(root, given) {
+  const real = await realpath2(resolve4(root, given)).catch(() => null);
+  if (real === null) return { error: `draft not found: ${given}` };
+  const drafts = await realpath2(resolve4(root, ".tars/drafts")).catch(() => null);
+  if (drafts === null || !real.startsWith(drafts + sep)) {
+    return { error: `the draft must be inside ${resolve4(root, ".tars/drafts")}: ${given}` };
+  }
+  return { real };
+}
+
 // src/core/output/store.ts
 import { lstat, mkdir, open, unlink } from "node:fs/promises";
 import { join as join7 } from "node:path";
@@ -15738,7 +15751,7 @@ function timestamp(now) {
 }
 
 // src/core/output/store.ts
-var OUTPUT_TYPES = ["reviews", "mr"];
+var OUTPUT_TYPES = ["reviews", "mr", "test-gaps"];
 var OutputError = class extends Error {
 };
 var GITIGNORE = `# Written by TARS. Generated output stays local; config.yml and guidelines/ are committed.
@@ -16094,33 +16107,46 @@ async function evidenceProblems(f, at, changed, source) {
   ];
 }
 var lineCount = (text) => text === "" ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+async function placeProblems(r, paths, source) {
+  const out = [];
+  const text = await source.text(r.file, "new");
+  if (text === null) {
+    return [{ path: paths.file, message: `${r.file} does not exist in this version` }];
+  }
+  if (r.startLine !== void 0 && r.endLine !== void 0) {
+    const total = lineCount(text);
+    if (r.startLine > r.endLine) {
+      out.push({
+        path: paths.lines,
+        message: `startLine ${r.startLine} is after endLine ${r.endLine}`
+      });
+    } else if (r.endLine > total) {
+      out.push({
+        path: paths.lines,
+        message: `endLine ${r.endLine} is past the end of ${r.file} (${total} lines)`
+      });
+    }
+  }
+  const piece = missingPiece(r.evidence, text);
+  if (piece !== void 0) {
+    out.push({
+      path: paths.evidence,
+      message: `not found in ${r.file}: "${piece}"; ${COPY_EXACTLY}`
+    });
+  }
+  return out;
+}
 async function relatedProblems(f, at, source) {
   const out = [];
   for (const [j, r] of (f.related ?? []).entries()) {
     const here = `${at}.related[${j}]`;
-    const text = await source.text(r.file, "new");
-    if (text === null) {
-      out.push({ path: `${here}.file`, message: `${r.file} does not exist in this version` });
-      continue;
-    }
-    if (r.startLine !== void 0 && r.endLine !== void 0) {
-      const total = lineCount(text);
-      if (r.startLine > r.endLine) {
-        out.push({ path: here, message: `startLine ${r.startLine} is after endLine ${r.endLine}` });
-      } else if (r.endLine > total) {
-        out.push({
-          path: here,
-          message: `endLine ${r.endLine} is past the end of ${r.file} (${total} lines)`
-        });
-      }
-    }
-    const piece = missingPiece(r.evidence, text);
-    if (piece !== void 0) {
-      out.push({
-        path: `${here}.evidence`,
-        message: `not found in ${r.file}: "${piece}"; ${COPY_EXACTLY}`
-      });
-    }
+    out.push(
+      ...await placeProblems(
+        r,
+        { file: `${here}.file`, lines: here, evidence: `${here}.evidence` },
+        source
+      )
+    );
   }
   return out;
 }
@@ -16180,6 +16206,32 @@ async function ruleProblems(f, at, layers, stacks, read) {
   }
   return [];
 }
+function notReviewedProblems(entries, files, scoped) {
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const [i, n] of entries.entries()) {
+    const at = `notReviewed[${i}].path`;
+    const listed = scoped.get(n.path);
+    if (!files.has(n.path)) {
+      out.push({ path: at, message: `${n.path} is not changed by this target` });
+    } else if (listed) {
+      out.push({
+        path: at,
+        message: `${n.path} is already listed by the scope (${listed.reason})`
+      });
+    } else if (seen.has(n.path)) {
+      out.push({ path: at, message: `${n.path} is listed twice` });
+    }
+    seen.add(n.path);
+    if (n.reason !== "not-reached") {
+      out.push({
+        path: `notReviewed[${i}].reason`,
+        message: "the scope lists ignored, binary and too-large files; only not-reached belongs in the draft"
+      });
+    }
+  }
+  return out;
+}
 async function checkDraft(draft2, target, layers, stacks, scope, source, read = (p) => readFile5(p, "utf8")) {
   const files = new Map(target.files.map((f) => [f.path, f]));
   const scoped = new Map(scope.map((n) => [n.path, n]));
@@ -16223,28 +16275,7 @@ async function checkDraft(draft2, target, layers, stacks, scope, source, read = 
   if (draft2.level === "quick" && draft2.dropped > 0) {
     out.push({ path: "dropped", message: "quick has no verification pass; use 0" });
   }
-  const seen = /* @__PURE__ */ new Set();
-  for (const [i, n] of (draft2.notReviewed ?? []).entries()) {
-    const at = `notReviewed[${i}].path`;
-    const listed = scoped.get(n.path);
-    if (!files.has(n.path)) {
-      out.push({ path: at, message: `${n.path} is not changed by this target` });
-    } else if (listed) {
-      out.push({
-        path: at,
-        message: `${n.path} is already listed by the scope (${listed.reason})`
-      });
-    } else if (seen.has(n.path)) {
-      out.push({ path: at, message: `${n.path} is listed twice` });
-    }
-    seen.add(n.path);
-    if (n.reason !== "not-reached") {
-      out.push({
-        path: `notReviewed[${i}].reason`,
-        message: "the scope lists ignored, binary and too-large files; only not-reached belongs in the draft"
-      });
-    }
-  }
+  out.push(...notReviewedProblems(draft2.notReviewed ?? [], files, scoped));
   return out;
 }
 
@@ -16908,8 +16939,8 @@ function reviewScope(files, ignore) {
 }
 
 // src/core/review/source.ts
-import { readFile as readFile7, realpath as realpath2 } from "node:fs/promises";
-import { join as join9, sep } from "node:path";
+import { readFile as readFile7, realpath as realpath3 } from "node:fs/promises";
+import { join as join9, sep as sep2 } from "node:path";
 
 // src/core/target/git.ts
 import { execFile } from "node:child_process";
@@ -16926,7 +16957,7 @@ var GitError = class extends Error {
   }
 };
 function git(cwd, args, opts = {}) {
-  return new Promise((resolve5, reject) => {
+  return new Promise((resolve6, reject) => {
     execFile(
       "git",
       ["--no-pager", "-c", "core.quotePath=false", "-c", "color.ui=never", ...args],
@@ -16937,11 +16968,11 @@ function git(cwd, args, opts = {}) {
         env: { ...process.env, GIT_PAGER: "cat", LC_ALL: "C", GIT_OPTIONAL_LOCKS: "0" }
       },
       (error, stdout, stderr) => {
-        if (!error) return resolve5(stdout);
+        if (!error) return resolve6(stdout);
         const code3 = error.code;
         if (code3 === "ENOENT") return reject(new GitMissingError("git not found"));
         const status = typeof code3 === "number" ? code3 : null;
-        if (status !== null && opts.okCodes?.includes(status)) return resolve5(stdout);
+        if (status !== null && opts.okCodes?.includes(status)) return resolve6(stdout);
         const first = stderr.trim().split("\n")[0] ?? "";
         reject(new GitError(`git ${args[0]} failed: ${first}`, status, stderr));
       }
@@ -17254,8 +17285,8 @@ function gitSource(target) {
   const byPath3 = new Map(target.files.map((f) => [f.path, f]));
   async function onDisk(path) {
     try {
-      const [real, base] = await Promise.all([realpath2(join9(root, path)), realpath2(root)]);
-      if (!real.startsWith(base + sep)) return null;
+      const [real, base] = await Promise.all([realpath3(join9(root, path)), realpath3(root)]);
+      if (!real.startsWith(base + sep2)) return null;
       return await readFile7(real, "utf8");
     } catch {
       return null;
@@ -18070,13 +18101,9 @@ async function main() {
     });
     if (!ctx.ok) return fail("invalid config; /tars shows the problems", 2);
     const { gitignoreCreated } = await ensureTars(root);
-    const draftPath = resolve4(root, values.draft);
-    const real = await realpath3(draftPath).catch(() => null);
-    if (real === null) return fail(`draft not found: ${values.draft}`, 2);
-    const drafts = await realpath3(resolve4(root, ".tars/drafts")).catch(() => null);
-    if (drafts === null || !real.startsWith(drafts + sep2)) {
-      return fail(`the draft must be inside ${resolve4(root, ".tars/drafts")}: ${values.draft}`, 2);
-    }
+    const found = await draftFile(root, values.draft);
+    if ("error" in found) return fail(found.error, 2);
+    const real = found.real;
     const target = await resolveTarget({ root, ...chosen });
     const scope = reviewScope(target.files, ctx.config.review.ignore).notReviewed;
     const text = await readFile8(real, "utf8").catch((e) => e);
@@ -18129,7 +18156,7 @@ async function main() {
     if (renderers.includes("html")) files.push({ ext: "html", content: renderHtml(review2) });
     const written = await writeOutput({ root, type: "reviews", label: target.label, files });
     await unlink3(real);
-    const leftover = review2.level === "deep" ? await removeSpecialistFiles(resolve4(root, ".tars/drafts")).catch(() => []) : [];
+    const leftover = review2.level === "deep" ? await removeSpecialistFiles(resolve5(root, ".tars/drafts")).catch(() => []) : [];
     const htmlFile = written.files.find((f) => f.endsWith(".html"));
     const html = htmlFile === void 0 ? void 0 : pathToFileURL(htmlFile).href;
     const out = {
