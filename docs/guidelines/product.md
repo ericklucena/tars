@@ -8,9 +8,9 @@ messages. How it is built: [architecture.md](architecture.md). Which tools: [sta
 | # | Goal | Slice |
 |---|---|---|
 | G1 | Reviews that are consistent, deep and traceable to a rule | 2 |
-| G2 | Every MR gets a description that follows one standard | 3 |
-| G3 | Standard onboarding guides, explanations and test-gap reports | Later |
-| G4 | Architecture support: diagrams, design docs, ADRs, impact analysis | Later |
+| G2 | Every MR gets a description that follows one standard | 3 (draft), 4 (posted) |
+| G3 | Standard onboarding guides, explanations and test-gap reports | 3 |
+| G4 | Architecture support: diagrams, design docs, ADRs, impact analysis | 3 (diagrams), 5 |
 
 ## Users and environment
 
@@ -121,14 +121,14 @@ suspicion, the verification pass settles it, and no level saves one.
 | M4 | "How it was tested" is based on evidence (changed tests, test commands in commits). When there is none, the description says so. |
 | M5 | Save the draft to `.tars/mr/`. Updating the MR follows V3. When the MR already has a description, ask whether to replace it or merge with it. |
 
-### Later
+### Explanations, guides, test gaps and architecture (E, O, TG, D, A)
 
 | ID | Requirement |
 |---|---|
 | E1 | `/tars-explain <path or topic>` produces an explanation in a fixed structure: purpose, entry points, flow, dependencies, gotchas. |
 | O1 | `/tars-onboard` produces a repository guide in a fixed structure: what it does, how to run, how to test, architecture overview, conventions, where to start. |
 | TG1 | `/tars-test-gaps [target]` lists changed or risky code without tests, ranked by risk, with suggested test cases in the stack's test style. |
-| D1 | `/tars-diagram <subject>` produces Mermaid source (sequence, component, C4, ER) and optionally renders it to SVG. |
+| D1 | `/tars-diagram <subject>` produces Mermaid source (sequence, component, C4, ER). TARS renders no images: GitLab and the IDEs display Mermaid. |
 | A1 | `/design-doc`, `/adr` and `/impact` produce documents in fixed templates, grounded in the actual code. |
 
 ## Non-functional requirements

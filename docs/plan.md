@@ -25,7 +25,47 @@ Every step is one reviewable change that builds, passes its checks and leaves th
     Slice 0  Foundation      ──▶ an empty TARS extension installs in Junie from this repo; checks run in CI
     Slice 1  Core            ──▶ /tars reports config, stacks and guideline layers correctly on sample repos
     Slice 2  Review          ──▶ /tars-review writes validated JSON at three levels, rendered to chat, Markdown and HTML, measured against N1
-    Slice 3  GitLab and MR   ──▶ reviews and MR descriptions posted to real MRs on the self-hosted GitLab, no duplicates
+    Slice 3  Local commands  ──▶ MR description drafts, test gaps, diagrams, explanations and guides, all without GitLab
+    Slice 4  GitLab          ──▶ reviews and MR descriptions posted to real MRs on the self-hosted GitLab, no duplicates
+    Slice 5  Architecture    ──▶ design docs, ADRs and impact analysis grounded in the code
+
+## Slice 3: Local commands
+
+When this slice is done, `/tars-mr-describe`, `/tars-test-gaps`, `/tars-diagram`,
+`/tars-explain` and `/tars-onboard` work on a local repository without `glab`. Each follows the
+review's pattern: the model writes JSON, a script validates it, and scripts render it to chat and
+Markdown under `.tars/`. GitLab moved to slice 4 so these are usable first; an MR description is
+saved as a draft to paste by hand until then. Diagrams come before explanations and guides, which
+embed them.
+
+- [ ] **3.1 Ticket key and link (S, spec).** T1 and T2 in core: the key from the start of the
+  branch name, then from commit messages, with `tracker.keyPattern`; the link from
+  `tracker.baseUrl`. Reported by the `scope` script and by `/tars status`. Cases: no key, a key
+  only in commits, several keys, no `baseUrl`, a detached `HEAD`.
+- [ ] **3.2 MR description schema and renderers (M, spec).** `schemas/mr.v1.json`, its types,
+  test vectors, and `md` and `chat` renderers with snapshots. The sections of M1, the title of
+  M2 from `mr.titleFormat`, and test evidence of M4, including the "no evidence" case.
+- [ ] **3.3 `/tars-mr-describe` (M, spec).** Command, skill and script: target, commits, ticket
+  key (3.1), the latest saved review for the same target if any (M3), the draft validated and
+  saved to `.tars/mr/` (M5, draft half). Without `glab` nothing is missing: posting is slice 4.
+- [ ] **3.4 MR description evaluation (M, spec).** Fixtures on `evals/repos/` and a checker for
+  the fixed parts (sections present, no "N/A", title format, test evidence matches the diff).
+  A recorded run in Junie and in Claude Code.
+- [ ] **3.5 Test-gaps schema and renderers (M, spec).** `schemas/test-gaps.v1.json` (TG1):
+  changed or risky code without tests, ranked by risk, each with suggested test cases. Decides
+  how it relates to the review's `tests` specialist (2.12), which looks at the same code.
+- [ ] **3.6 `/tars-test-gaps` (M, spec).** Command, skill and script over a target, suggested
+  tests in the stack's test style from the profiles, saved to `.tars/test-gaps/`. Evaluation
+  fixtures with seeded gaps.
+- [ ] **3.7 Diagram schema and renderer (S, spec).** Mermaid source only (D1): sequence,
+  component, C4 and ER. A schema the model fills, a script that writes the Mermaid text and
+  checks it is well formed, snapshots per diagram kind.
+- [ ] **3.8 `/tars-diagram` (M, spec).** Command and skill: a subject (path, flow or topic) to a
+  diagram grounded in the code, saved to `.tars/diagrams/`.
+- [ ] **3.9 `/tars-explain` (M, spec).** E1's fixed structure, with a sequence diagram for the
+  flow from 3.7. Decides whether explanations and guides share one document schema.
+- [ ] **3.10 `/tars-onboard` (M, spec).** O1's fixed structure, with a component diagram for the
+  architecture overview.
 
 ## Later
 
@@ -44,12 +84,19 @@ Wanted but not planned into steps yet. Each says what it is and what it waits fo
   generated file that the globs miss in practice.
 - **Chunk limits as config keys.** `CHUNK_LINES` (800) and `MAX_FILE_LINES` (2000) are constants.
   Waits for the evaluation runs to show a need.
-- **Slice 3 in detail.** Planned into steps when slice 2 is close to done.
+- **Slice 4 in detail.** Planned into steps when slice 3 is close to done. The split discussed
+  when slice 3 was planned: the `vcs` interface and GitLab adapter over a fake `glab` (V1, V2,
+  V4); merge requests as targets (C6, schema minor bump); the `gitlab` renderer; posting with a
+  preview (V3) and markers so a re-run updates instead of duplicating (R8); updating an MR
+  description, replace or merge (M5); the GitLab end-to-end release check. Open then: the
+  marker key for an inline finding (finding ids change between runs), what to do with threads
+  resolved since the last post, whether an MR target fetches its refs or needs the branch
+  locally, and the GitLab and `glab` versions on the team's instance.
 - **Dogfood and pilot.** Two weeks of the author's own use, tuning rubric, profiles and voice, then
-  one or two teammates through the private marketplace. Waits for slice 3.
-- **Jira ticket reading (T3) and ticket alignment (R9).** Waits for slice 3.
-- **`/tars-explain`, `/tars-onboard`, `/tars-test-gaps` (E1, O1, TG1).** Waits for the pilot.
-- **`/tars-diagram`, `/tars-design-doc`, `/tars-adr`, `/tars-impact` (D1, A1).** Waits for the commands above.
+  one or two teammates through the private marketplace. Waits for slice 4.
+- **Jira ticket reading (T3) and ticket alignment (R9).** Waits for slice 4.
+- **Slice 5: `/tars-design-doc`, `/tars-adr`, `/tars-impact` (A1).** Planned into steps when
+  slice 4 is close to done; they can embed diagrams from 3.7.
 - **GitHub adapter.** Waits for a need.
 - **Kotlin profile.** A Kotlin-only Gradle project matches the `java` profile through
   `build.gradle.kts` and gets Java rules (accepted in 1.6). A `kotlin` profile and a narrower
@@ -60,7 +107,7 @@ Wanted but not planned into steps yet. Each says what it is and what it waits fo
 Work on the codebase itself that no step owns. Each item says what was seen, what is known, what
 is not, and the options, so it can be picked up cold.
 
-- **Later steps to adjust after 0.4.** Commands from 2.x take free text only (see the rules in
+- **Later steps to adjust after 0.4.** Commands from 2.x on take free text only (see the rules in
   extension-format.md), and an evaluation run cannot call a command by name in Junie. Junie CLI
   does not run a command typed with nothing after it (found in 0.5), so help and usage text for
   1.10 and 2.x show the Junie CLI form with text (`/tars status`).
@@ -120,4 +167,6 @@ is not, and the options, so it can be picked up cold.
 
 Decisions waiting on the user or on someone else.
 
-None.
+- **When the author's own dogfooding starts.** It waited for GitLab; with slice 3 local, reviews
+  and MR description drafts are usable after 3.4. Recommendation: start the author's own use
+  after 3.4 and keep the teammate pilot for after slice 4.

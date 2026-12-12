@@ -211,7 +211,7 @@ to use, with no search (`source: "config"`, no markers).
 ## Target resolution
 
 What a review or an MR description looks at (C6). Core code in `src/core/target/` runs `git`
-without a shell and only reads. Merge request targets come with the `vcs` adapter (slice 3).
+without a shell and only reads. Merge request targets come with the `vcs` adapter (slice 4).
 
 | Kind | What is compared | `refs` |
 |---|---|---|
@@ -544,7 +544,7 @@ any 1.x.
 | `tool` | `name` (`tars`) and `version` (semver) |
 | `createdAt` | ISO 8601 with seconds and a zone offset (checked by pattern; strict Ajv loads no formats) |
 | `level` | `quick`, `standard`, `deep` |
-| `target` | what the `target` script prints, without `root` (machine-specific), `commits` and `warnings`. `kind` is `worktree`, `branch` or `range`; `mr` comes with slice 3, as a minor bump. Hashes are SHA-1 or SHA-256, lower case. `oldPath` only on a `renamed` or `copied` file |
+| `target` | what the `target` script prints, without `root` (machine-specific), `commits` and `warnings`. `kind` is `worktree`, `branch` or `range`; `mr` comes with slice 4, as a minor bump. Hashes are SHA-1 or SHA-256, lower case. `oldPath` only on a `renamed` or `copied` file |
 | `context` | `stacks` (profile names) and `sources`, the [source record](#guideline-resolution) without `path` and `bytes` |
 | `summary` | `headline` (one line, 1–200 characters, no humor) and `counts` per severity. The `review` script computes `counts` from `findings` |
 | `findings` | list, may be empty |
