@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "tars",
+    "version": "0.3.0"
+  },
+  "createdAt": "2026-12-12T10:00:00+01:00",
+  "target": {
+    "kind": "worktree",
+    "label": "worktree",
+    "branch": null,
+    "refs": {
+      "base": null,
+      "head": null,
+      "baseSha": "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+      "startSha": null,
+      "headSha": null
+    },
+    "files": [
+      {
+        "path": "README.md",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 1,
+      "additions": 1,
+      "deletions": 1
+    }
+  },
+  "ticket": null,
+  "review": null,
+  "title": {
+    "type": "docs",
+    "summary": "Fix a typo in the README",
+    "text": "docs: Fix a typo in the README"
+  },
+  "summary": "The README named the wrong command.",
+  "changes": [
+    {
+      "area": "Docs",
+      "items": ["Corrected the install command."]
+    }
+  ],
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "README.md",
+        "note": "the only change"
+      }
+    ],
+    "focus": []
+  },
+  "testing": {
+    "evidence": []
+  },
+  "risk": {
+    "level": "low",
+    "reason": "Documentation only.",
+    "rollback": "Revert the commit."
+  },
+  "warnings": []
+}

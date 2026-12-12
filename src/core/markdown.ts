@@ -36,3 +36,8 @@ export function fenceLang(path: string): string {
   const ext = name.slice(dot + 1).toLowerCase();
   return /^[a-z0-9]+$/.test(ext) ? ext : "";
 }
+
+/** Plain text that is not Markdown: the characters that format inline text get a backslash. */
+export function escapeText(text: string): string {
+  return text.replace(/[\\`*_[\]<>|~]/g, "\\$&");
+}

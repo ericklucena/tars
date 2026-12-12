@@ -1,0 +1,118 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "tars",
+    "version": "0.3.0"
+  },
+  "createdAt": "2026-12-12T10:00:00+01:00",
+  "target": {
+    "kind": "branch",
+    "label": "feature/ABC-123-login",
+    "branch": "feature/ABC-123-login",
+    "refs": {
+      "base": "origin/main",
+      "head": "feature/ABC-123-login",
+      "baseSha": "1111111111111111111111111111111111111111",
+      "startSha": "2222222222222222222222222222222222222222",
+      "headSha": "3333333333333333333333333333333333333333"
+    },
+    "files": [
+      {
+        "path": "src/main/java/app/UserRepo.java",
+        "status": "modified",
+        "additions": 12,
+        "deletions": 3,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/app/UserService.java",
+        "status": "modified",
+        "additions": 20,
+        "deletions": 4,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/app/UserServiceTest.java",
+        "status": "added",
+        "additions": 40,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 3,
+      "additions": 72,
+      "deletions": 7
+    }
+  },
+  "ticket": {
+    "key": "ABC-123",
+    "url": "https://jira.example.test/browse/ABC-123",
+    "from": "branch",
+    "others": ["ABC-124", "ABC-130"]
+  },
+  "review": {
+    "file": ".tars/reviews/2026-12-10T14-30-05-feature-abc-123-login.json",
+    "level": "standard",
+    "createdAt": "2026-12-10T14:30:05+01:00"
+  },
+  "title": {
+    "type": "feat",
+    "summary": "Add login form",
+    "text": "ABC-123 feat: Add login form"
+  },
+  "summary": "Users could not sign in from the web client. This adds the login form and the lookup behind it, so a session starts from the first screen.",
+  "changes": [
+    {
+      "area": "User lookup",
+      "items": [
+        "`UserRepo` finds a user by name with a prepared statement.",
+        "`UserService` returns a session for a valid password."
+      ]
+    },
+    {
+      "area": "Tests",
+      "items": ["`UserServiceTest` covers a valid login, a wrong password and an unknown user."]
+    }
+  ],
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "src/main/java/app/UserService.java",
+        "note": "the login flow, top to bottom"
+      },
+      {
+        "file": "src/main/java/app/UserRepo.java",
+        "note": "the query"
+      }
+    ],
+    "focus": [
+      "Password comparison is constant time.",
+      "An unknown user and a wrong password give the same reply."
+    ]
+  },
+  "testing": {
+    "evidence": [
+      {
+        "kind": "test-file",
+        "file": "src/test/java/app/UserServiceTest.java",
+        "note": "valid login, wrong password, unknown user"
+      },
+      {
+        "kind": "commit",
+        "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "subject": "ABC-123 add login tests",
+        "note": "added the tests above"
+      }
+    ],
+    "notes": "Not run against a real database; the repository is mocked."
+  },
+  "risk": {
+    "level": "medium",
+    "reason": "It touches the sign-in path every user takes.",
+    "rollback": "Revert the merge; no data changes."
+  },
+  "deployment": "Set `LOGIN_SESSION_TTL` before the first deploy; it has no default.",
+  "screenshots": ["The login form, empty", "The login form after a wrong password"],
+  "warnings": ["working tree has uncommitted changes; they are not part of this target"]
+}

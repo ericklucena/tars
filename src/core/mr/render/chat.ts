@@ -1,0 +1,46 @@
+import { code, escapeText } from "../../markdown.ts";
+import { plural, statsText, targetText } from "../../review/render/words.ts";
+import type { MrDescription } from "../types.ts";
+
+/** Warnings listed in chat; the rest are counted. */
+export const CHAT_WARNINGS = 3;
+
+/** The sections of the saved Markdown, as the chat block names them. */
+function sections(mr: MrDescription): string[] {
+  const out = [
+    "Summary",
+    "Ticket",
+    `Changes (${plural(mr.changes.length, "area")})`,
+    "Reviewer guide",
+    "How it was tested",
+    "Risk and rollback",
+  ];
+  if (mr.deployment !== undefined) out.push("Migrations and deployment");
+  if (mr.screenshots !== undefined) out.push("Screenshots");
+  return out;
+}
+
+/**
+ * The chat block: one screen (N9, at most 24 lines), no humor. `savedMd` is the project-relative
+ * path of the saved Markdown file.
+ */
+export function renderMrChat(mr: MrDescription, savedMd: string): string {
+  const key = mr.ticket === null ? "" : ` · ${escapeText(mr.ticket.key)}`;
+  const out: string[] = [
+    `**MR description drafted.** ${mr.title.type}${key} · risk ${mr.risk.level}`,
+    `Title: ${code(mr.title.text)}`,
+    `${targetText(mr.target)} · ${statsText(mr.target)}`,
+    `Sections: ${sections(mr).join(", ")}`,
+  ];
+  if (mr.testing.evidence.length === 0) out.push("No evidence of testing found.");
+  if (mr.review !== null) out.push(`Based on review: ${code(mr.review.file)}`);
+  out.push(`Draft: ${code(savedMd)}`);
+
+  if (mr.warnings.length > 0) {
+    out.push("", "Warnings:", ...mr.warnings.slice(0, CHAT_WARNINGS));
+    if (mr.warnings.length > CHAT_WARNINGS) {
+      out.push(`… ${plural(mr.warnings.length - CHAT_WARNINGS, "more warning")} in the saved file`);
+    }
+  }
+  return `${out.join("\n")}\n`;
+}

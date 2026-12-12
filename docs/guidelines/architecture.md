@@ -1011,6 +1011,76 @@ warning line and the `Ran standard:` line when they apply; after it, at most one
 voice rules and none when there is a blocker. Warnings are not repeated: the block lists them.
 With `chat` not in `review.renderers`: `Review saved: <file>` and the counts.
 
+## MR description
+
+What `/tars-mr-describe` produces (M1–M5). This section covers the saved description, its title and
+its two renderers (3.2); the draft the model writes, the `mr` script that builds and saves the
+description from it, and the skill come in 3.3. Code: `src/core/mr/` (`types.ts`, `title.ts`,
+`render/markdown.ts`, `render/chat.ts`), vectors in `src/core/mr/vectors/`.
+
+**Schema.** [schemas/mr.v1.json](../../schemas/mr.v1.json) describes the saved file
+`.tars/mr/<timestamp>-<slug>.json`, written beside its `.md`. Every top-level key is required and
+every object refuses unknown keys. As with the review, a script fills in what must not be typed by
+the model.
+
+| Key | From | What it holds |
+|---|---|---|
+| `schemaVersion`, `tool`, `createdAt` | script | as in the [review](#review-schema); this version writes `1.0` |
+| `target` | script | the review's `target` definition, copied (a test keeps the two equal) |
+| `ticket` | script | the [ticket](#ticket-key) (`key`, `url`, `from`, `others`), or `null` |
+| `review` | script | the saved review used as input (M3): `file` (project-relative), `level`, `createdAt`; or `null`. Provenance only: the description does not print the review's findings or counts |
+| `title` | model and script | `type` and `summary` (one line, at most 100 characters) from the model; `text` from the script, below |
+| `summary` | model | Markdown, 1–2000 characters: why the change exists |
+| `changes` | model | 1–10 groups: `area` (one line, at most 60) and 1–15 `items` (Markdown, at most 300) |
+| `reviewerGuide` | model | `start`: 1–5 `{ file, note }`; `focus`: 0–5 one-line points |
+| `testing` | model and script | `evidence`: 0–10 items, a `test-file` (`file`, `note`) or a `commit` (`sha`, `subject`, `note`); `notes`: optional Markdown. The script fills `subject` from the target's commits (an empty string when the commit is not in the list). No evidence is an empty list, and the description says so (M4) |
+| `risk` | model | `level` (`low`, `medium`, `high`), `reason`, `rollback` |
+| `deployment` | model | optional Markdown, 1–2000: migrations, config and deployment notes |
+| `screenshots` | model | optional, 1–5 one-line descriptions of screens to capture |
+| `warnings` | script | the target's warnings, unchanged |
+
+An optional section that does not apply is **absent**, never empty: strings have a minimum length
+and lists at least one item, so no "N/A" section can be saved (M1). Refusing "N/A" written as text
+is the `mr` script's check.
+
+**Title (M2).** `buildTitle` in `src/core/mr/title.ts` builds `title.text` from `mr.titleFormat`.
+With a key, each placeholder is replaced once, in one pass, so a `{type}` inside the summary stays
+as written. With **no key**, `[{key}]`, `({key})` and a bare `{key}` leave the *format* first, then
+whitespace collapses and spaces and `-:|` are trimmed from both ends of what is left. The cleanup
+is done to the format, not the finished title, so a summary such as `Fix foo()` is never touched.
+The default `{key} {type}: {summary}`, `[{key}] {type}: {summary}` and `{type}({key}): {summary}`
+all give `feat: Add login` without a key.
+
+**Markdown** (`renderMrMarkdown`, saved as `<base>.md`): the description body, ready to paste into
+the MR. The title is not in it: it has its own field, and is in the chat block and the JSON. A
+pure function of the saved JSON (R6, N6); no humor, no footer. Sections, each `## <name>`, in this
+order:
+
+| Section | Content |
+|---|---|
+| Summary | `summary` |
+| Ticket | ``[ABC-123](link)`` (the key alone without a link), then `Also named: …` when there are other keys; with no key: `No ticket key found in the branch name or the commits.` |
+| Changes | each group as a bold area and a bullet list |
+| Reviewer guide | `Start with:` and the files with their notes; `What matters:` only with `focus` |
+| How it was tested | the evidence (`Test file …`, `Commit <7 characters> <subject>: <note>`), then `notes`; with no evidence: `No evidence of testing in the changed files or the commit messages.` |
+| Risk and rollback | `**Risk: <level>.** <reason>` and `**Rollback:** <rollback>` |
+| Migrations and deployment | `deployment`, only when present |
+| Screenshots | `- [ ] <screen>` task list, only when present |
+
+Paths and hashes are code spans; the area, a commit subject and the ticket key are plain text with
+Markdown-active characters escaped (`escapeText` in `src/core/markdown.ts`); the summary, items,
+focus points, notes and `deployment` are the model's Markdown, passed through. A link's URL has its
+parentheses and spaces percent-encoded.
+
+**Chat block** (`renderMrChat(mr, savedMd)`, at most 24 lines, N9): the first line is
+`**MR description drafted.** <type> · <key> · risk <level>` (no key part without a key), then the
+title in a code span, the target and its changes in the review's wording
+([shared wording](#review-renderers)), `Sections:` with the sections the file has (`Changes (2
+areas)`), `No evidence of testing found.` only when there is none, `Based on review: <file>` only
+when a review was used, `Draft: <path of the saved Markdown>`, and the warnings, at most 3, then
+`… N more warnings in the saved file`. The description itself does not fit one screen, so chat
+points at the file.
+
 ## Repository layout
 
 Confirmed by the format spike (step 0.4); the formats and what was tested are in
@@ -1047,3 +1117,4 @@ match `DEFAULT_CONFIG`.
 | `profile.v1.json` | 1.0 | 1.2 |
 | `review.v1.json` | 1.2 | 2.1, 2.4, 2.13 |
 | `review-draft.v1.json` | 1.1 | 2.2, 2.4 |
+| `mr.v1.json` | 1.0 | 3.2 |

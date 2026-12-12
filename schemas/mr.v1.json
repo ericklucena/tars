@@ -1,0 +1,514 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tars.invalid/schemas/mr.v1.json",
+  "title": "TARS MR description",
+  "description": "A saved merge request description: .tars/mr/<timestamp>-<slug>.json.",
+  "x-schemaVersion": "1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tool",
+    "createdAt",
+    "target",
+    "ticket",
+    "review",
+    "title",
+    "summary",
+    "changes",
+    "reviewerGuide",
+    "testing",
+    "risk",
+    "warnings"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "description": "Version of this schema; a reader of 1.x accepts any 1.x.",
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "tool": {
+      "description": "The TARS that wrote the review.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": {
+          "description": "Always tars.",
+          "const": "tars"
+        },
+        "version": {
+          "description": "TARS version, semver.",
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+        }
+      }
+    },
+    "createdAt": {
+      "description": "ISO 8601 time with seconds and a zone offset.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "target": {
+      "description": "What the description is about, as the target script prints it, without root, commits and warnings.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "label", "branch", "refs", "files", "stats"],
+      "properties": {
+        "kind": {
+          "description": "Kind of target.",
+          "enum": ["worktree", "branch", "range"]
+        },
+        "label": {
+          "description": "Name of the target; the output store makes a slug of it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "branch": {
+          "description": "The current branch; null when detached or when the target has none.",
+          "type": ["string", "null"]
+        },
+        "refs": {
+          "description": "Where the diff starts and ends.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["base", "head", "baseSha", "startSha", "headSha"],
+          "properties": {
+            "base": {
+              "description": "The base ref as given or detected.",
+              "type": ["string", "null"]
+            },
+            "head": {
+              "description": "The head ref as given or detected.",
+              "type": ["string", "null"]
+            },
+            "baseSha": {
+              "description": "Where the diff starts.",
+              "$ref": "#/$defs/sha"
+            },
+            "startSha": {
+              "description": "The base tip, when it differs from baseSha.",
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/sha"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "headSha": {
+              "description": "Where the diff ends; null for the working tree.",
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/sha"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "files": {
+          "description": "The changed files, sorted by path.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/changedFile"
+          }
+        },
+        "stats": {
+          "description": "Totals over the changed files.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["files", "additions", "deletions"],
+          "properties": {
+            "files": {
+              "description": "Number of changed files.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "additions": {
+              "description": "Added lines.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "deletions": {
+              "description": "Deleted lines.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "ticket": {
+      "description": "The ticket of the change (3.1), or null when no key was found.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["key", "url", "from", "others"],
+          "properties": {
+            "key": {
+              "description": "The ticket key.",
+              "type": "string",
+              "minLength": 1
+            },
+            "url": {
+              "description": "Link to the ticket; null without tracker.baseUrl.",
+              "type": ["string", "null"]
+            },
+            "from": {
+              "description": "Where the key was found.",
+              "enum": ["branch", "commit"]
+            },
+            "others": {
+              "description": "Other keys found, in the order found.",
+              "type": "array",
+              "items": {
+                "description": "A ticket key.",
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "review": {
+      "description": "The saved review used as input (M3), or null. Provenance only.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file", "level", "createdAt"],
+          "properties": {
+            "file": {
+              "description": "Project-relative path of the review JSON.",
+              "$ref": "#/$defs/relPath"
+            },
+            "level": {
+              "description": "The review's level.",
+              "enum": ["quick", "standard", "deep"]
+            },
+            "createdAt": {
+              "description": "ISO 8601 time with seconds and a zone offset.",
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "title": {
+      "description": "The title: type and summary from the model, text built from mr.titleFormat.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "summary", "text"],
+      "properties": {
+        "type": {
+          "description": "Kind of change.",
+          "enum": ["feat", "fix", "refactor", "chore", "docs", "test", "perf"]
+        },
+        "summary": {
+          "description": "The title's summary, one line.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[^\\r\\n]+$"
+        },
+        "text": {
+          "description": "The whole title, as mr.titleFormat builds it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^\\r\\n]+$"
+        }
+      }
+    },
+    "summary": {
+      "description": "Markdown: why the change exists.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "changes": {
+      "description": "What changed, grouped by area.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": {
+        "description": "A group of changes.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["area", "items"],
+        "properties": {
+          "area": {
+            "description": "The area, one line.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "^[^\\r\\n]+$"
+          },
+          "items": {
+            "description": "What changed in the area.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 15,
+            "items": {
+              "description": "One change, Markdown.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          }
+        }
+      }
+    },
+    "reviewerGuide": {
+      "description": "Where a reviewer should start, and what matters.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "focus"],
+      "properties": {
+        "start": {
+          "description": "Files to open first.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "description": "A file and why.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["file", "note"],
+            "properties": {
+              "file": {
+                "description": "Project-relative path.",
+                "$ref": "#/$defs/relPath"
+              },
+              "note": {
+                "description": "Why start here.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              }
+            }
+          }
+        },
+        "focus": {
+          "description": "What deserves attention, one line each.",
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 5,
+          "items": {
+            "description": "One point.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "pattern": "^[^\\r\\n]+$"
+          }
+        }
+      }
+    },
+    "testing": {
+      "description": "How the change was tested (M4).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["evidence"],
+      "properties": {
+        "evidence": {
+          "description": "What shows the change was tested; empty when nothing does.",
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 10,
+          "items": {
+            "oneOf": [
+              {
+                "description": "A changed test file.",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "file", "note"],
+                "properties": {
+                  "kind": {
+                    "description": "Kind of evidence.",
+                    "const": "test-file"
+                  },
+                  "file": {
+                    "description": "Project-relative path.",
+                    "$ref": "#/$defs/relPath"
+                  },
+                  "note": {
+                    "description": "What it covers.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                }
+              },
+              {
+                "description": "A commit that ran or added tests.",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "sha", "subject", "note"],
+                "properties": {
+                  "kind": {
+                    "description": "Kind of evidence.",
+                    "const": "commit"
+                  },
+                  "sha": {
+                    "description": "The commit.",
+                    "$ref": "#/$defs/sha"
+                  },
+                  "subject": {
+                    "description": "The commit's first line, filled from the target.",
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "note": {
+                    "description": "What it shows.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "notes": {
+          "description": "Markdown: anything else about testing.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        }
+      }
+    },
+    "risk": {
+      "description": "Risk and rollback.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "reason", "rollback"],
+      "properties": {
+        "level": {
+          "description": "How risky the change is.",
+          "enum": ["low", "medium", "high"]
+        },
+        "reason": {
+          "description": "Why the risk is that level.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "rollback": {
+          "description": "How to undo the change.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      }
+    },
+    "deployment": {
+      "description": "Markdown: migrations, config and deployment notes. Absent when not relevant.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "screenshots": {
+      "description": "Screens to capture. Absent when the change has no UI.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "description": "One screen.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "pattern": "^[^\\r\\n]+$"
+      }
+    },
+    "warnings": {
+      "description": "Warnings of the target and guidelines scripts, unchanged.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "$defs": {
+    "sha": {
+      "description": "A SHA-1 or SHA-256 commit or tree hash.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}(?:[0-9a-f]{24})?$"
+    },
+    "relPath": {
+      "description": "Project-relative path with / separators, no leading / and no .. segment.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*\\\\)(?!(?:.*/)?\\.\\.(?:/|$)).+$"
+    },
+    "changedFile": {
+      "description": "A changed file, as the target script prints it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "status", "additions", "deletions", "binary"],
+      "properties": {
+        "path": {
+          "description": "Project-relative path.",
+          "$ref": "#/$defs/relPath"
+        },
+        "oldPath": {
+          "description": "Previous path of a rename or copy.",
+          "$ref": "#/$defs/relPath"
+        },
+        "status": {
+          "description": "What happened to the file.",
+          "enum": ["added", "modified", "deleted", "renamed", "copied", "type-changed"]
+        },
+        "additions": {
+          "description": "Added lines.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "deletions": {
+          "description": "Deleted lines.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "binary": {
+          "description": "Whether git treats the file as binary.",
+          "type": "boolean"
+        }
+      },
+      "if": {
+        "properties": {
+          "oldPath": {
+            "type": "string"
+          }
+        },
+        "required": ["oldPath"]
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "enum": ["renamed", "copied"]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "status": {
+            "enum": ["added", "modified", "deleted", "type-changed"]
+          }
+        }
+      }
+    }
+  }
+}

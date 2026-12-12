@@ -1,0 +1,126 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { test } from "node:test";
+import type { MrDescription } from "../types.ts";
+import { CHAT_WARNINGS, renderMrChat } from "./chat.ts";
+import { renderMrMarkdown } from "./markdown.ts";
+
+const VECTORS = ["full", "minimal", "worst"];
+const POINTER = ".tars/mr/2026-12-12T10-00-00-x.md";
+
+function vector(name: string): MrDescription {
+  return JSON.parse(readFileSync(`src/core/mr/vectors/${name}.json`, "utf8")) as MrDescription;
+}
+
+/** Compares with the saved file; TARS_UPDATE_EXPECTED=1 rewrites it. A missing file fails. */
+function expected(name: string, actual: string): void {
+  const path = `src/core/mr/render/expected/${name}`;
+  if (process.env.TARS_UPDATE_EXPECTED === "1") writeFileSync(path, actual);
+  assert.ok(existsSync(path), `${path} is missing; run with TARS_UPDATE_EXPECTED=1`);
+  assert.equal(actual, readFileSync(path, "utf8"), path);
+}
+
+const headings = (md: string): string[] =>
+  md
+    .split("\n")
+    .filter((l) => l.startsWith("## "))
+    .map((l) => l.slice(3));
+
+for (const name of VECTORS) {
+  test(`snapshot: ${name}, chat and Markdown`, () => {
+    expected(`${name}.chat.md`, renderMrChat(vector(name), POINTER));
+    expected(`${name}.md`, renderMrMarkdown(vector(name)));
+  });
+
+  test(`${name}: the chat block is at most 24 lines and nothing says N/A`, () => {
+    const chat = renderMrChat(vector(name), POINTER);
+    assert.ok(chat.trimEnd().split("\n").length <= 24, chat);
+    assert.ok(chat.endsWith("\n") && !chat.endsWith("\n\n"));
+    assert.ok(!/N\/A/.test(chat) && !/N\/A/.test(renderMrMarkdown(vector(name))));
+  });
+}
+
+test("minimal: the six fixed sections, the no-ticket and no-evidence sentences", () => {
+  const md = renderMrMarkdown(vector("minimal"));
+  assert.deepEqual(headings(md), [
+    "Summary",
+    "Ticket",
+    "Changes",
+    "Reviewer guide",
+    "How it was tested",
+    "Risk and rollback",
+  ]);
+  assert.ok(md.includes("No ticket key found in the branch name or the commits."));
+  assert.ok(md.includes("No evidence of testing in the changed files or the commit messages."));
+  assert.ok(!md.includes("What matters:"));
+});
+
+test("full: the eight sections, in order", () => {
+  assert.deepEqual(headings(renderMrMarkdown(vector("full"))), [
+    "Summary",
+    "Ticket",
+    "Changes",
+    "Reviewer guide",
+    "How it was tested",
+    "Risk and rollback",
+    "Migrations and deployment",
+    "Screenshots",
+  ]);
+});
+
+test("the title is not in the Markdown body", () => {
+  const md = renderMrMarkdown(vector("full"));
+  assert.ok(!md.includes("ABC-123 feat: Add login form"));
+  assert.ok(!md.startsWith("# "));
+});
+
+test("the ticket: a link, a bare key without a link, and other keys", () => {
+  const mr = vector("full");
+  assert.ok(renderMrMarkdown(mr).includes("[ABC-123](https://jira.example.test/browse/ABC-123)"));
+  assert.ok(renderMrMarkdown(mr).includes("Also named: ABC-124, ABC-130"));
+  const bare = renderMrMarkdown({
+    ...mr,
+    ticket: { ...(mr.ticket as NonNullable<typeof mr.ticket>), url: null, others: [] },
+  });
+  assert.ok(bare.includes("## Ticket\n\nABC-123\n\n## Changes"));
+});
+
+test("a ticket URL with parentheses or spaces cannot end the link early", () => {
+  const mr = vector("full");
+  const t = { ...(mr.ticket as NonNullable<typeof mr.ticket>), url: "https://x.test/a (b)/ABC-1" };
+  assert.ok(renderMrMarkdown({ ...mr, ticket: t }).includes("(https://x.test/a%20%28b%29/ABC-1)"));
+});
+
+test("worst: paths and areas are escaped, the model's Markdown is passed through", () => {
+  const md = renderMrMarkdown(vector("worst"));
+  assert.ok(md.includes("**Area \\`1\\` \\| x\\_1**"));
+  assert.ok(md.includes("- ``src/we`ird|dir/File1.java``: note 1"));
+  assert.ok(
+    md.includes("- Commit `1111111` commit\\_1 with \\*stars\\* and \\[brackets\\]: ran them"),
+  );
+  assert.ok(md.includes("\n- one\n- two\n"));
+});
+
+test("the screenshots are a task list", () => {
+  assert.ok(renderMrMarkdown(vector("full")).includes("- [ ] The login form, empty"));
+});
+
+test("chat: no key leaves the key part out; the evidence and review lines are conditional", () => {
+  const minimal = renderMrChat(vector("minimal"), POINTER).split("\n");
+  assert.equal(minimal[0], "**MR description drafted.** docs · risk low");
+  assert.ok(minimal.includes("No evidence of testing found."));
+  assert.ok(!minimal.some((l) => l.startsWith("Based on review")));
+  const full = renderMrChat(vector("full"), POINTER).split("\n");
+  assert.equal(full[0], "**MR description drafted.** feat · ABC-123 · risk medium");
+  const worst = renderMrChat(vector("worst"), POINTER).split("\n");
+  assert.equal(worst[0], "**MR description drafted.** refactor · A\\_B-1 · risk high");
+  assert.ok(!full.includes("No evidence of testing found."));
+  assert.ok(full.some((l) => l.startsWith("Based on review: `.tars/reviews/")));
+});
+
+test("chat: warnings are capped and counted", () => {
+  const chat = renderMrChat(vector("worst"), POINTER);
+  const listed = chat.split("\n").filter((l) => l.startsWith("warning number "));
+  assert.equal(listed.length, CHAT_WARNINGS);
+  assert.ok(chat.includes("… 4 more warnings in the saved file"));
+});

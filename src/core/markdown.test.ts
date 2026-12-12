@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fence, fenceLang } from "./markdown.ts";
+import { escapeText, fence, fenceLang } from "./markdown.ts";
 
 test("fenceLang: the extension as written, lower-cased", () => {
   assert.equal(fenceLang("src/a/Repo.java"), "java");
@@ -25,4 +25,12 @@ test("fence: the tag is on the opening mark only, and the mark outgrows backtick
   assert.equal(fence("a"), "```\na\n```");
   assert.equal(fence("x ``` y", "", "ts"), "````ts\nx ``` y\n````");
   assert.equal(fence("a\n\nb", "  ", "ts"), "  ```ts\n  a\n\n  b\n  ```");
+});
+
+test("escapeText: inline Markdown characters get a backslash, the rest is untouched", () => {
+  assert.equal(
+    escapeText("a_b *c* [d] `e` <f> g|h ~i \\j"),
+    "a\\_b \\*c\\* \\[d\\] \\`e\\` \\<f\\> g\\|h \\~i \\\\j",
+  );
+  assert.equal(escapeText("plain text, 1.2 (ok)"), "plain text, 1.2 (ok)");
 });

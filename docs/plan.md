@@ -42,7 +42,7 @@ embed them.
   branch name, then from commit messages, with `tracker.keyPattern`; the link from
   `tracker.baseUrl`. Reported by the `scope` script and by `/tars status`. Cases: no key, a key
   only in commits, several keys, no `baseUrl`, a detached `HEAD`.
-- [ ] **3.2 MR description schema and renderers (M, spec).** `schemas/mr.v1.json`, its types,
+- [x] **3.2 MR description schema and renderers (M, spec).** `schemas/mr.v1.json`, its types,
   test vectors, and `md` and `chat` renderers with snapshots. The sections of M1, the title of
   M2 from `mr.titleFormat`, and test evidence of M4, including the "no evidence" case.
 - [ ] **3.3 `/tars-mr-describe` (M, spec).** Command, skill and script: target, commits, ticket

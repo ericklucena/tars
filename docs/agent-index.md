@@ -124,6 +124,15 @@ the steps in [plan.md](plan.md) create them.
 | Test helper (temporary git repositories) | `src/core/target/test-repo.ts` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Target resolution, [product.md](guidelines/product.md) C6 |
 
+### MR description
+
+| | |
+|---|---|
+| Code | `src/core/mr/types.ts`, `src/core/mr/title.ts`, `src/core/mr/render/markdown.ts`, `src/core/mr/render/chat.ts` |
+| Schema | `schemas/mr.v1.json` |
+| Tests and vectors | `src/core/mr/*.test.ts`, `src/core/mr/render/render.test.ts`, `src/core/mr/vectors/`, `src/core/mr/render/expected/` |
+| Guidelines | [architecture.md](guidelines/architecture.md) § MR description, [product.md](guidelines/product.md) M1–M5 |
+
 ### Ticket
 
 | | |
