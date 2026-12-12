@@ -238,6 +238,22 @@ an earlier run of the same step without that hint and without the citing rule in
 lost 3 of 30 this way. From 2.10 the runs use `gpt-6-luna` at effort `low`, until the procedure is
 stable.
 
+**`standard` with verification** (`evals/results/2026-12-11-standard/`, step 2.11): `standard`,
+`gpt-6-luna` at effort `low`, Junie 26.12.1, TARS 0.0.0 at `de555f1` plus the step's uncommitted
+changes. 30 of 30 saved a review, 26–63 s each; 9 saved after the one repair, all but one for a
+rule cited by its file (`tars:profiles/…`), as in 2.10. Recall 94% (80/85), target 70%; stable
+blockers 5/5; false positives 0.3 per run, all majors, all a whole-file "no tests" finding (a
+finding with no lines matches no seed, so `discount` E4 found this way counts as a false
+positive); duplicates 0.1 per run; severity exact 83%; rule agreement 82%. Of 105 findings, 20
+are blockers, 82 majors, 3 minors and no nit; 100 are `high`, 5 `medium`. Of the minor and nit
+seeds, `reviews` E5 (4 of 5) and `checkout` E5 (5 of 5) were matched, almost always by a major one
+step off; `discount` E5 and `checkout` E6 never. **The scorer misassigns two findings:** `refund`
+E3 (query in a loop, lines 63–65) is reported 2 of 5, but both matches are the debug-output minor
+at line 68, inside E3's widened range and one severity step away, taken by E3 because entries are
+served in case order; no run reported the loop. Read correctly, E3 is 0 of 5, `refund` E6 is 2 of
+5, and recall is 92% (78/85). **Verification dropped nothing in any of the 30 runs**
+(`dropped` 0 everywhere), although 28 logs show a verification section.
+
 The cases are in `evals/cases/`: `java-spring/discount` and `refund`, `react-vite/reviews` and
 `checkout`, each with several seeds, and a clean `rename` case per repository for false positives.
 Since step 2.9 the React cases' `src/App.tsx` renders the new component, so "never rendered" is

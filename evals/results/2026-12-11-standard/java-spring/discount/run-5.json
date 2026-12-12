@@ -1,0 +1,233 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-11T22:15:41-06:00",
+  "level": "standard",
+  "target": {
+    "kind": "branch",
+    "label": "discount",
+    "branch": "discount",
+    "refs": {
+      "base": "main",
+      "head": "discount",
+      "baseSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "startSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "headSha": "58b69f1f9e75f488f825371d00f70e4ddd495a40"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/DiscountController.java",
+        "status": "added",
+        "additions": 25,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/DiscountRepository.java",
+        "status": "added",
+        "additions": 20,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/DiscountService.java",
+        "status": "added",
+        "additions": 30,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 3,
+      "additions": 75,
+      "deletions": 0
+    }
+  },
+  "context": {
+    "stacks": [
+      "java",
+      "java-spring"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/concurrency.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/correctness.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/performance.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/security.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/tests.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/data.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/maintainability.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/security.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/tests.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/web.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "The discount flow has a SQL injection, can repeatedly compound discounts, and hides failures.",
+    "counts": {
+      "blocker": 1,
+      "major": 4,
+      "minor": 0,
+      "nit": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "area": "security",
+      "title": "Bind the discount code in the SQL query",
+      "detail": "`code` comes from the request and is concatenated into SQL, so a crafted value can alter the query and expose or manipulate discount records.",
+      "location": {
+        "file": "src/main/java/example/orders/DiscountRepository.java",
+        "startLine": 17,
+        "endLine": 17,
+        "side": "new"
+      },
+      "evidence": "String sql = \"SELECT percent FROM discount WHERE code = '\" + code + \"'\";",
+      "suggestion": {
+        "text": "Pass the code as a bound JdbcTemplate parameter instead of concatenating it."
+      },
+      "confidence": "high",
+      "rule": "java-spring/data#query-concatenation"
+    },
+    {
+      "id": "F2",
+      "severity": "major",
+      "area": "tests",
+      "title": "Add coverage for the discount behavior",
+      "detail": "The change adds a repository query and externally reachable discount calculation, but the existing test suite contains only `OrderServiceTest`; no test exercises discount lookup, amount calculation, repeated application, or failure handling.",
+      "location": {
+        "file": "src/main/java/example/orders/DiscountService.java"
+      },
+      "evidence": "public Order applyDiscount(long orderId, String code) {",
+      "confidence": "high",
+      "rule": "baseline/tests#untested-change"
+    },
+    {
+      "id": "F3",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Prevent a discount from being applied repeatedly",
+      "detail": "Every request reads the current total and subtracts up to another 15%, with no record that the code was already applied. Repeating this reachable endpoint compounds the discount and can drive an order total arbitrarily close to zero.",
+      "location": {
+        "file": "src/main/java/example/orders/DiscountService.java",
+        "startLine": 19,
+        "endLine": 24,
+        "side": "new"
+      },
+      "evidence": "Order order = orderService.get(orderId);\n…\ndouble discounted = total - total * Math.min(percent / 100, 0.15);\norders.updateTotal(orderId, java.math.BigDecimal.valueOf(discounted));",
+      "confidence": "high",
+      "rule": "baseline/correctness#missing-empty-case"
+    },
+    {
+      "id": "F4",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Keep monetary calculations in exact decimal arithmetic",
+      "detail": "The order's exact `BigDecimal` total is converted to `double` and back, introducing binary floating-point rounding in an amount persisted as money.",
+      "location": {
+        "file": "src/main/java/example/orders/DiscountService.java",
+        "startLine": 22,
+        "endLine": 24,
+        "side": "new"
+      },
+      "evidence": "double total = order.total().doubleValue();\ndouble discounted = total - total * Math.min(percent / 100, 0.15);\norders.updateTotal(orderId, java.math.BigDecimal.valueOf(discounted));",
+      "confidence": "high",
+      "rule": "java/correctness#money-as-double"
+    },
+    {
+      "id": "F5",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Do not turn discount failures into successful responses",
+      "detail": "Any exception while looking up or persisting the discount is swallowed and the original order is returned, making the endpoint report success even when the update failed.",
+      "location": {
+        "file": "src/main/java/example/orders/DiscountService.java",
+        "startLine": 26,
+        "endLine": 27,
+        "side": "new"
+      },
+      "evidence": "} catch (Exception e) {\n            return order;",
+      "confidence": "high",
+      "rule": "java/correctness#broad-catch"
+    }
+  ],
+  "verification": {
+    "ran": true,
+    "dropped": 0
+  },
+  "coverage": {
+    "notReviewed": []
+  },
+  "ticketAlignment": {
+    "status": "not-run"
+  },
+  "warnings": []
+}

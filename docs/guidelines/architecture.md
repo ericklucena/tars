@@ -673,6 +673,7 @@ to 8 names and `…`.
 | `ruleText` not in the source (whitespace collapsed, case kept) | `findings[i].ruleText: not found in <id>; quote the sentence exactly` |
 | `quick` with a `minor` or `nit` | `findings[i].severity: quick reports blockers and majors only (got minor)` |
 | `quick` with `dropped` above 0 | `dropped: quick has no verification pass; use 0` |
+| `low` confidence at `quick` or `standard` | `findings[i].confidence: <level> reports high or medium confidence only (got low)` |
 | `reviewer` below `deep` | `findings[i].reviewer: only deep reviews have reviewers` |
 | `notReviewed` path not changed, or listed twice | `notReviewed[i].path: <path> is not changed by this target` / `is listed twice` |
 | `notReviewed` path the scope already lists | `notReviewed[i].path: <path> is already listed by the scope (<reason>)` |
@@ -861,12 +862,24 @@ With no kind the `scope` script picks the working tree when it has changes, else
 After the scope, every call passes the explicit options of the scope's `target.kind`, so the
 `review` script resolves the target the scope did.
 
-**Levels.** Only `quick` is built. For `standard` or `deep` the skill reviews as `quick` and the
-reply says `Ran quick: <level> is not built yet.` (2.11 and 2.12 remove this).
+**Levels.** `quick` and `standard` are built. For `deep` the skill reviews as `standard` and the
+reply says `Ran standard: deep is not built yet.` (2.12 removes this).
 
 **`quick`.** One pass over every chunk of the scope. It reports blockers and majors at `high` or
 `medium` confidence: no minors, nits or `low` suspicions, since there is no verification pass.
 `dropped` is 0. Files the model does not get to are listed as `not-reached`.
+
+**`standard`.** The review pass reports every severity and checks each changed line against every
+area of the guidelines in turn. A verification pass follows (section 4 of the skill), in the same
+agent: for each finding it reads the code again and asks whether the evidence is there, whether the
+code does what the detail says on a reachable path, whether something already handles it, whether
+severity and confidence fit, and whether the rule says this. It corrects, merges or **drops** a
+finding; `dropped` counts only the dropped ones, not merges or corrections, nor findings removed
+while repairing the draft. No saved finding is `low`: the `review` script refuses one at `quick`
+and `standard`. There is no verifier subagent: none exists yet, a skill's call of one in headless
+Junie is unproven (2.12 has to prove it for its specialists), and a subagent would read the
+guidelines and diff again (N6). If the evaluation shows `dropped` near 0 in almost every run, 2.12
+reconsiders it.
 
 **Procedure.** `scope`, then every file in its `guidelines`, in order, before the first chunk;
 the voice and the default level come from the scope's `config`. A failure of `scope` is
@@ -880,7 +893,7 @@ opened it (105 of 106 findings cited `baseline/general`), and in 2.9, once told 
 stopped, taking it for an unavailable skill.
 
 **Reply.** The `chat` string of the script's output, printed exactly. Before it, the humor
-warning line and the `Ran quick:` line when they apply; after it, at most one line under the
+warning line and the `Ran standard:` line when they apply; after it, at most one line under the
 voice rules and none when there is a blocker. Warnings are not repeated: the block lists them.
 With `chat` not in `review.renderers`: `Review saved: <file>` and the counts.
 

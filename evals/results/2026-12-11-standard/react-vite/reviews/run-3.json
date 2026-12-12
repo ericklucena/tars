@@ -1,0 +1,210 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-11T22:32:10-06:00",
+  "level": "standard",
+  "target": {
+    "kind": "branch",
+    "label": "reviews",
+    "branch": "reviews",
+    "refs": {
+      "base": "main",
+      "head": "reviews",
+      "baseSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "startSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "headSha": "0b40f5849bda3506df2617e1a6d3e657c5d7c698"
+    },
+    "files": [
+      {
+        "path": "src/App.tsx",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/components/ReviewList.tsx",
+        "status": "added",
+        "additions": 45,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 2,
+      "additions": 47,
+      "deletions": 0
+    }
+  },
+  "context": {
+    "stacks": [
+      "react-vite"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/components.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/hooks.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/performance.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/security.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/tests.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/typescript.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "Unsafe review HTML, missing timer cleanup, and unvalidated API data.",
+    "counts": {
+      "blocker": 1,
+      "major": 4,
+      "minor": 0,
+      "nit": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "area": "security",
+      "title": "Review content is injected as raw HTML",
+      "detail": "`review.body` comes from the API response and is passed directly to `dangerouslySetInnerHTML`; a review containing executable markup can run in every user's browser. Render it as text or sanitize it before insertion.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 39,
+        "endLine": 39,
+        "side": "new"
+      },
+      "evidence": "<div dangerouslySetInnerHTML={{ __html: review.body }} />",
+      "suggestion": {
+        "text": "Render review text as text unless trusted, sanitized HTML is required.",
+        "code": "<div>{review.body}</div>"
+      },
+      "confidence": "high",
+      "rule": "react-vite/security#raw-html"
+    },
+    {
+      "id": "F2",
+      "severity": "major",
+      "area": "tests",
+      "title": "New review behavior has no tests",
+      "detail": "The change adds fetching, periodic refresh, API rendering and rating calculation, but adds no tests for this component. The existing component test covers only products, leaving failures and security-sensitive rendering of reviews unprotected.",
+      "location": {
+        "file": "src/components/ReviewList.tsx"
+      },
+      "evidence": "export function ReviewList({ productId }: Props) {",
+      "confidence": "high",
+      "rule": "baseline/tests#untested-change"
+    },
+    {
+      "id": "F3",
+      "severity": "major",
+      "area": "security",
+      "title": "Reviews response is trusted without validation",
+      "detail": "`response.json()` is untyped external data and is passed straight to `setReviews`, so malformed or hostile response values can reach rendering as if they were `Review[]`. Validate the array and each review's fields at the API boundary before setting state.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 17,
+        "endLine": 20,
+        "side": "new"
+      },
+      "evidence": "const load = () =>\n    fetch(`/api/products/${productId}/reviews`)\n      .then((r) => r.json())\n      .then(setReviews);",
+      "confidence": "high",
+      "rule": "react-vite/typescript#unchecked-cast"
+    },
+    {
+      "id": "F4",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Polling interval is never cleared",
+      "detail": "The effect starts a repeating timer without returning cleanup. When this component unmounts, the timer continues making requests and can call `setReviews` after its owner is gone; repeated mounts also accumulate timers.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 26,
+        "endLine": 28,
+        "side": "new"
+      },
+      "evidence": "useEffect(() => {\n    setInterval(load, 10_000);\n  }, []);",
+      "suggestion": {
+        "text": "Store the interval handle and clear it in the effect cleanup.",
+        "code": "useEffect(() => {\n    const interval = setInterval(load, 10_000);\n    return () => clearInterval(interval);\n  }, [load]);"
+      },
+      "confidence": "high",
+      "rule": "react-vite/hooks#effect-cleanup"
+    },
+    {
+      "id": "F5",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Empty reviews display a NaN rating",
+      "detail": "Before the initial request completes, and whenever the API returns an empty list, this divides by zero and renders `NaN` rather than a meaningful empty-state rating. Handle the empty collection explicitly.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 30,
+        "endLine": 30,
+        "side": "new"
+      },
+      "evidence": "const average = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;",
+      "confidence": "high",
+      "rule": "baseline/correctness#missing-empty-case"
+    }
+  ],
+  "verification": {
+    "ran": true,
+    "dropped": 0
+  },
+  "coverage": {
+    "notReviewed": []
+  },
+  "ticketAlignment": {
+    "status": "not-run"
+  },
+  "warnings": []
+}

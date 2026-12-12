@@ -97,10 +97,12 @@ so both are measured as they are built.
   after the scope and drops its § 0. Evaluation runs move to `gpt-6-luna` at effort `low` until
   the procedure is stable. `quick` rerun: 30 of 30 saved, a guideline file read before the first
   diff.
-- [ ] **2.11 `standard` level and verification pass (M).** The full checklist at every severity,
+- [x] **2.11 `standard` level and verification pass (M).** The full checklist at every severity,
   and a verification pass that drops findings the code does not back up and records how many
   (R5); in the same agent or a `tars-review-verifier` subagent, decided in its plan. Evaluation
-  run against the 70% target.
+  run against the 70% target. Built in the same agent; the run passed (recall 92% read
+  correctly, stable blockers 5/5), but verification dropped nothing in 30 of 30 runs (see
+  Housekeeping).
 - [ ] **2.12 `deep` level (M, spec).** Five `tars-review-<area>` subagents, one per baseline area,
   findings merged and de-duplicated, then verification. Ticket alignment recorded as skipped
   (R9 waits for T3). Evaluation run against the 80% and 4-of-5 targets.
@@ -162,9 +164,34 @@ is not, and the options, so it can be picked up cold.
   writes `.tars/config.yml` without asking, `/tars:tars humor 60` asks before it writes the personal
   file. Also from 2.6 (Junie runs are E18–E20): `/tars:tars-review quick branch` on a branch
   that seeds a blocker, a major and a nit should save a review with no nit, print the chat block
-  unchanged and delete the draft; `deep` should start `Ran quick: deep is not built yet.`; a
-  clean `main` should answer `Nothing to review: main has no changes.` Needs the VS Code
-  extension or the `claude` CLI.
+  unchanged and delete the draft. The `deep` and clean-`main` checks were run at `standard` in
+  2.11 (E24). The `claude` CLI is installed (2.1.346), and `claude -p` dispatches a plugin's
+  slash command with `--plugin-dir`; run on `claude-haiku-5-5` at effort `low`. Planned as its
+  own small change after 2.11.
+
+- **Verification drops nothing (from 2.11).** In the `standard` run (`evals/results/2026-12-11-standard/`)
+  `dropped` was 0 in all 30 Junie runs and in both Claude Code runs, though 28 Junie logs show a
+  verification section. Not known: whether nothing deserved dropping (false positives were 0.3
+  per run, all whole-file "no tests" majors that are arguably fair) or the agent approves its own
+  findings. Options for 2.12: move verification into a `tars-review-verifier` subagent shared
+  with `deep`; seed a case with plausible-but-wrong bait to measure whether verification catches
+  it; or leave it until `deep` shows the same.
+
+- **`standard` rarely reports minors and nits (from 2.11).** Of 105 findings in the run, 3 are
+  minors and none a nit; `discount` E5 and `checkout` E6 were never found, and two minor seeds
+  were matched only by majors one step off. Recall passes because it counts blockers and majors
+  only. Not known: whether the cause is the model (`gpt-6-luna` at `low`) or the skill text.
+  Options: a minor and nit score in the scorer; stronger wording in § 3 of the review skill; a
+  run at a higher effort to separate the two.
+
+- **Scorer assigns a finding to the wrong seed (from 2.11, rule from 2.7).** In
+  `java-spring/refund`, E3 (query in a loop, lines 63–65, major) is scored as found in runs 2 and
+  5, but both matches are the debug-output minor at line 68 (E6): line 68 is inside E3's range
+  widened by 3, minor is one step from major, and entries take findings in case order, so E3 wins.
+  Corrected, E3 is 0 of 5 and recall 92% (78/85), not 94%. Options: assign by the best overall
+  match (largest unwidened overlap across all entries first), or prefer an entry whose unwidened
+  range contains the finding. Changes the agreed matching rule in testing.md, so it is a spec
+  change; rescore the committed baselines after.
 
 ## Open questions
 

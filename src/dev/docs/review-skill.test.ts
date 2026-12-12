@@ -70,3 +70,26 @@ test("the precedence and citing rules are the same in the review skill and the c
     assert.equal(bullet(skill), bullet(context), name);
   }
 });
+
+test("product.md says what standard reports and what happens to low", () => {
+  assert.ok(
+    product.includes(
+      "`standard` reports every\nseverity; its verification pass confirms each `low` suspicion",
+    ),
+  );
+});
+
+test("the review skill verifies at standard, between the review and the draft", () => {
+  const three = skill.indexOf("## 3. ");
+  const four = skill.indexOf("## 4. Verify (standard only)");
+  const five = skill.indexOf("## 5. Write the draft");
+  assert.ok(three >= 0 && four > three && five > four, "sections 3, 4, 5 in order");
+  const verify = skill.slice(four, five);
+  assert.ok(verify.includes("`dropped`"));
+  assert.ok(verify.includes("Do not answer from memory"));
+});
+
+test("deep runs as standard until it is built", () => {
+  assert.ok(skill.includes("Ran standard: deep is not built yet."));
+  assert.ok(!skill.includes("Ran quick:"));
+});

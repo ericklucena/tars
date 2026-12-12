@@ -26,9 +26,8 @@ file, keep the reply short and plain and go on.
 With no kind, pass no kind option; the `scope` script picks the working tree when it has changes,
 otherwise the branch.
 
-**Levels.** Only `quick` exists so far. For `standard` or `deep` (including the default), review
-as `quick` and start the reply, after the humor warning line when there is one, with
-`Ran quick: <level> is not built yet.`
+**Levels.** `quick` and `standard` are built. For `deep`, review as `standard` and start the
+reply, after the humor warning line when there is one, with `Ran standard: deep is not built yet.`
 
 ## 2. Scope and guidelines
 
@@ -62,9 +61,15 @@ Read the chunk's diff with
 Check it against the guidelines from section 2. You may read any other file you need:
 callers of a changed function, the definitions it uses, the tests next to it.
 
-What `quick` reports: **blockers and majors only**, at confidence **`high` or `medium`**. Do not
-report minors, nits, or a `low` suspicion. A rule's `Severity` is the usual one; move a finding
-up when the impact here is worse and down when it is contained, and say why in its `detail`.
+What you report depends on the level:
+
+| Level | What you report |
+|---|---|
+| `quick` | blockers and majors only, at confidence `high` or `medium`. No minors, nits or `low` suspicions. |
+| `standard` | every severity. Check each changed line against every area of the guidelines in turn: correctness, security, performance, maintainability, tests, then the rest. You may note a `low` suspicion; section 4 settles it. |
+
+A rule's `Severity` is the usual one; move a finding up when the impact here is worse and down
+when it is contained, and say why in its `detail`.
 
 | Severity | Meaning |
 |---|---|
@@ -98,11 +103,32 @@ finding rests on code outside its lines, such as a caller of a deleted function.
 If you cannot get through a chunk, list its files in `notReviewed` with the reason `not-reached`
 and a `detail`. Never skip a file silently.
 
-## 4. Write the draft
+## 4. Verify (standard only)
+
+At `quick`, skip this section.
+
+Go through the findings one at a time. For each, open the file again and read the located lines
+and the code the `detail` relies on. Do not answer from memory. Then answer:
+
+1. Is the `evidence` in those lines, copied exactly?
+2. Does the code do what the `detail` says, on a path that can be reached?
+3. Does something already handle it: a check, guard, caller, configuration or test? Look for it
+   before you answer no.
+4. Does the severity match the table in section 3, and the confidence what you just read?
+5. Does the cited rule say this?
+
+Correct what you can: lines, evidence, severity, confidence, rule, detail. **Drop** a finding when
+the code does not show the problem, when something already handles it, or when it is still `low`
+after reading what it rests on. Merge two findings about the same problem on the same lines into
+one. Count only the dropped findings. That count is `dropped` in the draft. Merged duplicates and
+corrected findings are not counted. No finding is `low` after this section.
+
+## 5. Write the draft
 
 Write `<project>/.tars/drafts/review.json`, creating the folders if they are missing and
-replacing a draft left by an earlier run. It is the only file you write. `level` is `quick`,
-`dropped` is 0, and the `headline` is one line of at most 200 characters, with no humor:
+replacing a draft left by an earlier run. It is the only file you write. `level` is the level you
+ran (`quick` or `standard`). `dropped` is 0 at `quick`, and at `standard` the count from
+section 4. The `headline` is one line of at most 200 characters, with no humor:
 
 ```json
 {
@@ -127,9 +153,10 @@ replacing a draft left by an earlier run. It is the only file you write. `level`
 ```
 
 `area` is `correctness`, `security`, `performance`, `maintainability`, `tests` or `general`. No
-findings: `"findings": []` and a headline such as `No blockers or majors.`
+findings: `"findings": []` and a headline such as `No blockers or majors.` at `quick`, or
+`No findings.` at `standard`.
 
-## 5. Save it
+## 6. Save it
 
 Run `node ../../scripts/review.mjs --project <project> --draft .tars/drafts/review.json <options>`
 with the target options from section 2.
@@ -138,16 +165,16 @@ with the target options from section 2.
   Fix the draft in place by those lines and run it again, **once**. A problem you cannot fix, such
   as evidence that is not in the file, removes that finding. A second exit 1: the whole reply is
   `TARS could not save the review:`, the stderr lines unchanged, one per line, then
-  `The draft is in .tars/drafts/review.json.`
+  `The draft is in .tars/drafts/review.json.` A finding removed here does not change `dropped`.
 - **Exit 2:** the whole reply is `TARS: <first line of stderr>`.
 
-## 6. Reply
+## 7. Reply
 
 On exit 0 the script prints one JSON line. Its `chat` is the reply: print it exactly, as
 Markdown with the line breaks restored, and change nothing inside it. The warnings are already
 in it, so do not repeat them.
 
-- Before it, when they apply: the humor warning line, then the `Ran quick:` line.
+- Before it, when they apply: the humor warning line, then the `Ran standard:` line.
 - After it, at most one line under the voice rules, and none when the review has a blocker.
 - No `chat` key (`chat` is not in `review.renderers`): `Review saved: <base>.md` (`<base>.json`
   when there is no `.md` in `files`) and the counts as `blocker 1 · major 2`, or `no findings`.

@@ -16204,6 +16204,12 @@ async function checkDraft(draft2, target, layers, stacks, scope, source, read = 
         message: `quick reports blockers and majors only (got ${f.severity})`
       });
     }
+    if (draft2.level !== "deep" && f.confidence === "low") {
+      out.push({
+        path: `${at}.confidence`,
+        message: `${draft2.level} reports high or medium confidence only (got low)`
+      });
+    }
     if (draft2.level !== "deep" && f.reviewer !== void 0) {
       out.push({ path: `${at}.reviewer`, message: "only deep reviews have reviewers" });
     }

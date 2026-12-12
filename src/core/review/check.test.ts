@@ -282,6 +282,32 @@ test("quick reports blockers and majors only, and drops nothing", async () => {
   assert.deepEqual(await one(finding(), { level: "quick" }), []);
 });
 
+test("quick and standard save no low confidence finding; deep may", async () => {
+  const low = finding({ confidence: "low" });
+  assert.deepEqual(await one(low, { level: "quick" }), [
+    "findings[0].confidence: quick reports high or medium confidence only (got low)",
+  ]);
+  assert.deepEqual(await one(low, { level: "standard" }), [
+    "findings[0].confidence: standard reports high or medium confidence only (got low)",
+  ]);
+  assert.deepEqual(await one(low, { level: "deep" }), []);
+});
+
+test("quick: a low minor finding gets both lines, severity first", async () => {
+  const f = finding({ severity: "minor", confidence: "low" });
+  assert.deepEqual(await one(f, { level: "quick" }), [
+    "findings[0].severity: quick reports blockers and majors only (got minor)",
+    "findings[0].confidence: quick reports high or medium confidence only (got low)",
+  ]);
+});
+
+test("standard accepts every severity at medium confidence, and a dropped count", async () => {
+  for (const severity of ["blocker", "major", "minor", "nit"] as const) {
+    const f = finding({ severity, confidence: "medium" });
+    assert.deepEqual(await one(f, { level: "standard", dropped: 3 }), [], severity);
+  }
+});
+
 test("a reviewer only at deep", async () => {
   const f = finding({ reviewer: "security" });
   assert.deepEqual(await one(f), ["findings[0].reviewer: only deep reviews have reviewers"]);

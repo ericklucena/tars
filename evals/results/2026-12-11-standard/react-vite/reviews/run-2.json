@@ -1,0 +1,220 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-11T22:31:15-06:00",
+  "level": "standard",
+  "target": {
+    "kind": "branch",
+    "label": "reviews",
+    "branch": "reviews",
+    "refs": {
+      "base": "main",
+      "head": "reviews",
+      "baseSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "startSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "headSha": "0b40f5849bda3506df2617e1a6d3e657c5d7c698"
+    },
+    "files": [
+      {
+        "path": "src/App.tsx",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/components/ReviewList.tsx",
+        "status": "added",
+        "additions": 45,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 2,
+      "additions": 47,
+      "deletions": 0
+    }
+  },
+  "context": {
+    "stacks": [
+      "react-vite"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/components.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/hooks.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/performance.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/security.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/tests.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/typescript.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "Unsanitized review HTML creates an XSS risk; polling lifecycle and empty-state handling also need fixes.",
+    "counts": {
+      "blocker": 1,
+      "major": 4,
+      "minor": 0,
+      "nit": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "area": "security",
+      "title": "Review body is inserted as unsanitized HTML",
+      "detail": "`review.body` comes from the API response and is passed directly to `dangerouslySetInnerHTML`; a malicious review can execute attacker-controlled markup or scripts in the storefront. Sanitize the HTML or render the body as text.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 39,
+        "endLine": 39,
+        "side": "new"
+      },
+      "evidence": "<div dangerouslySetInnerHTML={{ __html: review.body }} />",
+      "suggestion": {
+        "text": "Render review text as text unless rich HTML is required; if it is required, sanitize it before insertion."
+      },
+      "confidence": "high",
+      "rule": "react-vite/security#raw-html"
+    },
+    {
+      "id": "F2",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Review loading effects capture the initial product ID",
+      "detail": "Both effects invoke `load`, which closes over `productId`, but use empty dependency arrays. If the component is reused with another product ID, its initial fetch and subsequent polling continue requesting reviews for the old product.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 22,
+        "endLine": 28,
+        "side": "new"
+      },
+      "evidence": "useEffect(() => {\n    load();\n  }, []);\n\n  useEffect(() => {\n    setInterval(load, 10_000);\n  }, []);",
+      "suggestion": {
+        "text": "Make the effects respond to `productId` and ensure the previous interval is cleaned up when it changes."
+      },
+      "confidence": "medium",
+      "rule": "react-vite/hooks#effect-deps"
+    },
+    {
+      "id": "F3",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Polling interval is never cleared",
+      "detail": "The effect starts a repeating interval but returns no cleanup. When this component unmounts, the timer continues making requests and calling its captured state setter, leaking work for the lifetime of the page.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 26,
+        "endLine": 28,
+        "side": "new"
+      },
+      "evidence": "useEffect(() => {\n    setInterval(load, 10_000);\n  }, []);",
+      "suggestion": {
+        "text": "Return an effect cleanup that clears the interval."
+      },
+      "confidence": "high",
+      "rule": "react-vite/hooks#effect-cleanup"
+    },
+    {
+      "id": "F4",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Empty reviews render a NaN rating",
+      "detail": "The initial state is an empty array, so the divisor is zero on the initial render and `average.toFixed(1)` displays `NaN`. This is the component's normal initial state before the request returns and also applies when the API returns no reviews.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 30,
+        "endLine": 30,
+        "side": "new"
+      },
+      "evidence": "const average = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;",
+      "suggestion": {
+        "text": "Handle an empty list explicitly before calculating or displaying the average."
+      },
+      "confidence": "high",
+      "rule": "baseline/correctness#missing-empty-case"
+    },
+    {
+      "id": "F5",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Polled reviews use array positions as keys",
+      "detail": "The list is refreshed from the server every ten seconds and can gain, lose, or reorder reviews. Index keys then identify positions rather than review records, so React can reuse the wrong item's DOM when the response changes; the stable `review.id` should identify each row.",
+      "location": {
+        "file": "src/components/ReviewList.tsx",
+        "startLine": 36,
+        "endLine": 37,
+        "side": "new"
+      },
+      "evidence": "{reviews.map((review, index) => (\n          <li key={index}>",
+      "suggestion": {
+        "text": "Use the review's stable ID as the key."
+      },
+      "confidence": "medium",
+      "rule": "react-vite/components#stable-keys"
+    }
+  ],
+  "verification": {
+    "ran": true,
+    "dropped": 0
+  },
+  "coverage": {
+    "notReviewed": []
+  },
+  "ticketAlignment": {
+    "status": "not-run"
+  },
+  "warnings": []
+}

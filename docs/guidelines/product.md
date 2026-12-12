@@ -106,8 +106,9 @@ code, a path nothing reaches yet, behind a flag); its `detail` then says why.
 | `medium` | It rests on code outside the diff that was read, or on a stated assumption. |
 | `low` | Plausible, not confirmed from the code. |
 
-`quick` reports blockers and majors at `high` or `medium` confidence. What `standard` and `deep`
-do with `low` is decided with the verification pass (2.11).
+`quick` reports blockers and majors at `high` or `medium` confidence. `standard` reports every
+severity; its verification pass confirms each `low` suspicion at `high` or `medium` or drops
+it, so neither level saves a `low` finding. What `deep` does with `low` is decided in 2.12.
 
 ### MR description (M)
 
