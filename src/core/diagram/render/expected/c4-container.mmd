@@ -1,0 +1,14 @@
+C4Container
+  Boundary(b1, "Shop") {
+    Container(e2, "Web app", "Single-page app", "Shows the catalog")
+    Container(e3, "API", "REST")
+    ContainerQueue(e4, "Job queue", "", "Pending mails")
+    ContainerDb(e5, "Database", "SQL")
+  }
+  Person(e1, "Buyer")
+  System_Ext(e6, "Mail provider")
+  Rel(e1, e2, "Browses")
+  Rel(e2, e3, "Calls", "JSON/HTTPS")
+  Rel(e3, e5, "Stores")
+  Rel(e3, e4, "Queues mails")
+  Rel(e4, e6, "Sends", "SMTP")

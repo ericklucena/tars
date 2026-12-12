@@ -1,0 +1,42 @@
+{
+  "kind": "c4",
+  "title": "Shop containers",
+  "level": "container",
+  "boundaries": [{ "id": "shop", "label": "Shop", "source": { "file": "README.md" } }],
+  "elements": [
+    { "id": "buyer", "type": "person", "label": "Buyer" },
+    {
+      "id": "web",
+      "type": "container",
+      "label": "Web app",
+      "technology": "Single-page app",
+      "description": "Shows the catalog",
+      "boundary": "shop"
+    },
+    { "id": "api", "type": "container", "label": "API", "technology": "REST", "boundary": "shop" },
+    {
+      "id": "jobs",
+      "type": "container",
+      "label": "Job queue",
+      "store": "queue",
+      "description": "Pending mails",
+      "boundary": "shop"
+    },
+    {
+      "id": "db",
+      "type": "container",
+      "label": "Database",
+      "technology": "SQL",
+      "store": "db",
+      "boundary": "shop"
+    },
+    { "id": "mail", "type": "system", "label": "Mail provider", "external": true }
+  ],
+  "relations": [
+    { "from": "buyer", "to": "web", "label": "Browses" },
+    { "from": "web", "to": "api", "label": "Calls", "technology": "JSON/HTTPS" },
+    { "from": "api", "to": "db", "label": "Stores" },
+    { "from": "api", "to": "jobs", "label": "Queues mails" },
+    { "from": "jobs", "to": "mail", "label": "Sends", "technology": "SMTP" }
+  ]
+}

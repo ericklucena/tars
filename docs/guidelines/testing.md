@@ -67,13 +67,21 @@ something that is not there. It runs from the repository root and takes no optio
 Review JSON files used by the renderer and validator tests are test vectors. A vector is never
 edited to make a test pass: if the vector is wrong, fix it in its own change and say why. The
 review vectors are in `src/core/review/vectors/`, the MR description vectors in
-`src/core/mr/vectors/`, the test-gap vectors in `src/core/test-gaps/vectors/`.
+`src/core/mr/vectors/`, the test-gap vectors in `src/core/test-gaps/vectors/`, the diagram vectors in `src/core/diagram/vectors/`.
 
 The renderer tests compare each vector's chat block, Markdown file and HTML file with the saved
 outputs in `src/core/review/render/expected/` (MR descriptions: `src/core/mr/render/expected/`; test gaps:
 `src/core/test-gaps/render/expected/`).
 `TARS_UPDATE_EXPECTED=1 npm test` rewrites them; a
 missing file fails the test. A change to an expected file is reviewed like code.
+
+Diagram snapshots (`src/core/diagram/render/expected/*.mmd`) are Mermaid source. No parser runs in
+Node without a browser page, so nothing in `npm run check` proves that Mermaid accepts them. They
+are rendered by hand with Mermaid's CLI when a renderer or a vector changes
+(`mmdc -i <file>.mmd -o <scratch>/<file>.svg`, `@mermaid-js/mermaid-cli` installed globally, not a
+dependency of the repository), and the change says which version passed them. 3.8: all six
+rendered with `mmdc` 12.2.0, and the escaped characters (`"`, `#`, `;`, `<`, `>`, `|`) appear as
+themselves in the SVG.
 
 ## Evaluation suite
 

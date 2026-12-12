@@ -1,0 +1,20 @@
+erDiagram
+  t1["Customer Account"] {
+    int id PK
+    varchar(80) email UK "login name"
+  }
+  t2["Order"] {
+    int id PK
+    int customer_id FK
+    string[] tags
+  }
+  t3["Order line"] {
+    int order_id PK, FK
+    int item_id PK, FK
+  }
+  t4["Item"]
+  t5["Note"]
+  t1 ||--o{ t2 : "places"
+  t2 ||--|{ t3 : "has"
+  t4 |o..o{ t3 : "appears in"
+  t5 }|..o| t2 : "about"

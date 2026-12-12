@@ -1,0 +1,14 @@
+flowchart TB
+  subgraph g1 ["Web"]
+    n1["Cart page"]
+    n2["end"]
+  end
+  subgraph g2 ["Core #quot;orders#quot;"]
+    n3["Order service"]
+    n4[("Orders DB")]
+  end
+  n5(["online payments"])
+  n1 -->|places order| n3
+  n3 --> n4
+  n3 -.->|charges #124; refunds| n5
+  n2 -.-> n1

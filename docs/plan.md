@@ -70,7 +70,7 @@ embed them.
 - [x] **3.7d Test-gap cases and checker (M, spec).** Cases on `evals/repos/` with seeded gaps and
   tested code that must not be reported, a checker for the fixed parts (with the `answer` check),
   the runner learning `--skill test-gaps`; runs and a baseline.
-- [ ] **3.8 Diagram schema and renderer (S, spec).** Mermaid source only (D1): sequence,
+- [x] **3.8 Diagram schema and renderer (S, spec).** Mermaid source only (D1): sequence,
   component, C4 and ER. A schema the model fills, a script that writes the Mermaid text and
   checks it is well formed, snapshots per diagram kind.
 - [ ] **3.9 `/tars-diagram` (M, spec).** Command and skill: a subject (path, flow or topic) to a
@@ -97,6 +97,10 @@ Wanted but not planned into steps yet. Each says what it is and what it waits fo
   generated file that the globs miss in practice.
 - **Chunk limits as config keys.** `CHUNK_LINES` (800) and `MAX_FILE_LINES` (2000) are constants.
   Waits for the evaluation runs to show a need.
+- **Check diagram snapshots with Mermaid in CI.** The `.mmd` snapshots of 3.8 are rendered by hand
+  with a global `mmdc`; nothing in `npm run check` parses them. Waits for a parser that runs in
+  Node without a browser page, or an agreed dev dependency on `@mermaid-js/mermaid-cli`
+  (it downloads Chromium, which the CI images would need).
 - **Slice 4 in detail.** Planned into steps when slice 3 is close to done. The split discussed
   when slice 3 was planned: the `vcs` interface and GitLab adapter over a fake `glab` (V1, V2,
   V4); merge requests as targets (C6, schema minor bump); the `gitlab` renderer; posting with a

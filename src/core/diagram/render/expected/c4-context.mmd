@@ -1,0 +1,9 @@
+C4Context
+  Person(e1, "Buyer", "Orders goods")
+  System(e2, "Shop", "Sells goods")
+  SystemDb(e3, "Order store")
+  System_Ext(e4, "Payments")
+  Person_Ext(e5, "Clerk")
+  Rel(e1, e2, "Uses")
+  Rel(e2, e3, "Reads and writes")
+  Rel(e2, e4, "Charges", "HTTPS")

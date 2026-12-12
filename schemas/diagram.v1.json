@@ -1,0 +1,640 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tars.invalid/schemas/diagram.v1.json",
+  "title": "TARS diagram",
+  "description": "A diagram the model fills in; a script checks it and writes the Mermaid source (3.8). The model never writes Mermaid syntax.",
+  "x-schemaVersion": "1.0",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/sequence"
+    },
+    {
+      "$ref": "#/$defs/component"
+    },
+    {
+      "$ref": "#/$defs/c4"
+    },
+    {
+      "$ref": "#/$defs/er"
+    }
+  ],
+  "$defs": {
+    "id": {
+      "description": "A name for this item, used only to refer to it inside the diagram; the Mermaid text gets its own ids.",
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$"
+    },
+    "label": {
+      "description": "One line of text, shown as written.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[^\\r\\n]+$"
+    },
+    "plainLabel": {
+      "description": "One line of text with no double quote, shown as written.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[^\"\\r\\n]+$"
+    },
+    "relPath": {
+      "description": "Project-relative path with / separators, no leading / and no .. segment.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*\\\\)(?!(?:.*/)?\\.\\.(?:/|$)).+$"
+    },
+    "source": {
+      "description": "Where in the code the item is; not written to the Mermaid text.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file"],
+      "properties": {
+        "file": {
+          "description": "Project-relative path.",
+          "$ref": "#/$defs/relPath"
+        },
+        "startLine": {
+          "description": "First line.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "endLine": {
+          "description": "Last line, not before startLine.",
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "dependentRequired": {
+        "startLine": ["endLine"],
+        "endLine": ["startLine"]
+      }
+    },
+    "step": {
+      "description": "One thing that happens: a message, a note or a block. Exactly one key.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "message": {
+          "description": "A message between two participants.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["from", "to", "text", "style"],
+          "properties": {
+            "from": {
+              "description": "The sending participant.",
+              "$ref": "#/$defs/id"
+            },
+            "to": {
+              "description": "The receiving participant; may be the sender.",
+              "$ref": "#/$defs/id"
+            },
+            "text": {
+              "description": "What is sent.",
+              "$ref": "#/$defs/label"
+            },
+            "style": {
+              "description": "call is a request, reply is the answer to one, async is a send that is not waited for.",
+              "enum": ["call", "reply", "async"]
+            }
+          }
+        },
+        "note": {
+          "description": "A note over one participant or two.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["over", "text"],
+          "properties": {
+            "over": {
+              "description": "One participant, or two different ones.",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 2,
+              "items": {
+                "$ref": "#/$defs/id"
+              }
+            },
+            "text": {
+              "description": "The note.",
+              "$ref": "#/$defs/label"
+            }
+          }
+        },
+        "block": {
+          "description": "A group of steps: a loop, an option, alternatives and so on.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "label", "steps"],
+          "properties": {
+            "type": {
+              "description": "loop repeats, opt may happen, alt chooses between branches, par runs in parallel, critical must succeed, break leaves the flow.",
+              "enum": ["loop", "opt", "alt", "par", "critical", "break"]
+            },
+            "label": {
+              "description": "The condition or the name.",
+              "$ref": "#/$defs/label"
+            },
+            "steps": {
+              "description": "The steps of the block, or of its first branch.",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "$ref": "#/$defs/step"
+              }
+            },
+            "branches": {
+              "description": "More branches: else for alt, and for par, option for critical.",
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 5,
+              "items": {
+                "description": "A further branch of the block.",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["label", "steps"],
+                "properties": {
+                  "label": {
+                    "description": "The condition or the name of the branch.",
+                    "$ref": "#/$defs/label"
+                  },
+                  "steps": {
+                    "description": "The steps of the branch.",
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 50,
+                    "items": {
+                      "$ref": "#/$defs/step"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "minProperties": 1,
+      "maxProperties": 1
+    },
+    "sequence": {
+      "description": "A sequence diagram: who calls whom, in order.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "title", "participants", "steps"],
+      "properties": {
+        "kind": {
+          "description": "The kind of diagram.",
+          "const": "sequence"
+        },
+        "title": {
+          "description": "One line: what the diagram shows.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[^\\r\\n]+$"
+        },
+        "description": {
+          "description": "Markdown: what the diagram shows and leaves out.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "participants": {
+          "description": "Who takes part, in display order.",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 20,
+          "items": {
+            "description": "A participant.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label"],
+            "properties": {
+              "id": {
+                "description": "Name used by the steps.",
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "description": "Shown in the diagram.",
+                "$ref": "#/$defs/label"
+              },
+              "actor": {
+                "description": "Drawn as a person instead of a box.",
+                "type": "boolean",
+                "default": false
+              },
+              "source": {
+                "description": "Where it is in the code.",
+                "$ref": "#/$defs/source"
+              }
+            }
+          }
+        },
+        "steps": {
+          "description": "What happens, in order.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/$defs/step"
+          }
+        }
+      }
+    },
+    "component": {
+      "description": "A component diagram: parts and how they connect, as a flowchart.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "title", "nodes", "edges"],
+      "properties": {
+        "kind": {
+          "description": "The kind of diagram.",
+          "const": "component"
+        },
+        "title": {
+          "description": "One line: what the diagram shows.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[^\\r\\n]+$"
+        },
+        "description": {
+          "description": "Markdown: what the diagram shows and leaves out.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "direction": {
+          "description": "Left to right, or top to bottom.",
+          "enum": ["LR", "TB"],
+          "default": "LR"
+        },
+        "groups": {
+          "description": "Boxes around related nodes; one level.",
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 15,
+          "items": {
+            "description": "A group.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label"],
+            "properties": {
+              "id": {
+                "description": "Name used by the nodes.",
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "description": "Shown in the diagram.",
+                "$ref": "#/$defs/label"
+              },
+              "source": {
+                "description": "Where it is in the code.",
+                "$ref": "#/$defs/source"
+              }
+            }
+          }
+        },
+        "nodes": {
+          "description": "The parts.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "items": {
+            "description": "A part.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label", "shape"],
+            "properties": {
+              "id": {
+                "description": "Name used by the edges.",
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "description": "Shown in the diagram.",
+                "$ref": "#/$defs/label"
+              },
+              "shape": {
+                "description": "component is a box, store holds data, external is outside the system.",
+                "enum": ["component", "store", "external"]
+              },
+              "group": {
+                "description": "The group it belongs to.",
+                "$ref": "#/$defs/id"
+              },
+              "source": {
+                "description": "Where it is in the code.",
+                "$ref": "#/$defs/source"
+              }
+            }
+          }
+        },
+        "edges": {
+          "description": "How the parts connect.",
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 80,
+          "items": {
+            "description": "An arrow.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to", "style"],
+            "properties": {
+              "from": {
+                "description": "The node it starts at.",
+                "$ref": "#/$defs/id"
+              },
+              "to": {
+                "description": "The node it points to.",
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "description": "What flows or what it does.",
+                "$ref": "#/$defs/label"
+              },
+              "style": {
+                "description": "solid is a direct dependency, dotted an indirect one.",
+                "enum": ["solid", "dotted"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "c4": {
+      "description": "A C4 diagram at one level.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "title", "level", "elements", "relations"],
+      "properties": {
+        "kind": {
+          "description": "The kind of diagram.",
+          "const": "c4"
+        },
+        "title": {
+          "description": "One line: what the diagram shows.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[^\\r\\n]+$"
+        },
+        "description": {
+          "description": "Markdown: what the diagram shows and leaves out.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "level": {
+          "description": "context shows people and systems, container the parts of one system, component the parts of one container.",
+          "enum": ["context", "container", "component"]
+        },
+        "boundaries": {
+          "description": "Boxes around elements; one level.",
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 10,
+          "items": {
+            "description": "A boundary.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label"],
+            "properties": {
+              "id": {
+                "description": "Name used by the elements.",
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "description": "Shown in the diagram.",
+                "$ref": "#/$defs/plainLabel"
+              },
+              "source": {
+                "description": "Where it is in the code.",
+                "$ref": "#/$defs/source"
+              }
+            }
+          }
+        },
+        "elements": {
+          "description": "The people, systems, containers and components.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "items": {
+            "description": "An element.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "type", "label"],
+            "properties": {
+              "id": {
+                "description": "Name used by the relations.",
+                "$ref": "#/$defs/id"
+              },
+              "type": {
+                "description": "What it is.",
+                "enum": ["person", "system", "container", "component"]
+              },
+              "label": {
+                "description": "Shown in the diagram.",
+                "$ref": "#/$defs/plainLabel"
+              },
+              "technology": {
+                "description": "What it is built with; only for a container or a component.",
+                "$ref": "#/$defs/plainLabel"
+              },
+              "description": {
+                "description": "What it does, one line.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "pattern": "^[^\"\\r\\n]+$"
+              },
+              "store": {
+                "description": "A database or a queue; not for a person.",
+                "enum": ["db", "queue"]
+              },
+              "external": {
+                "description": "Outside the system being described.",
+                "type": "boolean",
+                "default": false
+              },
+              "boundary": {
+                "description": "The boundary it is in.",
+                "$ref": "#/$defs/id"
+              },
+              "source": {
+                "description": "Where it is in the code.",
+                "$ref": "#/$defs/source"
+              }
+            }
+          }
+        },
+        "relations": {
+          "description": "How the elements use each other.",
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 80,
+          "items": {
+            "description": "A relation.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to", "label"],
+            "properties": {
+              "from": {
+                "description": "The element it starts at.",
+                "$ref": "#/$defs/id"
+              },
+              "to": {
+                "description": "The element it points to.",
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "description": "What it does.",
+                "$ref": "#/$defs/plainLabel"
+              },
+              "technology": {
+                "description": "The protocol or format.",
+                "$ref": "#/$defs/plainLabel"
+              }
+            }
+          }
+        }
+      }
+    },
+    "er": {
+      "description": "An entity-relationship diagram.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "title", "entities", "relationships"],
+      "properties": {
+        "kind": {
+          "description": "The kind of diagram.",
+          "const": "er"
+        },
+        "title": {
+          "description": "One line: what the diagram shows.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[^\\r\\n]+$"
+        },
+        "description": {
+          "description": "Markdown: what the diagram shows and leaves out.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "entities": {
+          "description": "The entities.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 30,
+          "items": {
+            "description": "An entity.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label", "attributes"],
+            "properties": {
+              "id": {
+                "description": "Name used by the relationships.",
+                "$ref": "#/$defs/id"
+              },
+              "label": {
+                "description": "Shown in the diagram.",
+                "$ref": "#/$defs/plainLabel"
+              },
+              "attributes": {
+                "description": "Its columns or fields.",
+                "type": "array",
+                "minItems": 0,
+                "maxItems": 40,
+                "items": {
+                  "description": "An attribute.",
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["type", "name"],
+                  "properties": {
+                    "type": {
+                      "description": "The type as written in the code.",
+                      "type": "string",
+                      "pattern": "^[A-Za-z][A-Za-z0-9_()\\[\\]-]{0,39}$"
+                    },
+                    "name": {
+                      "description": "The column or field name.",
+                      "type": "string",
+                      "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,39}$"
+                    },
+                    "keys": {
+                      "description": "PK primary key, FK foreign key, UK unique.",
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 3,
+                      "items": {
+                        "description": "A key.",
+                        "enum": ["PK", "FK", "UK"]
+                      },
+                      "uniqueItems": true
+                    },
+                    "comment": {
+                      "description": "One line.",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "^[^\"\\r\\n]+$"
+                    }
+                  }
+                }
+              },
+              "source": {
+                "description": "Where it is in the code.",
+                "$ref": "#/$defs/source"
+              }
+            }
+          }
+        },
+        "relationships": {
+          "description": "How the entities relate.",
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 60,
+          "items": {
+            "description": "A relationship.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to", "fromCardinality", "toCardinality", "identifying", "label"],
+            "properties": {
+              "from": {
+                "description": "The entity on the left.",
+                "$ref": "#/$defs/id"
+              },
+              "to": {
+                "description": "The entity on the right.",
+                "$ref": "#/$defs/id"
+              },
+              "fromCardinality": {
+                "description": "Cardinality on the left.",
+                "$ref": "#/$defs/cardinality"
+              },
+              "toCardinality": {
+                "description": "Cardinality on the right.",
+                "$ref": "#/$defs/cardinality"
+              },
+              "identifying": {
+                "description": "The child cannot exist without the parent (solid line); otherwise dashed.",
+                "type": "boolean"
+              },
+              "label": {
+                "description": "The verb: what the left does to the right.",
+                "$ref": "#/$defs/plainLabel"
+              }
+            }
+          }
+        }
+      }
+    },
+    "cardinality": {
+      "description": "How many of this entity take part.",
+      "enum": ["zero-or-one", "exactly-one", "zero-or-more", "one-or-more"]
+    }
+  }
+}

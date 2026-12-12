@@ -1,0 +1,67 @@
+{
+  "kind": "er",
+  "title": "Orders data",
+  "entities": [
+    {
+      "id": "customer",
+      "label": "Customer Account",
+      "attributes": [
+        { "type": "int", "name": "id", "keys": ["PK"] },
+        { "type": "varchar(80)", "name": "email", "keys": ["UK"], "comment": "login name" }
+      ]
+    },
+    {
+      "id": "order",
+      "label": "Order",
+      "attributes": [
+        { "type": "int", "name": "id", "keys": ["PK"] },
+        { "type": "int", "name": "customer_id", "keys": ["FK"] },
+        { "type": "string[]", "name": "tags" }
+      ]
+    },
+    {
+      "id": "line",
+      "label": "Order line",
+      "attributes": [
+        { "type": "int", "name": "order_id", "keys": ["PK", "FK"] },
+        { "type": "int", "name": "item_id", "keys": ["PK", "FK"] }
+      ]
+    },
+    { "id": "item", "label": "Item", "attributes": [] },
+    { "id": "note", "label": "Note", "attributes": [] }
+  ],
+  "relationships": [
+    {
+      "from": "customer",
+      "to": "order",
+      "fromCardinality": "exactly-one",
+      "toCardinality": "zero-or-more",
+      "identifying": true,
+      "label": "places"
+    },
+    {
+      "from": "order",
+      "to": "line",
+      "fromCardinality": "exactly-one",
+      "toCardinality": "one-or-more",
+      "identifying": true,
+      "label": "has"
+    },
+    {
+      "from": "item",
+      "to": "line",
+      "fromCardinality": "zero-or-one",
+      "toCardinality": "zero-or-more",
+      "identifying": false,
+      "label": "appears in"
+    },
+    {
+      "from": "note",
+      "to": "order",
+      "fromCardinality": "one-or-more",
+      "toCardinality": "zero-or-one",
+      "identifying": false,
+      "label": "about"
+    }
+  ]
+}

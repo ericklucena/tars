@@ -99,6 +99,15 @@ the steps in [plan.md](plan.md) create them.
 | Test vectors and expected renderer outputs | `src/core/review/vectors/`, `src/core/review/render/expected/` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Review schema, § The review draft, § The review script and § Review scope, [product.md](guidelines/product.md) § Severities and confidence, R1–R5 |
 
+### Diagrams
+
+| | |
+|---|---|
+| Schema | `schemas/diagram.v1.json` |
+| Code | `src/core/diagram/types.ts`, `src/core/diagram/validate.ts`, `src/core/diagram/check.ts`, `src/core/diagram/render/text.ts`, `src/core/diagram/render/mermaid.ts` |
+| Test vectors and expected Mermaid | `src/core/diagram/vectors/`, `src/core/diagram/render/expected/` |
+| Guidelines | [architecture.md](guidelines/architecture.md) § Diagrams, [product.md](guidelines/product.md) D1 |
+
 ### Evaluation
 
 | | |

@@ -1,0 +1,6 @@
+{
+  "kind": "sequence",
+  "title": "Health check",
+  "participants": [{ "id": "a", "label": "Probe" }, { "id": "b", "label": "Server" }],
+  "steps": [{ "message": { "from": "a", "to": "b", "text": "GET /health", "style": "call" } }]
+}

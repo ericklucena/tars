@@ -1,0 +1,17 @@
+{
+  "kind": "c4",
+  "title": "Shop in context",
+  "level": "context",
+  "elements": [
+    { "id": "buyer", "type": "person", "label": "Buyer", "description": "Orders goods" },
+    { "id": "shop", "type": "system", "label": "Shop", "description": "Sells goods" },
+    { "id": "orders", "type": "system", "label": "Order store", "store": "db" },
+    { "id": "pay", "type": "system", "label": "Payments", "external": true },
+    { "id": "clerk", "type": "person", "label": "Clerk", "external": true }
+  ],
+  "relations": [
+    { "from": "buyer", "to": "shop", "label": "Uses" },
+    { "from": "shop", "to": "orders", "label": "Reads and writes" },
+    { "from": "shop", "to": "pay", "label": "Charges", "technology": "HTTPS" }
+  ]
+}

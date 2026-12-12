@@ -1345,6 +1345,103 @@ the evidence fenced, `**Existing tests:**` as a list or `none found that reach t
 fenced (the fence tag is `fenceLang` of the file); `## Not examined`, `## Warnings` and
 `## Sources`, built with the review's helpers (`src/core/review/render/sections.ts`).
 
+## Diagrams
+
+What `/tars-diagram` produces (D1), and what explanations and guides embed (E1, O1). This section
+is the schema, the checks and the Mermaid renderer (3.8). The script, the draft file, the saved
+file and `.tars/diagrams/` come with the command (3.9). Code: `src/core/diagram/` (`types.ts`,
+`validate.ts`, `check.ts`, `render/text.ts`, `render/mermaid.ts`); vectors in
+`src/core/diagram/vectors/`, snapshots in `src/core/diagram/render/expected/`.
+
+**Well formed by construction.** Mermaid documents no parse that runs in Node without a browser
+page, and its CLI needs Puppeteer, so TARS parses nothing. The model never writes Mermaid
+syntax: it fills a definition, the schema and `checkDiagram` refuse what could break, and
+`renderMermaid` writes only syntax from a fixed table, with ids it makes itself and text it
+escapes. Written against the Mermaid 12 documentation, which GitLab says it supports.
+
+**Kinds.**
+
+| `kind` | Mermaid written | Notes |
+|---|---|---|
+| `sequence` | `sequenceDiagram` | the flow of a request or call chain (E1) |
+| `component` | `flowchart LR` or `TB`, groups as `subgraph` | `architecture-beta` is marked beta and may change incompatibly, so it is not used (O1) |
+| `c4` | `C4Context`, `C4Container` or `C4Component`, from `level` | `C4Dynamic` overlaps `sequence`; `C4Deployment` waits for a need |
+| `er` | `erDiagram` | entities and relations |
+
+**Schema.** [schemas/diagram.v1.json](../../schemas/diagram.v1.json) (1.0) is a `oneOf` of the
+four kinds, each with `kind` as a constant. Every object refuses unknown keys. There is no
+`schemaVersion` key in a definition: the saved file of 3.9 will carry it. Every kind has `kind`,
+`title` (one line, 1–120) and an optional `description` (Markdown, 1–1000).
+
+Shared definitions: `id` (`^[A-Za-z][A-Za-z0-9_]{0,39}$`, a name to refer to a thing inside the
+definition, never written to the Mermaid); `label` (one line, 1–120, escaped by the renderer);
+`plainLabel` (as `label` and no `"`, for C4 and ER, whose documentation gives no escape for it);
+`source` (`file` and `startLine` with `endLine` or neither: where in the code the thing is, not
+written to the Mermaid).
+
+| Kind | Keys |
+|---|---|
+| `sequence` | `participants` 2–20 `{ id, label, actor?, source? }`; `steps` 1–100 |
+| `component` | `direction` `LR` (default) or `TB`; `groups` 0–15 `{ id, label, source? }`, one level; `nodes` 1–40 `{ id, label, shape, group?, source? }`, `shape` `component`, `store` or `external`; `edges` 0–80 `{ from, to, label?, style }`, `style` `solid` or `dotted` |
+| `c4` | `level` `context`, `container` or `component`; `boundaries` 0–10 `{ id, label, source? }`, one level; `elements` 1–40 `{ id, type, label, technology?, description?, store?, external?, boundary?, source? }`, `type` `person`, `system`, `container` or `component`, `store` `db` or `queue`, `description` at most 300; `relations` 0–80 `{ from, to, label, technology? }` |
+| `er` | `entities` 1–30 `{ id, label, attributes, source? }`; `attributes` 0–40 `{ type, name, keys?, comment? }` (`type` and `name` use the characters Mermaid documents, `keys` 1–3 different of `PK`, `FK`, `UK`, `comment` at most 200); `relationships` 0–60 `{ from, to, fromCardinality, toCardinality, identifying, label }`, cardinality `zero-or-one`, `exactly-one`, `zero-or-more` or `one-or-more` |
+
+A **step** has exactly one key: `message` `{ from, to, text, style }` (`style` `call`, `reply` or
+`async`; `from` may equal `to`); `note` `{ over, text }` (one participant or two); `block` `{ type,
+label, steps, branches? }` (`type` `loop`, `opt`, `alt`, `par`, `critical` or `break`; `steps`
+1–50; `branches` 1–5 `{ label, steps }`, the `else` of an `alt`, the `and` of a `par`, the `option`
+of a `critical`).
+
+**Checks the schema cannot make** (`checkDiagram`, `check.ts`), one problem each with a path in
+the review's draft style (`steps[0].block.branches[1].steps[3].message.to`), in document order. A
+script prints them as `draft: <path>: <problem>`.
+
+| Check | Problem |
+|---|---|
+| an id is declared once in the whole diagram | `id <id> is used twice` |
+| a reference names a declared thing of the right sort | `no participant <id>`, `no node <id>`, `no group <id>`, `no element <id>`, `no boundary <id>`, `no entity <id>` |
+| a note over two participants names two different ones | `note over the same participant twice` |
+| `branches` only on `alt`, `par`, `critical` | `a <type> block has no branches` |
+| blocks nested at most 3 deep | `blocks nested more than 3 deep` |
+| at most 150 steps, nested ones counted | `<n> steps; at most 150` |
+| `startLine` not after `endLine` | `startLine 50 is after endLine 42` |
+| a C4 element type fits the level: `context` person, system; `container` also container; `component` also component | `a <type> does not belong in a <level> diagram` |
+| the element has a Mermaid function for its `store` (a person has none) | `<type> has no <store> form` |
+| only a container or a component has `technology` | `a <type> has no technology` |
+| a group or boundary has something in it | `group <id> is empty`, `boundary <id> is empty` |
+
+Not checked: that `source.file` exists and holds the lines (3.9, which has the project), that
+every participant takes part, layout quality.
+
+**Validation** (`validateDiagram`, `validate.ts`): a value with a known `kind` is validated
+against that kind only, so a mistake gives that kind's problems and not one set per kind; any
+other value against the whole schema. Messages are the review's (`schemaProblems`).
+
+**The renderer** (`renderMermaid`, `render/mermaid.ts`) is a pure function of a definition that
+passed both. It writes Mermaid and nothing else: no fence, no title, no front matter, no `%%`
+comments. The first line is the keyword; then one statement a line, two spaces per level (subgraph,
+boundary, entity body, block); LF line ends; one final newline.
+
+- **Ids are the renderer's:** `p1…` participants, `g1…` groups, `n1…` nodes, `b1…` boundaries,
+  `e1…` elements, `t1…` entities, numbered in declaration order. A model id such as `end`, or one
+  starting with `o` or `x`, cannot break a diagram.
+- **Text in sequence and component** goes through `mermaidText` in one pass: `#` `#35;`, `"`
+  `#quot;`, `;` `#59;`, `<` `#lt;`, `>` `#gt;`, `|` `#124;`. Node and group labels are quoted
+  (`n1["…"]`, `subgraph g1 ["…"]`); an edge label is written `-->|…|`, escaped and not quoted, since
+  the documentation shows only that form.
+- **Text in C4 and ER** is quoted as given; the schema refused `"` and line breaks.
+- **Order:** sequence, the definition's; component, each group with its nodes, ungrouped nodes,
+  then edges; C4, each boundary with its elements, the rest, then relations; ER, entities then
+  relationships. A node's shape is `["…"]` (component), `[("…")]` (store), `(["…"])` (external).
+  Sequence arrows are `->>` (call), `-->>` (reply), `-)` (async). ER cardinality: left `|o`, `||`,
+  `}o`, `}|`; right `o|`, `||`, `o{`, `|{`; `--` for an identifying relationship, `..` for not. A C4
+  element is written with `Person`, `System`, `Container` or `Component`, then `Db` or `Queue`,
+  then `_Ext` (`c4Function`); `technology` is its third argument, so a container with only a
+  description gets `""` there.
+- Confirmed with Mermaid's CLI 12.2.0 on every snapshot ([testing.md](testing.md#test-vectors)),
+  including the forms the documentation shows only unquoted: the quoted `subgraph` title, the
+  `[("…")]` and `(["…"])` shapes with quotes, and a C4 `Boundary` block.
+
 ## Repository layout
 
 Confirmed by the format spike (step 0.4); the formats and what was tested are in
@@ -1385,3 +1482,4 @@ match `DEFAULT_CONFIG`.
 | `mr-draft.v1.json` | 1.0 | 3.3 |
 | `test-gaps.v1.json` | 1.0 | 3.6 |
 | `test-gaps-draft.v1.json` | 1.0 | 3.7a |
+| `diagram.v1.json` | 1.0 | 3.8 |

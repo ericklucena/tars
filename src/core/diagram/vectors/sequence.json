@@ -1,0 +1,89 @@
+{
+  "kind": "sequence",
+  "title": "Adding an item to the cart",
+  "description": "The browser call for one item. Stock checks of the warehouse are left out.",
+  "participants": [
+    { "id": "shopper", "label": "Shopper", "actor": true },
+    { "id": "browser", "label": "Browser" },
+    {
+      "id": "cart",
+      "label": "Cart service",
+      "source": { "file": "src/cart/service.ts", "startLine": 10, "endLine": 40 }
+    },
+    { "id": "end", "label": "End of line" }
+  ],
+  "steps": [
+    {
+      "message": {
+        "from": "shopper",
+        "to": "browser",
+        "text": "click \"Add\" # 1",
+        "style": "call"
+      }
+    },
+    {
+      "message": {
+        "from": "browser",
+        "to": "cart",
+        "text": "POST /items; qty < 5 | > 0",
+        "style": "call"
+      }
+    },
+    { "note": { "over": ["browser", "cart"], "text": "retried once on timeout" } },
+    {
+      "block": {
+        "type": "alt",
+        "label": "cart is empty",
+        "steps": [
+          {
+            "message": { "from": "cart", "to": "browser", "text": "created cart", "style": "reply" }
+          }
+        ],
+        "branches": [
+          {
+            "label": "cart has items",
+            "steps": [
+              {
+                "block": {
+                  "type": "loop",
+                  "label": "for each coupon",
+                  "steps": [
+                    {
+                      "message": {
+                        "from": "cart",
+                        "to": "cart",
+                        "text": "recompute totals",
+                        "style": "async"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "block": {
+        "type": "par",
+        "label": "notify",
+        "steps": [{ "message": { "from": "cart", "to": "end", "text": "log", "style": "async" } }],
+        "branches": [
+          {
+            "label": "refresh",
+            "steps": [{ "note": { "over": ["browser"], "text": "badge updates" } }]
+          }
+        ]
+      }
+    },
+    {
+      "message": {
+        "from": "browser",
+        "to": "shopper",
+        "text": "shows the new count",
+        "style": "reply"
+      }
+    }
+  ]
+}
