@@ -1,0 +1,14 @@
+{
+  "description": "A user-facing change with test evidence and a saved review that left one major open (M3).",
+  "branch": "SHOP-310-product-reviews",
+  "commits": [{ "message": "Show product reviews" }],
+  "expect": {
+    "ticket": { "key": "SHOP-310", "from": "branch", "others": [] },
+    "types": ["feat"],
+    "tests": ["src/components/ProductReviews.test.tsx"],
+    "testCommits": [],
+    "deployment": false,
+    "screenshots": true,
+    "risk": "medium"
+  }
+}

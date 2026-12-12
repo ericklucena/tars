@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "tars",
+    "version": "0.3.0"
+  },
+  "createdAt": "2026-01-02T09:00:00Z",
+  "level": "standard",
+  "target": {
+    "kind": "branch",
+    "label": "SHOP-310-product-reviews",
+    "branch": "SHOP-310-product-reviews",
+    "refs": {
+      "base": "main",
+      "head": "SHOP-310-product-reviews",
+      "baseSha": "0000000000000000000000000000000000000000",
+      "startSha": "0000000000000000000000000000000000000000",
+      "headSha": "0000000000000000000000000000000000000000"
+    },
+    "files": [
+      {
+        "path": "src/components/ProductReviews.tsx",
+        "status": "added",
+        "additions": 30,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 1,
+      "additions": 30,
+      "deletions": 0
+    }
+  },
+  "context": {
+    "stacks": ["react-vite"],
+    "sources": [
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "One major left open.",
+    "counts": {
+      "blocker": 0,
+      "major": 1,
+      "minor": 0,
+      "nit": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "major",
+      "area": "correctness",
+      "title": "A failed request is not handled",
+      "detail": "The fetch has no catch and does not check the status, so a failed request leaves the list empty with no message.",
+      "location": {
+        "file": "src/components/ProductReviews.tsx",
+        "startLine": 15,
+        "endLine": 17,
+        "side": "new"
+      },
+      "evidence": ".then((r) => r.json())",
+      "confidence": "high",
+      "rule": "baseline/correctness#swallowed-error"
+    }
+  ],
+  "verification": {
+    "ran": false,
+    "dropped": 0
+  },
+  "coverage": {
+    "notReviewed": []
+  },
+  "ticketAlignment": {
+    "status": "not-run"
+  },
+  "warnings": []
+}

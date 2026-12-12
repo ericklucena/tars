@@ -1,0 +1,16 @@
+{
+  "description": "Key from a commit subject, a custom title format and an existing test file that changed.",
+  "branch": "fix/missing-order",
+  "commits": [
+    { "message": "SHOP-77: return 404 for a missing order" },
+    { "message": "Cover the missing order case" }
+  ],
+  "expect": {
+    "ticket": { "key": "SHOP-77", "from": "commit", "others": [] },
+    "types": ["fix"],
+    "tests": ["src/test/java/example/orders/OrderServiceTest.java"],
+    "testCommits": [2],
+    "deployment": false,
+    "screenshots": false
+  }
+}

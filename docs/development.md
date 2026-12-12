@@ -42,7 +42,8 @@ Then run `/tars`: it answers `TARS <version>`. In Junie CLI type some text after
 | `npm run check` | typecheck, lint, check:docs and test. Read-only: it does not build |
 
 Evaluation (costs model usage, about two hours for a full run): `node src/dev/eval-run.ts --model <id>`;
-[how it works](guidelines/testing.md#evaluation-suite).
+[how it works](guidelines/testing.md#evaluation-suite). MR descriptions saved from runs are checked with
+`node src/dev/eval-mr-check.ts <results>`; [how it works](guidelines/testing.md#mr-description-evaluation).
 
 Try it: `node extensions/tars/scripts/version.mjs` prints the name and version as JSON.
 

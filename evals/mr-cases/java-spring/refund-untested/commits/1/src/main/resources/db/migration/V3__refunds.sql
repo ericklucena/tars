@@ -1,0 +1,5 @@
+CREATE TABLE refund (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    order_id BIGINT NOT NULL REFERENCES orders (id),
+    amount DECIMAL(12, 2) NOT NULL
+);

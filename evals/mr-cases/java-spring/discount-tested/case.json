@@ -1,0 +1,16 @@
+{
+  "description": "Key from the branch name, a ticket link, a test file and a test commit as evidence.",
+  "branch": "feature/SHOP-142-discount-codes",
+  "commits": [
+    { "message": "Discount codes at checkout" },
+    { "message": "Add DiscountService tests; mvn test passes" }
+  ],
+  "expect": {
+    "ticket": { "key": "SHOP-142", "from": "branch", "others": [] },
+    "types": ["feat"],
+    "tests": ["src/test/java/example/orders/DiscountServiceTest.java"],
+    "testCommits": [2],
+    "deployment": false,
+    "screenshots": false
+  }
+}

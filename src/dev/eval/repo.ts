@@ -10,7 +10,7 @@ const run = promisify(execFile);
 const FIXED = "2026-01-01T00:00:00Z";
 
 /** Git run in `cwd`, cut off from the developer's configuration, with a fixed identity and date. */
-async function git(cwd: string, home: string, ...args: string[]): Promise<string> {
+export async function git(cwd: string, home: string, ...args: string[]): Promise<string> {
   const { stdout } = await run("git", args, {
     cwd,
     encoding: "utf8",
@@ -34,7 +34,7 @@ async function git(cwd: string, home: string, ...args: string[]): Promise<string
  * Copies the files git would keep in `base` (tracked, or untracked and not ignored), so build
  * output an IDE leaves in a fixture (such as `target/`) never reaches a case repository.
  */
-async function copyBase(base: string, dir: string): Promise<void> {
+export async function copyBase(base: string, dir: string): Promise<void> {
   const { stdout } = await run("git", ["ls-files", "-z", "-co", "--exclude-standard"], {
     cwd: base,
     encoding: "utf8",

@@ -8,7 +8,7 @@ evaluation suite. CI runs on Linux only; there are no macOS runners.
 | Layer | What it checks | Where |
 |---|---|---|
 | Static | Type check, lint, JSON schema validity (`schema.test.ts` compiles every `schemas/*.json` under strict Ajv), [docs links](#docs-check), and the [extension check](extension-format.md#extension-check) (manifests, front matter, names, cross-references) | `npm run check` |
-| Unit | Config merge and validation (C3), stack detection on fixture folders (C1), guideline layer order (C2), ticket key extraction (T1), target resolution on temporary git repos that ignore the developer's git configuration (C6) | `node:test`, next to the code |
+| Unit | Config merge and validation (C3), stack detection on fixture folders (C1), guideline layer order (C2), ticket key extraction (T1), target resolution on temporary git repos that ignore the developer's git configuration (C6), every evaluation case built and checked against what it expects (reviews and MR descriptions) | `node:test`, next to the code |
 | Renderer snapshots | A fixed review JSON rendered to chat, Markdown, HTML and GitLab payloads must match the saved expected output (R6) | test vectors, see below |
 | GitLab adapter | A fake `glab` first on `PATH` records calls and returns canned responses: confirmation (V3), payloads, no duplicate re-posting (R8) | no real GitLab |
 | Bundle smoke | Each built script runs on Node 24 against the fixture projects in `evals/repos/` | |
@@ -76,7 +76,7 @@ missing file fails the test. A change to an expected file is reviewed like code.
 
 ## Evaluation suite
 
-Measures the review against the N1 targets ([product.md](product.md#non-functional-requirements)).
+The review's evaluation; the [MR description evaluation](#mr-description-evaluation) follows it. Measures the review against the N1 targets ([product.md](product.md#non-functional-requirements)).
 It runs model reviews, so it is not part of CI. Cases and scorer: 2.7; runner: 2.8.
 A full run (every case, 5 runs) is made at each level step, with the same model and effort so
 scores compare, and before each release. Smaller runs while changing a skill
@@ -281,6 +281,103 @@ The cases are in `evals/cases/`: `java-spring/discount` and `refund`, `react-vit
 Since step 2.9 the React cases' `src/App.tsx` renders the new component, so "never rendered" is
 not a fair finding, and `checkout` has an acceptable entry from the 2.8 baseline (the order
 button can be pressed again while an order is being placed, found in 5 of 5 runs).
+
+## MR description evaluation
+
+Measures `/tars-mr-describe` on branches with known ticket keys, test evidence and sections. The
+checks are on fixed parts of the output (M1, M2, M4 and M3's use of a review), not on the prose,
+so no scorer or target is needed; the first recorded runs (3.5) set the baseline. Not part of CI
+except that every case is built and checked against its `expect` on each `npm test`
+(`src/dev/eval/mr-cases.test.ts`).
+
+**Layout.** A case is `evals/mr-cases/<repo>/<case>/`, on the same bases as the review cases
+(`evals/repos/<repo>/`):
+
+```
+case.json
+config.yml          optional: replaces the base's .tars/config.yml, committed on main
+commits/1/…         files of commit 1, at project paths, copied over the tree
+commits/2/…
+review.json         optional: a valid saved review, placed as the latest review of the branch (M3)
+```
+
+**`case.json`** (checked by `src/dev/eval/mr-case.ts`; unknown keys refused, no schema file):
+
+| Key | Required | What it holds |
+|---|---|---|
+| `description` | yes | one line, what the case is for |
+| `branch` | yes | branch name, made from `main` |
+| `commits` | yes | 1 to 5 of `{ "message", "deleted"? }`; commit *k* copies `commits/<k>/` (missing only when it deletes) and removes `deleted` |
+| `expect.ticket` | yes | `{ "key", "from": "branch" or "commit", "others": [] }`, or `null` |
+| `expect.types` | yes | the accepted `title.type` values, one or more |
+| `expect.tests` | yes | the changed test files (project paths); `[]` when none |
+| `expect.testCommits` | no | 1-based numbers of the commits whose subject names tests or a test run |
+| `expect.deployment`, `expect.screenshots` | no | `true`: the section must be present; `false`: absent; left out: either |
+| `expect.risk` | no | the lowest accepted `risk.level` |
+
+`buildMrCaseRepo` (`src/dev/eval/mr-repo.ts`) builds a temporary repository with the identity,
+dates and isolation of `buildCaseRepo`, so the hashes repeat: the base and `config.yml` on `main`,
+the branch with one commit per entry, `.tars/.gitignore`, and with a `review.json` its
+`target.refs` set to `main` and the branch head, saved as `.tars/reviews/<timestamp>-<branch
+slug>.json`. Biome ignores `evals/mr-cases/*/*/commits` (fixture code).
+
+**The cases:**
+
+| Case | Covers |
+|---|---|
+| `java-spring/discount-tested` | key from the branch name, the ticket link, a test file and a test commit as evidence, `feat` |
+| `java-spring/refund-untested` | no key (title without it), no evidence, a migration so `deployment` is required |
+| `java-spring/missing-order` | key from a commit subject, `mr.titleFormat: "[{key}] {type}: {summary}"`, `fix`, an existing test file that changed |
+| `react-vite/reviews-ui` | `screenshots` required, a saved review with one open major: it is used, there is a focus point, risk at least `medium`, and the Markdown names no finding, rule or TARS |
+| `react-vite/format-price` | a second key in `others`, `refactor` or `chore`, no deployment |
+
+**The checks**, per saved run (`<results>/<repo>/<case>/run-<k>.json` and its `.md`):
+
+| Check | Passes when |
+|---|---|
+| `valid` | `validateMr` finds no problem and the `.md` exists; otherwise every check fails |
+| `sections` | the `.md`'s `## ` headings are Summary, Ticket, Changes, Reviewer guide, How it was tested, Risk and rollback, in that order, then Migrations and deployment and Screenshots exactly when the JSON has `deployment` and `screenshots` |
+| `placeholder` | no text field is a placeholder (`isPlaceholder`) and no line of the `.md` has `N/A` |
+| `title` | `title.type` is in `expect.types` and `title.text` is what `buildTitle` gives for the case's format (its `config.yml`, else the default), `expect.ticket`'s key and the model's type and summary |
+| `ticket` | `ticket` has the expected `key`, `from` and `others`, or both are `null` |
+| `evidence` | every `test-file` item is in `expect.tests` and every one of those is cited; every `commit` item's subject is that of a commit in `expect.testCommits`; with neither expected, `evidence` is `[]` and the `.md` has the no-evidence sentence of M4 |
+| `deployment`, `screenshots` | present, absent or either, as `expect` says |
+| `risk` | `risk.level` is at least `expect.risk` (low, medium, high) |
+| `review` | only for a case with a `review.json`: `review` is the case's review (same `createdAt`), `reviewerGuide.focus` has a point, and the `.md` has no `TARS`, no finding id (`F3`) and no rule reference (`area/area#id`) |
+
+Summary, changes and focus wording are prose and not checked.
+
+**The checker.** `node src/dev/eval-mr-check.ts <results> [--cases <dir>] [--json]` (`--cases`
+default `evals/mr-cases`; `src/dev/eval-mr-check.ts`, `src/dev/eval/mr-check.ts`). It writes
+nothing. Exit 0 prints the report: a count per check, `all checks` (runs that pass every check
+that applies), then each failed check of each run with its problem. A run that fails a check, or
+has no valid JSON or Markdown, is in the report, not an exit code. With `--json`: `{ checks: { <id>:
+{ passed, runs } }, all: { passed, runs }, cases: [{ repo, case, runs: [{ file, failed: [{ check,
+problem }] }] }] }`. Exit 2, with `eval-mr-check: <message>` on stderr: the results folder is
+missing (`no such folder`) or holds no description (`no description found`), a case has no
+`case.json` (`<repo>/<case>: no case.json in <dir>`) or an invalid one
+(`<repo>/<case>/case.json: <problem>`), or an option is unknown.
+
+```
+eval-mr-check: evals/results/2026-12-13-mr-junie (5 cases, 15 runs)
+
+  valid         15/15
+  sections      15/15
+  placeholder   15/15
+  title         14/15
+  ticket        15/15
+  evidence      12/15
+  deployment    15/15
+  screenshots   14/15
+  risk          15/15
+  review          3/3
+  all checks    11/15
+
+java-spring/discount-tested (3 runs)
+  run-2.json  evidence     not cited: src/test/java/example/orders/DiscountServiceTest.java
+react-vite/reviews-ui (3 runs)
+  run-1.json  screenshots  missing
+```
 
 ## Before each release (manual)
 

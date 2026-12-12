@@ -15,7 +15,7 @@ export function isPlaceholder(text: string): boolean {
 }
 
 /** Every text field of a draft with its path, for the placeholder check. */
-function texts(d: MrDraft): [string, string][] {
+export function texts(d: MrDraft): [string, string][] {
   const out: [string, string][] = [
     ["title.summary", d.title.summary],
     ["summary", d.summary],

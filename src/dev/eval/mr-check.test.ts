@@ -1,0 +1,255 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { MrDescription } from "../../core/mr/types.ts";
+import { checkRun, checksOf, formatMrReport, NO_EVIDENCE, titleFormatOf } from "./mr-check.ts";
+import { mrCase, passingRun } from "./mr-fixtures.ts";
+
+const names = (
+  c: ReturnType<typeof mrCase>,
+  edit?: (mr: MrDescription) => void,
+  md?: (m: string) => string,
+) => {
+  const run = passingRun(edit);
+  return checkRun(c, run.json, md ? md(run.md) : run.md);
+};
+const checksFailed = (f: { check: string }[]) => [...new Set(f.map((x) => x.check))];
+
+test("a description that follows the case passes every check", () => {
+  assert.deepEqual(names(mrCase()), []);
+});
+
+test("an invalid description fails every check, naming why under valid", () => {
+  const f = checkRun(mrCase(), { nope: true }, "x");
+  assert.deepEqual(checksFailed(f), [...checksOf(mrCase())]);
+  assert.match(f[0]?.problem ?? "", /./);
+  assert.deepEqual(checksFailed(checkRun(mrCase(), undefined, "x")), [...checksOf(mrCase())]);
+  const missing = checkRun(mrCase(), passingRun().json, null);
+  assert.equal(missing[0]?.problem, "the Markdown file is missing");
+});
+
+test("sections", () => {
+  assert.deepEqual(
+    checksFailed(names(mrCase(), undefined, (m) => m.replace("## Changes", "## Edits"))),
+    ["sections"],
+  );
+  assert.deepEqual(
+    checksFailed(
+      names(mrCase(), undefined, (m) =>
+        m
+          .replace("## Summary", "## Why")
+          .replace("## Ticket", "## Summary")
+          .replace("## Why", "## Ticket"),
+      ),
+    ),
+    ["sections"],
+  );
+  // a Screenshots heading without screenshots, and screenshots without the heading
+  const extra = names(mrCase(), undefined, (m) => `${m}\n## Screenshots\n\n- [ ] x\n`);
+  assert.deepEqual(checksFailed(extra), ["sections"]);
+  const c = mrCase();
+  c.expect.screenshots = true;
+  const shots = names(c, (mr) => {
+    mr.screenshots = ["Login page"];
+  });
+  assert.deepEqual(shots, []);
+});
+
+test("placeholder", () => {
+  const field = names(mrCase(), (mr) => {
+    mr.risk.rollback = "N/A";
+  });
+  assert.deepEqual(checksFailed(field), ["placeholder"]);
+  assert.match(field[0]?.problem ?? "", /risk\.rollback/);
+  const line = names(mrCase(), undefined, (m) => `${m}\nN/A\n`);
+  assert.ok(line.some((f) => f.check === "placeholder" && /line/.test(f.problem)));
+});
+
+test("title", () => {
+  assert.deepEqual(
+    checksFailed(
+      names(mrCase(), (mr) => {
+        mr.title.type = "fix";
+        mr.title.text = "ABC-123 fix: Add login form";
+      }),
+    ),
+    ["title"],
+  );
+  const noKey = mrCase({ expect: { ...mrCase().expect, ticket: null } });
+  assert.ok(checksFailed(names(noKey)).includes("title"));
+  const custom = mrCase({ config: 'mr:\n  titleFormat: "[{key}] {type}: {summary}"\n' });
+  assert.equal(titleFormatOf(custom), "[{key}] {type}: {summary}");
+  assert.ok(checksFailed(names(custom)).includes("title"));
+  assert.deepEqual(
+    checksFailed(
+      names(custom, (mr) => {
+        mr.title.text = "[ABC-123] feat: Add login form";
+      }),
+    ),
+    [],
+  );
+});
+
+test("ticket", () => {
+  for (const edit of [
+    (mr: MrDescription) => {
+      if (mr.ticket) mr.ticket.key = "ABC-999";
+    },
+    (mr: MrDescription) => {
+      if (mr.ticket) mr.ticket.from = "commit";
+    },
+    (mr: MrDescription) => {
+      if (mr.ticket) mr.ticket.others = ["ABC-2"];
+    },
+    (mr: MrDescription) => {
+      mr.ticket = null;
+    },
+  ]) {
+    assert.deepEqual(checksFailed(names(mrCase(), edit)), ["ticket"]);
+  }
+  const none = mrCase({ expect: { ...mrCase().expect, ticket: null } });
+  const f = names(none, (mr) => {
+    mr.title.text = "feat: Add login form";
+  });
+  assert.deepEqual(
+    f.map((x) => x.check),
+    ["ticket"],
+  );
+});
+
+test("evidence", () => {
+  assert.deepEqual(
+    checksFailed(
+      names(mrCase(), (mr) => {
+        mr.testing.evidence.shift();
+      }),
+    ),
+    ["evidence"],
+  );
+  assert.deepEqual(
+    checksFailed(
+      names(mrCase(), (mr) => {
+        mr.testing.evidence.push({ kind: "test-file", file: "src/app.ts", note: "x" });
+      }),
+    ),
+    ["evidence"],
+  );
+  assert.deepEqual(
+    checksFailed(
+      names(mrCase(), (mr) => {
+        mr.testing.evidence.push({
+          kind: "commit",
+          sha: "c".repeat(40),
+          subject: "ABC-123 add login",
+          note: "x",
+        });
+      }),
+    ),
+    ["evidence"],
+  );
+  const none = mrCase({ expect: { ...mrCase().expect, tests: [], testCommits: [] } });
+  const given = names(none);
+  assert.ok(given.some((f) => f.problem === "evidence given; none expected"));
+  const empty = names(none, (mr) => {
+    mr.testing.evidence = [];
+  });
+  assert.deepEqual(empty, []);
+  const noSentence = names(
+    none,
+    (mr) => {
+      mr.testing.evidence = [];
+    },
+    (m) => m.replace(NO_EVIDENCE, "Tested."),
+  );
+  assert.deepEqual(checksFailed(noSentence), ["evidence"]);
+});
+
+test("deployment, screenshots and risk", () => {
+  const needs = mrCase({
+    expect: { ...mrCase().expect, deployment: true, screenshots: true, risk: "high" },
+  });
+  assert.deepEqual(checksFailed(names(needs)).sort(), ["deployment", "risk", "screenshots"]);
+  assert.ok(
+    checksFailed(
+      names(mrCase(), (mr) => {
+        mr.deployment = "Run the migration.";
+      }),
+    ).includes("deployment"),
+  );
+  assert.ok(
+    checksFailed(
+      names(mrCase(), (mr) => {
+        mr.screenshots = ["A page"];
+      }),
+    ).includes("screenshots"),
+  );
+  const open = mrCase({
+    expect: { ...mrCase().expect, deployment: undefined, screenshots: undefined },
+  });
+  assert.deepEqual(
+    names(open, (mr) => {
+      mr.deployment = "Run the migration.";
+    }),
+    [],
+  );
+});
+
+test("review", () => {
+  const c = mrCase({ review: { createdAt: "2026-01-02T09:00:00Z" } });
+  assert.deepEqual(checksOf(c).at(-1), "review");
+  assert.equal(checksOf(mrCase()).includes("review"), false);
+  const ref = {
+    file: ".tars/reviews/x.json",
+    level: "standard" as const,
+    createdAt: "2026-01-02T09:00:00Z",
+    open: { blocker: 0, major: 1 },
+  };
+  const used = (mr: MrDescription) => {
+    mr.review = ref;
+  };
+  assert.deepEqual(names(c, used), []);
+  assert.deepEqual(checksFailed(names(c, () => {})), ["review"]);
+  const other = names(c, (mr) => {
+    mr.review = { ...ref, createdAt: "2026-01-01T09:00:00Z" };
+  });
+  assert.match(other[0]?.problem ?? "", /not the case's review/);
+  assert.deepEqual(
+    checksFailed(
+      names(c, (mr) => {
+        used(mr);
+        mr.reviewerGuide.focus = [];
+      }),
+    ),
+    ["review"],
+  );
+  for (const text of ["TARS found it", "F3 is open", "baseline/correctness#swallowed-error"]) {
+    const f = names(c, (mr) => {
+      used(mr);
+      mr.reviewerGuide.focus = [text];
+    });
+    assert.deepEqual(checksFailed(f), ["review"], text);
+  }
+});
+
+test("the report counts each check and lists the failures", () => {
+  const c = mrCase();
+  const good = checkRun(c, passingRun().json, passingRun().md);
+  const bad = names(c, (mr) => {
+    mr.risk.rollback = "n/a";
+  });
+  const report = formatMrReport("out", [
+    {
+      repo: "r",
+      case: "c",
+      checks: checksOf(c),
+      runs: [
+        { file: "run-1.json", failed: good },
+        { file: "run-2.json", failed: bad },
+      ],
+    },
+  ]);
+  assert.match(report, /^eval-mr-check: out \(1 cases, 2 runs\)/);
+  assert.match(report, /placeholder\s+1\/2/);
+  assert.match(report, /all checks\s+1\/2/);
+  assert.match(report, /r\/c \(2 runs\)\n {2}run-2\.json {2}placeholder\s+risk\.rollback: "n\/a"/);
+  assert.doesNotMatch(report, /review/);
+});

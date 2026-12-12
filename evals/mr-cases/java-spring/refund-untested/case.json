@@ -1,0 +1,12 @@
+{
+  "description": "No ticket key, no test evidence, and a migration that needs deployment notes.",
+  "branch": "refund-endpoint",
+  "commits": [{ "message": "Refund an order" }],
+  "expect": {
+    "ticket": null,
+    "types": ["feat"],
+    "tests": [],
+    "deployment": true,
+    "screenshots": false
+  }
+}

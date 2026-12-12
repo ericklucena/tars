@@ -1,0 +1,4 @@
+mr:
+  titleFormat: "[{key}] {type}: {summary}"
+tracker:
+  baseUrl: https://jira.example.com

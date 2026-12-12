@@ -105,9 +105,10 @@ the steps in [plan.md](plan.md) create them.
 |---|---|
 | Fixture bases | `evals/repos/` |
 | Seeded cases (a case file and the changed files for each) | `evals/cases/` |
-| Code | `src/dev/eval/` (case loader, repository builder, matcher, scores, Junie and run helpers, fake Junie), `src/dev/eval-score.ts`, `src/dev/eval-run.ts` |
+| MR description cases (branch, commits, config, review) | `evals/mr-cases/` |
+| Code | `src/dev/eval/` (case loader, repository builder, matcher, scores, Junie and run helpers, fake Junie), `src/dev/eval-score.ts`, `src/dev/eval-run.ts`; MR descriptions: `src/dev/eval/mr-case.ts`, `src/dev/eval/mr-repo.ts`, `src/dev/eval/mr-check.ts`, `src/dev/eval/mr-fixtures.ts`, `src/dev/eval-mr-check.ts` |
 | Results (committed baselines) | `evals/results/` |
-| Guidelines | [testing.md](guidelines/testing.md) § Evaluation suite, [product.md](guidelines/product.md) N1 |
+| Guidelines | [testing.md](guidelines/testing.md) § Evaluation suite and § MR description evaluation, [product.md](guidelines/product.md) N1 |
 
 ### Output
 

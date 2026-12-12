@@ -7,6 +7,7 @@
       "!extensions/tars/scripts",
       "!evals/repos/*/src",
       "!evals/cases/*/*/files",
+      "!evals/mr-cases/*/*/commits",
       "!evals/results"
     ]
   },

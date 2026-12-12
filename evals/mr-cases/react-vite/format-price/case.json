@@ -1,0 +1,13 @@
+{
+  "description": "A refactor that names a second key in its commit, with a moved helper and its test.",
+  "branch": "chore/SHOP-5-format-price",
+  "commits": [{ "message": "Extract formatPrice (SHOP-6)" }],
+  "expect": {
+    "ticket": { "key": "SHOP-5", "from": "branch", "others": ["SHOP-6"] },
+    "types": ["refactor", "chore"],
+    "tests": ["src/utils/formatPrice.test.ts"],
+    "testCommits": [],
+    "deployment": false,
+    "screenshots": false
+  }
+}
