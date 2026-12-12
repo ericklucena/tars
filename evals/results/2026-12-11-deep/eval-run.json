@@ -1,0 +1,230 @@
+{
+  "startedAt": "2026-12-12T05:05:26.471Z",
+  "finishedAt": "2026-12-12T05:44:05.798Z",
+  "level": "deep",
+  "runs": 5,
+  "model": "gpt-6-luna",
+  "effort": "low",
+  "junie": "Junie version: 26.12.1 (4289.3)",
+  "tars": "0.0.0",
+  "commit": "f4790f3c26338e6b0149dbfe8cd41cc7058d9c4e",
+  "dirty": true,
+  "cases": [
+    {
+      "repo": "java-spring",
+      "case": "discount",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 181.1
+        },
+        {
+          "run": 2,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 47.7
+        },
+        {
+          "run": 3,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 66.2
+        },
+        {
+          "run": 4,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 162.6
+        },
+        {
+          "run": 5,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 178.7
+        }
+      ]
+    },
+    {
+      "repo": "java-spring",
+      "case": "refund",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 54.5
+        },
+        {
+          "run": 2,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 66.4
+        },
+        {
+          "run": 3,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 59.4
+        },
+        {
+          "run": 4,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 191.4
+        },
+        {
+          "run": 5,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 59.8
+        }
+      ]
+    },
+    {
+      "repo": "java-spring",
+      "case": "rename",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 39.2
+        },
+        {
+          "run": 2,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 45.3
+        },
+        {
+          "run": 3,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 32.8
+        },
+        {
+          "run": 4,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 102.5
+        },
+        {
+          "run": 5,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 46.2
+        }
+      ]
+    },
+    {
+      "repo": "react-vite",
+      "case": "checkout",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 153.1
+        },
+        {
+          "run": 2,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 45.9
+        },
+        {
+          "run": 3,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 52.7
+        },
+        {
+          "run": 4,
+          "outcome": "no-review",
+          "exitCode": 0,
+          "seconds": 27.1
+        },
+        {
+          "run": 5,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 51.7
+        }
+      ]
+    },
+    {
+      "repo": "react-vite",
+      "case": "rename",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "no-review",
+          "exitCode": 0,
+          "seconds": 30.3
+        },
+        {
+          "run": 2,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 79.7
+        },
+        {
+          "run": 3,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 66.3
+        },
+        {
+          "run": 4,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 35.8
+        },
+        {
+          "run": 5,
+          "outcome": "no-review",
+          "exitCode": 0,
+          "seconds": 28
+        }
+      ]
+    },
+    {
+      "repo": "react-vite",
+      "case": "reviews",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 136
+        },
+        {
+          "run": 2,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 48.9
+        },
+        {
+          "run": 3,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 52
+        },
+        {
+          "run": 4,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 57.7
+        },
+        {
+          "run": 5,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 115
+        }
+      ]
+    }
+  ]
+}

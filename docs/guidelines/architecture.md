@@ -8,7 +8,7 @@ How TARS is put together and what may depend on what. What it does: [product.md]
 |---|---|---|
 | Commands | Short entry points the user types (`/tars`, `/tars-review`, `/tars-mr-describe`). Every command name is `tars` or starts with `tars-` ([why](extension-format.md#components)) | The user |
 | Skills | Procedures and knowledge (review procedure, MR standard, voice, project context) | The agent, when a command or task needs them |
-| Subagents | Focused reviewers for `deep` reviews | The `tars-code-review` skill |
+| Subagents | Focused reviewers for `deep` reviews (`extensions/tars/agents/`) | The `tars-code-review` skill |
 | Profiles | Guidelines for a stack, plus a language-neutral baseline | Loaded by `tars-project-context` |
 | Scripts | Node scripts for everything deterministic: config, detection, validation, rendering, GitLab calls | Skills, as `node ../../scripts/<name>.mjs` ([how](extension-format.md#scripts)); commands hand off to skills |
 | Schemas | JSON Schemas for review output and config | Scripts and tests |
@@ -636,7 +636,11 @@ script fills in everything else:
   `base` (project-relative path without extension), `files` (absolute), `level`, `counts`,
   `dropped`, `notReviewed` (a count), `gitignoreCreated` and, when `chat` is in
   `review.renderers`, `chat`, the [chat block](#review-renderers) as a string. `files` holds the
-  `.json` first, then the `.md` when `md` is in `review.renderers`.
+  `.json` first, then the `.md` when `md` is in `review.renderers`. After a `deep` review is
+  saved the script also deletes the specialists' files, `review-<area>.json` in
+  `.tars/drafts/` for the five areas (`src/core/review/specialists.ts`), and no other name; paths
+  it could not delete are listed under `leftover`, which is absent otherwise, and the exit code
+  stays 0.
 - **Exit 1:** the draft is refused and **kept**. Stderr has one `draft: <path>: <problem>` line
   per problem, in draft order, `<path>` in the form `findings[2].location.side`; at most 20, then
   `draft: … and <n> more`; and last `review: <n> problems; fix <draft as given> and run again`.
@@ -673,8 +677,9 @@ to 8 names and `…`.
 | `ruleText` not in the source (whitespace collapsed, case kept) | `findings[i].ruleText: not found in <id>; quote the sentence exactly` |
 | `quick` with a `minor` or `nit` | `findings[i].severity: quick reports blockers and majors only (got minor)` |
 | `quick` with `dropped` above 0 | `dropped: quick has no verification pass; use 0` |
-| `low` confidence at `quick` or `standard` | `findings[i].confidence: <level> reports high or medium confidence only (got low)` |
+| `low` confidence at any level | `findings[i].confidence: <level> reports high or medium confidence only (got low)` |
 | `reviewer` below `deep` | `findings[i].reviewer: only deep reviews have reviewers` |
+| no `reviewer` at `deep` | `findings[i].reviewer: deep findings name the specialist that raised them` |
 | `notReviewed` path not changed, or listed twice | `notReviewed[i].path: <path> is not changed by this target` / `is listed twice` |
 | `notReviewed` path the scope already lists | `notReviewed[i].path: <path> is already listed by the scope (<reason>)` |
 | `notReviewed` reason other than `not-reached` | `notReviewed[i].reason: the scope lists ignored, binary and too-large files; only not-reached belongs in the draft` |
@@ -862,8 +867,7 @@ With no kind the `scope` script picks the working tree when it has changes, else
 After the scope, every call passes the explicit options of the scope's `target.kind`, so the
 `review` script resolves the target the scope did.
 
-**Levels.** `quick` and `standard` are built. For `deep` the skill reviews as `standard` and the
-reply says `Ran standard: deep is not built yet.` (2.12 removes this).
+**Levels.** `quick`, `standard` and `deep` are built.
 
 **`quick`.** One pass over every chunk of the scope. It reports blockers and majors at `high` or
 `medium` confidence: no minors, nits or `low` suspicions, since there is no verification pass.
@@ -875,11 +879,46 @@ agent: for each finding it reads the code again and asks whether the evidence is
 code does what the detail says on a reachable path, whether something already handles it, whether
 severity and confidence fit, and whether the rule says this. It corrects, merges or **drops** a
 finding; `dropped` counts only the dropped ones, not merges or corrections, nor findings removed
-while repairing the draft. No saved finding is `low`: the `review` script refuses one at `quick`
-and `standard`. There is no verifier subagent: none exists yet, a skill's call of one in headless
-Junie is unproven (2.12 has to prove it for its specialists), and a subagent would read the
-guidelines and diff again (N6). If the evaluation shows `dropped` near 0 in almost every run, 2.12
-reconsiders it.
+while repairing the draft. No saved finding is `low`: the `review` script refuses one at every
+level. There is no verifier subagent: verification is a section of the skill, read by the agent
+that reviewed (2.11); at `deep` it is read by the agent that did not raise the findings.
+
+**`deep`.** Five subagents, `tars-review-correctness`, `-security`, `-performance`,
+`-maintainability` and `-tests` (`extensions/tars/agents/`; `tars:tars-review-<area>` in Claude
+Code), each reviewing every chunk for its own area at every severity. Their files carry only
+`name` and `description`, so each inherits the main agent's model and tools, and share one body
+(procedure, finding format, severity and confidence tables, citing rule) that a test keeps equal
+across the five and to the skill. A subagent is told nothing about where it lives or what the
+extension is, and Junie returns a subagent's result only as "a final summary", so:
+- the skill (§ 3a) gives each one a task text with the project, the scripts folder, the target
+  options, the chunks, the guideline files and its output file;
+- each writes `{ area, findings, notReviewed }` to `.tars/drafts/review-<area>.json` and answers
+  with one line, so nothing depends on how a tool summarises it;
+- the parent reads the five files, merges findings about the same problem on the same lines
+  (higher severity, the `reviewer` whose area the problem belongs to), then runs the verification
+  pass, which at `deep` is read by an agent that did not raise the findings; `dropped` counts only
+  its drops;
+- the parent delegates to all five before it reads any diff, even when the change looks small:
+  in the first `deep` run Junie's main agent reviewed every area itself in 18 of 27 runs without
+  trying a subagent;
+- only a specialist that the parent tried and that could not start, or that answered without a
+  readable file, is replaced by the parent reviewing that area itself; the reply then starts
+  `Reviewed in this agent, not by a specialist: <areas>.` (it named a count before, which the
+  model got wrong in 8 of 11 runs);
+- every `deep` finding has a `reviewer`, and the `review` script deletes the five files after a
+  `deep` review is saved, and only those five names (a file it cannot delete is listed as
+  `leftover` in its output line).
+
+A specialist runs only the `target` script; `scope` and `review` are run once, by the parent (a
+2.12 check saved two reviews in one run, most likely because a specialist ran `review`).
+
+Ticket alignment is `skipped` until T3 (R9). Claude Code delegates to all five
+([E26, E27](extension-format.md#spike-log)). **Headless Junie offers plugin subagents only in
+some sessions**: 9 of 30 runs delegated with the Subagents setting on Auto, 1 of 3 on Inherit
+(`subagentsMode: SameModelOnly` in `~/.junie/settings.json`), and the other runs reported the
+specialists as unavailable, so the parent reviewed every area itself (E27, E28). The review is
+complete either way, and the reply says which areas the parent reviewed. Neither tool needs the
+specialists to run in parallel for the review to be right, only slower.
 
 **Procedure.** `scope`, then every file in its `guidelines`, in order, before the first chunk;
 the voice and the default level come from the scope's `config`. A failure of `scope` is

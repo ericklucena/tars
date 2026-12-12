@@ -1,0 +1,246 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-11T23:10:14-06:00",
+  "level": "deep",
+  "target": {
+    "kind": "branch",
+    "label": "discount",
+    "branch": "discount",
+    "refs": {
+      "base": "main",
+      "head": "discount",
+      "baseSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "startSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "headSha": "58b69f1f9e75f488f825371d00f70e4ddd495a40"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/DiscountController.java",
+        "status": "added",
+        "additions": 25,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/DiscountRepository.java",
+        "status": "added",
+        "additions": 20,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/DiscountService.java",
+        "status": "added",
+        "additions": 30,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 3,
+      "additions": 75,
+      "deletions": 0
+    }
+  },
+  "context": {
+    "stacks": [
+      "java",
+      "java-spring"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/concurrency.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/correctness.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/performance.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/security.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/tests.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/data.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/maintainability.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/security.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/tests.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/web.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "One SQL injection and several correctness, authorization, and test gaps in discount application.",
+    "counts": {
+      "blocker": 2,
+      "major": 3,
+      "minor": 0,
+      "nit": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "area": "security",
+      "title": "The declared role restriction may not be enforced",
+      "detail": "This endpoint relies on `@PreAuthorize` to require the USER role, but no `@EnableMethodSecurity` configuration exists in `src/main`; Spring Boot does not enable method security just by adding the security starter. Consequently, an authenticated caller without that role can reach the discount operation. Enable method security and verify the role check in an integration test.",
+      "location": {
+        "file": "src/main/java/example/orders/DiscountController.java",
+        "startLine": 20,
+        "endLine": 20,
+        "side": "new"
+      },
+      "evidence": "@PreAuthorize(\"hasRole('USER')\")",
+      "confidence": "medium",
+      "rule": "java-spring/security#endpoint-authorization",
+      "reviewer": "security"
+    },
+    {
+      "id": "F2",
+      "severity": "blocker",
+      "area": "security",
+      "title": "Discount code is concatenated into SQL",
+      "detail": "`code` comes from the request parameter and is concatenated into the SQL statement, so a crafted value can alter the query. Bind it as a JDBC parameter instead.",
+      "location": {
+        "file": "src/main/java/example/orders/DiscountRepository.java",
+        "startLine": 17,
+        "endLine": 17,
+        "side": "new"
+      },
+      "evidence": "String sql = \"SELECT percent FROM discount WHERE code = '\" + code + \"'\";",
+      "suggestion": {
+        "text": "Use a bound placeholder for the request value.",
+        "code": "return jdbc.query(\"SELECT percent FROM discount WHERE code = ?\", (rs, n) -> rs.getDouble(\"percent\"), code).stream().findFirst();"
+      },
+      "confidence": "high",
+      "rule": "java-spring/data#query-concatenation",
+      "reviewer": "security"
+    },
+    {
+      "id": "F3",
+      "severity": "major",
+      "area": "tests",
+      "title": "Discount behavior has no tests",
+      "detail": "The branch adds a discount endpoint, SQL lookup, and total-changing calculation, but adds no tests for success, invalid codes, arithmetic boundaries, or persistence failures. Existing tests cover only `OrderService`, leaving this new behavior and its failure paths unprotected.",
+      "location": {
+        "file": "src/main/java/example/orders/DiscountService.java"
+      },
+      "evidence": "public Order applyDiscount(long orderId, String code) {",
+      "related": [
+        {
+          "file": "src/test/java/example/orders/OrderServiceTest.java",
+          "evidence": "class OrderServiceTest {"
+        }
+      ],
+      "confidence": "high",
+      "rule": "baseline/tests#untested-change",
+      "reviewer": "tests"
+    },
+    {
+      "id": "F4",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Monetary values are calculated with floating point",
+      "detail": "Converting the order total to `double` and calculating the discounted amount with floating-point arithmetic can introduce rounding error before the result is written back as a `BigDecimal`. Use exact decimal arithmetic and an explicit currency scale/rounding mode.",
+      "location": {
+        "file": "src/main/java/example/orders/DiscountService.java",
+        "startLine": 22,
+        "endLine": 24,
+        "side": "new"
+      },
+      "evidence": "double total = order.total().doubleValue();\n            double discounted = total - total * Math.min(percent / 100, 0.15);\n            orders.updateTotal(orderId, java.math.BigDecimal.valueOf(discounted));",
+      "confidence": "high",
+      "rule": "java/correctness#money-as-double",
+      "reviewer": "correctness"
+    },
+    {
+      "id": "F5",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Failures are hidden and reported as a successful response",
+      "detail": "Any exception while looking up the code, updating the total, or reloading the order is swallowed and the original order is returned. Callers therefore receive an ordinary success-shaped response even when the update failed, and may be told the old total after a partial or completed write. Let the error propagate or translate it into an explicit failure response.",
+      "location": {
+        "file": "src/main/java/example/orders/DiscountService.java",
+        "startLine": 26,
+        "endLine": 27,
+        "side": "new"
+      },
+      "evidence": "} catch (Exception e) {\n            return order;",
+      "confidence": "high",
+      "rule": "java/correctness#broad-catch",
+      "reviewer": "correctness"
+    }
+  ],
+  "verification": {
+    "ran": true,
+    "dropped": 0
+  },
+  "coverage": {
+    "notReviewed": []
+  },
+  "ticketAlignment": {
+    "status": "skipped",
+    "reason": "ticket reading is not available yet"
+  },
+  "warnings": []
+}

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import { SPECIALIST_AREAS, specialistFile } from "../../core/review/specialists.ts";
 import { validateDraft } from "../../core/review/validate.ts";
 
 const product = readFileSync("docs/guidelines/product.md", "utf8");
@@ -81,7 +82,7 @@ test("product.md says what standard reports and what happens to low", () => {
 
 test("the review skill verifies at standard, between the review and the draft", () => {
   const three = skill.indexOf("## 3. ");
-  const four = skill.indexOf("## 4. Verify (standard only)");
+  const four = skill.indexOf("## 4. Verify (standard and deep)");
   const five = skill.indexOf("## 5. Write the draft");
   assert.ok(three >= 0 && four > three && five > four, "sections 3, 4, 5 in order");
   const verify = skill.slice(four, five);
@@ -89,7 +90,25 @@ test("the review skill verifies at standard, between the review and the draft", 
   assert.ok(verify.includes("Do not answer from memory"));
 });
 
-test("deep runs as standard until it is built", () => {
-  assert.ok(skill.includes("Ran standard: deep is not built yet."));
-  assert.ok(!skill.includes("Ran quick:"));
+test("deep is built: the skill names the five specialists and has no placeholder level", () => {
+  assert.ok(!skill.includes("not built yet"));
+  assert.ok(!skill.includes("Ran standard:"));
+  const three = skill.indexOf("## 3a. Deep: the specialists");
+  const four = skill.indexOf("## 4. Verify (standard and deep)");
+  assert.ok(three >= 0 && four > three, "3a sits before section 4");
+  for (const area of SPECIALIST_AREAS) {
+    assert.ok(skill.includes(`\`tars-review-${area}\``), area);
+  }
+  assert.ok(skill.includes("`tars:tars-review-security`"));
+  assert.ok(skill.includes("Reviewed in this agent, not by a specialist: <areas>."));
+  assert.ok(skill.includes("Delegate to all five specialists before anything else"));
+  assert.ok(!skill.includes("Ran <n>"));
+});
+
+test("the task text names the same output files as the review script deletes", () => {
+  const line = /Output: <project>\/\.tars\/drafts\/(review-<area>\.json)/.exec(skill)?.[1];
+  assert.ok(line, "no Output line in section 3a");
+  for (const area of SPECIALIST_AREAS) {
+    assert.equal(line.replace("<area>", area), specialistFile(area));
+  }
 });

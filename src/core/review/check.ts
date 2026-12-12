@@ -270,7 +270,7 @@ export async function checkDraft(
         message: `quick reports blockers and majors only (got ${f.severity})`,
       });
     }
-    if (draft.level !== "deep" && f.confidence === "low") {
+    if (f.confidence === "low") {
       out.push({
         path: `${at}.confidence`,
         message: `${draft.level} reports high or medium confidence only (got low)`,
@@ -278,6 +278,12 @@ export async function checkDraft(
     }
     if (draft.level !== "deep" && f.reviewer !== undefined) {
       out.push({ path: `${at}.reviewer`, message: "only deep reviews have reviewers" });
+    }
+    if (draft.level === "deep" && f.reviewer === undefined) {
+      out.push({
+        path: `${at}.reviewer`,
+        message: "deep findings name the specialist that raised them",
+      });
     }
   }
   if (draft.level === "quick" && draft.dropped > 0) {

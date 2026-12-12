@@ -62,7 +62,7 @@ the steps in [plan.md](plan.md) create them.
 | | |
 |---|---|
 | Marketplace | `.claude-plugin/marketplace.json` |
-| Plugin | `extensions/tars/.claude-plugin/plugin.json`, `extensions/tars/commands/`, `extensions/tars/skills/` |
+| Plugin | `extensions/tars/.claude-plugin/plugin.json`, `extensions/tars/commands/`, `extensions/tars/skills/`, `extensions/tars/agents/` |
 | `/tars` command | `extensions/tars/commands/tars.md`, `extensions/tars/skills/tars-config/SKILL.md` |
 | Shared skills (voice, project context) | `extensions/tars/skills/tars-voice/SKILL.md`, `extensions/tars/skills/tars-project-context/SKILL.md` |
 | Check | `src/dev/docs/extension.ts`, `src/dev/docs/frontmatter.ts` |
@@ -95,6 +95,7 @@ the steps in [plan.md](plan.md) create them.
 | Code | `src/core/review/`, `src/bin/review.ts`, `src/bin/scope.ts`, `src/core/glob.ts` |
 | Renderers (chat, Markdown) and shared Markdown helpers | `src/core/review/render/`, `src/core/markdown.ts` |
 | Command and skill | `extensions/tars/commands/tars-review.md`, `extensions/tars/skills/tars-code-review/SKILL.md`, `src/dev/docs/review-skill.test.ts` |
+| The five `deep` specialists | `extensions/tars/agents/`, `src/core/review/specialists.ts`, `src/dev/docs/agents.test.ts` |
 | Test vectors and expected renderer outputs | `src/core/review/vectors/`, `src/core/review/render/expected/` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Review schema, § The review draft, § The review script and § Review scope, [product.md](guidelines/product.md) § Severities and confidence, R1–R5 |
 

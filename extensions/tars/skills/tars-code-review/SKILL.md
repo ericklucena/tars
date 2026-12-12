@@ -7,7 +7,8 @@ description: "Reviews a change (working tree, branch or commit range) against th
 
 Run every script below with `--project` set to the absolute path of the user's project
 folder; the script paths are relative to this skill's folder, and you do not change into that
-folder. Write nothing except the draft in section 4. For the tone of your reply follow
+folder. Write nothing except the draft in section 5 and, at `deep`, the specialists' files in
+section 3a (all inside `.tars/drafts/`). For the tone of your reply follow
 `../tars-voice/SKILL.md`, with `voice.humor` from the scope's `config`; if you cannot read that
 file, keep the reply short and plain and go on.
 
@@ -26,8 +27,7 @@ file, keep the reply short and plain and go on.
 With no kind, pass no kind option; the `scope` script picks the working tree when it has changes,
 otherwise the branch.
 
-**Levels.** `quick` and `standard` are built. For `deep`, review as `standard` and start the
-reply, after the humor warning line when there is one, with `Ran standard: deep is not built yet.`
+**Levels.** `quick`, `standard` and `deep`.
 
 ## 2. Scope and guidelines
 
@@ -66,6 +66,7 @@ What you report depends on the level:
 | Level | What you report |
 |---|---|
 | `quick` | blockers and majors only, at confidence `high` or `medium`. No minors, nits or `low` suspicions. |
+| `deep` | the five specialists of section 3a review the chunks, each its own area; you review a chunk only for a specialist that cannot run. Every severity, as at `standard`. |
 | `standard` | every severity. Check each changed line against every area of the guidelines in turn: correctness, security, performance, maintainability, tests, then the rest. You may note a `low` suspicion; section 4 settles it. |
 
 A rule's `Severity` is the usual one; move a finding up when the impact here is worse and down
@@ -103,9 +104,49 @@ finding rests on code outside its lines, such as a caller of a deleted function.
 If you cannot get through a chunk, list its files in `notReviewed` with the reason `not-reached`
 and a `detail`. Never skip a file silently.
 
-## 4. Verify (standard only)
+## 3a. Deep: the specialists
 
-At `quick`, skip this section.
+Only at `deep`; at the other levels skip this section.
+
+At `deep` you do not review the chunks: the specialists do. Delegating is the point of this level,
+so do it even when the change looks small enough to review yourself.
+
+1. **Delegate to all five specialists before anything else in this section.** They are the
+   subagents `tars-review-correctness`, `tars-review-security`, `tars-review-performance`,
+   `tars-review-maintainability` and `tars-review-tests` (in Claude Code their names start with
+   `tars:`, as in `tars:tars-review-security`). Start one subagent for each, all at once if you
+   can, and do not read any chunk's diff until every one has answered. The task is this text,
+   with every value filled in, and `<area>` the specialist's area:
+
+   ```
+   Project: <project>
+   Scripts: <absolute path of ../../scripts>
+   Target options: <target options>
+   Chunks: <one line per chunk, its files separated by spaces>
+   Guidelines: <one line per file of `guidelines`, in order>
+   Output: <project>/.tars/drafts/review-<area>.json
+   ```
+
+2. When all five have answered, read the output files. Each holds `area`, `findings` and
+   `notReviewed`. Build one list of findings:
+   - Merge two findings about the same problem on the same lines into one. Keep the higher
+     severity, the clearer `detail`, and the `reviewer` of the specialist whose area the problem
+     belongs to.
+   - Keep every other finding as it is, with its `reviewer`.
+   - Take each `not-reached` entry once.
+3. **A specialist that cannot run.** Only after you tried to delegate to it: if the subagent
+   cannot be started (no such subagent, or the attempt fails) or it answered without writing a
+   readable file, review its area yourself: section 3, every severity, limited to that area, with
+   `reviewer` set to it. Then start the reply, after the humor warning line when there is one,
+   with `Reviewed in this agent, not by a specialist: <areas>.`, naming those areas. When every
+   specialist ran, there is no such line.
+
+Then go on to section 4.
+
+## 4. Verify (standard and deep)
+
+At `quick`, skip this section. At `deep` you did not raise these findings, so read each one as a
+reviewer would.
 
 Go through the findings one at a time. For each, open the file again and read the located lines
 and the code the `detail` relies on. Do not answer from memory. Then answer:
@@ -126,9 +167,9 @@ corrected findings are not counted. No finding is `low` after this section.
 ## 5. Write the draft
 
 Write `<project>/.tars/drafts/review.json`, creating the folders if they are missing and
-replacing a draft left by an earlier run. It is the only file you write. `level` is the level you
-ran (`quick` or `standard`). `dropped` is 0 at `quick`, and at `standard` the count from
-section 4. The `headline` is one line of at most 200 characters, with no humor:
+replacing a draft left by an earlier run. Besides the specialists' files, it is the only file you write. `level` is the level you
+ran (`quick`, `standard` or `deep`). `dropped` is 0 at `quick`, and at the other two the count
+from section 4. At `deep` every finding keeps its `reviewer`; at the other levels it has none. The `headline` is one line of at most 200 characters, with no humor:
 
 ```json
 {
@@ -174,7 +215,7 @@ On exit 0 the script prints one JSON line. Its `chat` is the reply: print it exa
 Markdown with the line breaks restored, and change nothing inside it. The warnings are already
 in it, so do not repeat them.
 
-- Before it, when they apply: the humor warning line, then the `Ran standard:` line.
+- Before it, when they apply: the humor warning line, then the `Reviewed in this agent, not by a specialist:` line when it applies.
 - After it, at most one line under the voice rules, and none when the review has a blocker.
 - No `chat` key (`chat` is not in `review.renderers`): `Review saved: <base>.md` (`<base>.json`
   when there is no `.md` in `files`) and the counts as `blocker 1 · major 2`, or `no findings`.

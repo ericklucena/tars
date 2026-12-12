@@ -13,6 +13,7 @@ import { renderChat } from "../core/review/render/chat.ts";
 import { renderMarkdown } from "../core/review/render/markdown.ts";
 import { reviewScope } from "../core/review/scope.ts";
 import { gitSource } from "../core/review/source.ts";
+import { removeSpecialistFiles } from "../core/review/specialists.ts";
 import { validateDraft, validateReview } from "../core/review/validate.ts";
 import { ProfileError } from "../core/stacks/profiles.ts";
 import { GitError, GitMissingError } from "../core/target/git.ts";
@@ -117,6 +118,10 @@ async function main(): Promise<number> {
     if (hasMd) files.push({ ext: "md", content: renderMarkdown(review) });
     const written = await writeOutput({ root, type: "reviews", label: target.label, files });
     await unlink(real);
+    const leftover =
+      review.level === "deep"
+        ? await removeSpecialistFiles(resolve(root, ".tars/drafts")).catch(() => [])
+        : [];
     const out = {
       base: written.base,
       files: written.files,
@@ -125,6 +130,7 @@ async function main(): Promise<number> {
       dropped: review.verification.dropped,
       notReviewed: review.coverage.notReviewed.length,
       gitignoreCreated,
+      ...(leftover.length > 0 ? { leftover } : {}),
       ...(renderers.includes("chat")
         ? { chat: renderChat(review, `${written.base}.${hasMd ? "md" : "json"}`) }
         : {}),

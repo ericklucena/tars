@@ -14847,7 +14847,7 @@ var require_dist = __commonJS({
 });
 
 // src/bin/review.ts
-import { readFile as readFile8, realpath as realpath3, unlink as unlink2 } from "node:fs/promises";
+import { readFile as readFile8, realpath as realpath3, unlink as unlink3 } from "node:fs/promises";
 import { homedir } from "node:os";
 import { resolve as resolve4, sep as sep2 } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16204,7 +16204,7 @@ async function checkDraft(draft2, target, layers, stacks, scope, source, read = 
         message: `quick reports blockers and majors only (got ${f.severity})`
       });
     }
-    if (draft2.level !== "deep" && f.confidence === "low") {
+    if (f.confidence === "low") {
       out.push({
         path: `${at}.confidence`,
         message: `${draft2.level} reports high or medium confidence only (got low)`
@@ -16212,6 +16212,12 @@ async function checkDraft(draft2, target, layers, stacks, scope, source, read = 
     }
     if (draft2.level !== "deep" && f.reviewer !== void 0) {
       out.push({ path: `${at}.reviewer`, message: "only deep reviews have reviewers" });
+    }
+    if (draft2.level === "deep" && f.reviewer === void 0) {
+      out.push({
+        path: `${at}.reviewer`,
+        message: "deep findings name the specialist that raised them"
+      });
     }
   }
   if (draft2.level === "quick" && draft2.dropped > 0) {
@@ -16244,6 +16250,14 @@ async function checkDraft(draft2, target, layers, stacks, scope, source, read = 
 
 // src/core/review/types.ts
 var REVIEW_SCHEMA_VERSION = "1.1";
+var AREAS = [
+  "correctness",
+  "security",
+  "performance",
+  "maintainability",
+  "tests",
+  "general"
+];
 
 // src/core/review/draft.ts
 var byCodePoint = (a, b) => a < b ? -1 : a > b ? 1 : 0;
@@ -16997,6 +17011,26 @@ function gitSource(target) {
     ([path, side]) => `${side}\0${path}`
   );
   return { hunks, text: (path, side) => text([path, side]) };
+}
+
+// src/core/review/specialists.ts
+import { unlink as unlink2 } from "node:fs/promises";
+import { join as join10 } from "node:path";
+var SPECIALIST_AREAS = AREAS.filter((a) => a !== "general");
+function specialistFile(area) {
+  return `review-${area}.json`;
+}
+async function removeSpecialistFiles(draftsDir) {
+  const left = [];
+  for (const area of SPECIALIST_AREAS) {
+    const path = join10(draftsDir, specialistFile(area));
+    try {
+      await unlink2(path);
+    } catch (e) {
+      if (e.code !== "ENOENT") left.push(path);
+    }
+  }
+  return left;
 }
 
 // src/core/review/validate.ts
@@ -17816,7 +17850,8 @@ async function main() {
 ` }];
     if (hasMd) files.push({ ext: "md", content: renderMarkdown(review2) });
     const written = await writeOutput({ root, type: "reviews", label: target.label, files });
-    await unlink2(real);
+    await unlink3(real);
+    const leftover = review2.level === "deep" ? await removeSpecialistFiles(resolve4(root, ".tars/drafts")).catch(() => []) : [];
     const out = {
       base: written.base,
       files: written.files,
@@ -17825,6 +17860,7 @@ async function main() {
       dropped: review2.verification.dropped,
       notReviewed: review2.coverage.notReviewed.length,
       gitignoreCreated,
+      ...leftover.length > 0 ? { leftover } : {},
       ...renderers.includes("chat") ? { chat: renderChat(review2, `${written.base}.${hasMd ? "md" : "json"}`) } : {}
     };
     process.stdout.write(`${JSON.stringify(out)}

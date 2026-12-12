@@ -103,9 +103,11 @@ so both are measured as they are built.
   run against the 70% target. Built in the same agent; the run passed (recall 92% read
   correctly, stable blockers 5/5), but verification dropped nothing in 30 of 30 runs (see
   Housekeeping).
-- [ ] **2.12 `deep` level (M, spec).** Five `tars-review-<area>` subagents, one per baseline area,
+- [x] **2.12 `deep` level (M, spec).** Five `tars-review-<area>` subagents, one per baseline area,
   findings merged and de-duplicated, then verification. Ticket alignment recorded as skipped
-  (R9 waits for T3). Evaluation run against the 80% and 4-of-5 targets.
+  (R9 waits for T3). Evaluation run against the 80% and 4-of-5 targets. Run: recall 95%, stable
+  blockers 5/5, 27 of 30 saved; Junie delegated in only 9 of 30 (see Housekeeping), Claude Code
+  in every check.
 - [ ] **2.13 Before and after for suggestions (S, spec).** A finding with `suggestion.code`
   gets the exact text of its located lines (new side) as the "before", filled in by the
   `review` script from the file it already reads for the evidence check, never typed by the
@@ -175,7 +177,10 @@ is not, and the options, so it can be picked up cold.
   per run, all whole-file "no tests" majors that are arguably fair) or the agent approves its own
   findings. Options for 2.12: move verification into a `tars-review-verifier` subagent shared
   with `deep`; seed a case with plausible-but-wrong bait to measure whether verification catches
-  it; or leave it until `deep` shows the same.
+  it; or leave it until `deep` shows the same. **2.12:** `deep` verification (by the parent, which
+  did not raise the findings) dropped 0 in all 27 saved Junie runs, the 9 delegated ones included,
+  and 4 in the one Claude Code run (Haiku). So the model and tool matter more than who verifies.
+  Next option: the bait case, which tells "nothing to drop" from "approves everything".
 
 - **`standard` rarely reports minors and nits (from 2.11).** Of 105 findings in the run, 3 are
   minors and none a nit; `discount` E5 and `checkout` E6 were never found, and two minor seeds
@@ -192,6 +197,16 @@ is not, and the options, so it can be picked up cold.
   match (largest unwidened overlap across all entries first), or prefer an entry whose unwidened
   range contains the finding. Changes the agreed matching rule in testing.md, so it is a spec
   change; rescore the committed baselines after.
+
+- **Junie offers subagents only in some sessions (from 2.12).** In headless Junie 26.12.1 the
+  `deep` specialists ran in 9 of 30 evaluation runs (Subagents setting Auto) and 1 of 3 (Inherit);
+  the other runs said the specialists were unavailable and the main agent reviewed every area
+  itself, which the reply now names (`Reviewed in this agent, not by a specialist: …`). Known: the
+  setting chooses the subagents' model, `junie --help` has no switch, the review stays complete.
+  Not known: what makes a session offer them, and whether the interactive CLI or the IDE plugin
+  behaves the same. Options: ask JetBrains; try `--agent-location` or a project `.junie/agents/`
+  copy in a spike; have the `review` script record which areas ran in a specialist (a draft key,
+  schema 1.2), so the fallback is counted in every saved review.
 
 ## Open questions
 

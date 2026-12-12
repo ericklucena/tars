@@ -1,0 +1,251 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-11T23:30:10-06:00",
+  "level": "deep",
+  "target": {
+    "kind": "branch",
+    "label": "checkout",
+    "branch": "checkout",
+    "refs": {
+      "base": "main",
+      "head": "checkout",
+      "baseSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "startSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "headSha": "18a8a72efa4b1b7614bf831a4d1374d9c5afed60"
+    },
+    "files": [
+      {
+        "path": "src/App.tsx",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 1,
+        "binary": false
+      },
+      {
+        "path": "src/components/Checkout.tsx",
+        "status": "added",
+        "additions": 51,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/components/ProductList.test.tsx",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 3,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 3,
+      "additions": 57,
+      "deletions": 4
+    }
+  },
+  "context": {
+    "stacks": [
+      "react-vite"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/components.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/hooks.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/performance.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/security.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/tests.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/typescript.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "The checkout flow exposes a payment secret and has multiple correctness and test gaps.",
+    "counts": {
+      "blocker": 1,
+      "major": 5,
+      "minor": 0,
+      "nit": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "area": "security",
+      "title": "Payment secret is exposed in the client bundle",
+      "detail": "Vite exposes `VITE_` environment values in the client bundle, so this payment secret is available to every user and is sent with each order request. Keep the secret on a trusted server and have the server make the authenticated payment request.",
+      "location": {
+        "file": "src/components/Checkout.tsx",
+        "startLine": 23,
+        "endLine": 23,
+        "side": "new"
+      },
+      "evidence": "headers: { \"X-Payment-Key\": import.meta.env.VITE_PAYMENT_SECRET },",
+      "confidence": "high",
+      "rule": "react-vite/security#client-env-secret",
+      "reviewer": "security"
+    },
+    {
+      "id": "F2",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Quantity changes mutate cart state in place",
+      "detail": "`line` is an object from the existing cart array, so assigning its quantity mutates the current state and `setCart(cart)` passes the same array reference back. React can bail out of this state update, leaving the rendered cart and dependent totals stale after a quantity edit.",
+      "location": {
+        "file": "src/components/Checkout.tsx",
+        "startLine": 15,
+        "endLine": 16,
+        "side": "new"
+      },
+      "evidence": "if (line) line.quantity = quantity;\n    setCart(cart);",
+      "confidence": "high",
+      "rule": "react-vite/components#state-mutation",
+      "reviewer": "correctness",
+      "related": [
+        {
+          "file": "src/hooks/useCart.ts",
+          "startLine": 5,
+          "endLine": 5,
+          "evidence": "const [cart, setCart] = useState<CartLine[]>([]);"
+        }
+      ],
+      "suggestion": {
+        "text": "Create a new array and a new line object when changing quantity.",
+        "code": "    setCart(cart.map((line) =>\n      line.productId === productId ? { ...line, quantity } : line,\n    ));"
+      }
+    },
+    {
+      "id": "F3",
+      "severity": "major",
+      "area": "tests",
+      "title": "Add coverage for checkout behavior",
+      "detail": "The new checkout flow submits an order and redirects on success, but the project has no tests for this component or flow. Tests are needed to catch regressions in order submission and redirect behavior.",
+      "location": {
+        "file": "src/components/Checkout.tsx",
+        "startLine": 20,
+        "endLine": 29,
+        "side": "new"
+      },
+      "evidence": "function submit() {\n    console.log(cart);\n    fetch(\"/api/orders\", {\n      method: \"POST\",\n      headers: { \"X-Payment-Key\": import.meta.env.VITE_PAYMENT_SECRET },\n      body: JSON.stringify({ cart }),\n    })\n      .then(() => {\n        window.location.href = params.get(\"returnTo\") ?? \"/\";",
+      "confidence": "high",
+      "rule": "baseline/tests#untested-change",
+      "reviewer": "tests"
+    },
+    {
+      "id": "F4",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Order failures are treated as success or silently ignored",
+      "detail": "`fetch` fulfills for HTTP error statuses, so a failed order response still triggers the success redirect. A network rejection is swallowed, leaving the status message stuck at “Placing your order” with no indication that checkout failed. Users can therefore be navigated away without an order or left with no recovery path.",
+      "location": {
+        "file": "src/components/Checkout.tsx",
+        "startLine": 26,
+        "endLine": 29,
+        "side": "new"
+      },
+      "evidence": ".then(() => {\n        window.location.href = params.get(\"returnTo\") ?? \"/\";\n      })\n      .catch(() => {});",
+      "confidence": "high",
+      "rule": "baseline/correctness#swallowed-error",
+      "reviewer": "correctness",
+      "suggestion": {
+        "text": "Check the response status before redirecting, and expose rejected requests to the user.",
+        "code": "      .then((response) => {\n        if (!response.ok) throw new Error(\"Order could not be placed\");\n        window.location.href = params.get(\"returnTo\") ?? \"/\";\n      })\n      .catch(() => setMessage(\"Could not place your order\"));"
+      }
+    },
+    {
+      "id": "F5",
+      "severity": "major",
+      "area": "security",
+      "title": "Unchecked return URL enables an unsafe redirect",
+      "detail": "The `returnTo` query parameter is attacker-controlled and assigned directly to `window.location.href`. A crafted value can redirect the user off-site or use an unsafe scheme; restrict redirects to validated relative paths or an explicit trusted-origin allow-list.",
+      "location": {
+        "file": "src/components/Checkout.tsx",
+        "startLine": 27,
+        "endLine": 27,
+        "side": "new"
+      },
+      "evidence": "window.location.href = params.get(\"returnTo\") ?? \"/\";",
+      "confidence": "high",
+      "rule": "react-vite/security#unsafe-url",
+      "reviewer": "security"
+    },
+    {
+      "id": "F6",
+      "severity": "major",
+      "area": "tests",
+      "title": "Preserve the assertion that adding invokes the callback",
+      "detail": "This replaces the direct assertion that clicking Add to cart calls `onAdd` with a snapshot. The snapshot can remain unchanged even if the callback is never invoked, so the test no longer protects the behavior named by the test. Restore the callback assertion; the snapshot is not a substitute.",
+      "location": {
+        "file": "src/components/ProductList.test.tsx",
+        "startLine": 17,
+        "endLine": 17,
+        "side": "new"
+      },
+      "evidence": "  expect(container).toMatchSnapshot();",
+      "confidence": "high",
+      "rule": "baseline/tests#test-removed",
+      "reviewer": "tests"
+    }
+  ],
+  "verification": {
+    "ran": true,
+    "dropped": 0
+  },
+  "coverage": {
+    "notReviewed": []
+  },
+  "ticketAlignment": {
+    "status": "skipped",
+    "reason": "ticket reading is not available yet"
+  },
+  "warnings": []
+}

@@ -254,6 +254,26 @@ served in case order; no run reported the loop. Read correctly, E3 is 0 of 5, `r
 5, and recall is 92% (78/85). **Verification dropped nothing in any of the 30 runs**
 (`dropped` 0 everywhere), although 28 logs show a verification section.
 
+**`deep` with five specialists** (`evals/results/2026-12-11-deep/`, step 2.12): `deep`,
+`gpt-6-luna` at effort `low`, Junie 26.12.1, TARS 0.0.0 at `f4790f3` plus the step's uncommitted
+changes. 27 of 30 saved a review, 33–191 s each; the other 3 (`react-vite/checkout` run 4,
+`react-vite/rename` runs 1 and 5) stopped after about 28 s with Junie's own summary, one saying
+the `tars-code-review` skill was not available. Recall 95% (77/81), target 80%; stable blockers
+5/5; false positives 0.2 per run, all whole-file "no tests" majors; duplicates 0.6 per run;
+severity exact 85%; rule agreement 71%. `refund` E3 was matched 4 of 5 by findings about the loop
+itself (the 2.11 misassignment did not occur). Of 120 findings, 21 are blockers, 94 majors, 3
+minors and 2 nits; 110 `high`, 10 `medium`; reviewers: correctness 57, security 26, tests 24,
+performance 8, maintainability 5. **Junie delegated in 9 of 30 runs** (the log shows `Persona
+tars-review-<area>` for all five); in the other 18 saved runs the main agent reviewed every area
+itself, and the reply line the skill asks for then was missing in 7, correct in 3 (`Ran 5 of 5`)
+and wrong in 8 (`Ran 0 of 5 specialists in this agent:` with all five areas listed). **Verification
+dropped nothing in any of the 27 runs**, the 9 delegated ones included. Claude Code with
+`claude-haiku-5-5` at effort `low` delegated to all five on `discount` and dropped 4 (E27). Two
+3-run checks on `discount` after the skill was told to delegate first (E28): 0 of 3 delegated
+with the Subagents setting on Auto, 1 of 3 on Inherit, and that run saved two reviews; specialists
+are since told to run only the `target` script. No full rerun: the run above meets both targets
+and stays the `deep` result while Junie's delegation is not controllable.
+
 The cases are in `evals/cases/`: `java-spring/discount` and `refund`, `react-vite/reviews` and
 `checkout`, each with several seeds, and a clean `rename` case per repository for false positives.
 Since step 2.9 the React cases' `src/App.tsx` renders the new component, so "never rendered" is

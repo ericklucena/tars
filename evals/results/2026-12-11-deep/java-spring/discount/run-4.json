@@ -1,0 +1,253 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-11T23:12:52-06:00",
+  "level": "deep",
+  "target": {
+    "kind": "branch",
+    "label": "discount",
+    "branch": "discount",
+    "refs": {
+      "base": "main",
+      "head": "discount",
+      "baseSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "startSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "headSha": "58b69f1f9e75f488f825371d00f70e4ddd495a40"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/DiscountController.java",
+        "status": "added",
+        "additions": 25,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/DiscountRepository.java",
+        "status": "added",
+        "additions": 20,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/DiscountService.java",
+        "status": "added",
+        "additions": 30,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 3,
+      "additions": 75,
+      "deletions": 0
+    }
+  },
+  "context": {
+    "stacks": [
+      "java",
+      "java-spring"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/concurrency.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/correctness.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/performance.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/security.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/tests.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/data.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/maintainability.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/security.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/tests.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/web.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "Discount checkout has SQL injection, hidden failures, imprecise money math, an unbounded fetch, and no behavior tests.",
+    "counts": {
+      "blocker": 1,
+      "major": 4,
+      "minor": 0,
+      "nit": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "reviewer": "security",
+      "severity": "blocker",
+      "confidence": "high",
+      "area": "security",
+      "title": "Discount code is interpolated into SQL",
+      "location": {
+        "file": "src/main/java/example/orders/DiscountRepository.java",
+        "startLine": 17,
+        "endLine": 17,
+        "side": "new"
+      },
+      "evidence": "String sql = \"SELECT percent FROM discount WHERE code = '\" + code + \"'\";",
+      "rule": "java-spring/data#query-concatenation",
+      "detail": "`code` is supplied by the request and concatenated into the SQL statement, so a crafted discount code can alter the query. Bind it as a JDBC parameter instead.",
+      "suggestion": {
+        "text": "Use a parameterized query so the code is treated only as data.",
+        "code": "return jdbc.query(\"SELECT percent FROM discount WHERE code = ?\", (rs, n) -> rs.getDouble(\"percent\"), code).stream().findFirst();"
+      }
+    },
+    {
+      "id": "F2",
+      "reviewer": "performance",
+      "severity": "major",
+      "confidence": "medium",
+      "area": "performance",
+      "title": "Fetch only the first matching discount row",
+      "location": {
+        "file": "src/main/java/example/orders/DiscountRepository.java",
+        "startLine": 18,
+        "endLine": 18,
+        "side": "new"
+      },
+      "evidence": "return jdbc.query(sql, (rs, n) -> rs.getDouble(\"percent\")).stream().findFirst();",
+      "rule": "java-spring/data#unpaged-query",
+      "detail": "`JdbcTemplate.query` materializes every row matching the code before `findFirst()` is applied. The project shows no uniqueness constraint for discount codes, so duplicate rows can make each request load an unbounded result set just to use one value; enforce uniqueness or limit the database query to one row.",
+      "suggestion": {
+        "text": "Enforce uniqueness for discount codes or use a database-supported row limit so unused matches are not retrieved."
+      }
+    },
+    {
+      "id": "F3",
+      "reviewer": "tests",
+      "severity": "major",
+      "confidence": "high",
+      "area": "tests",
+      "title": "Discount behavior has no tests",
+      "location": {
+        "file": "src/main/java/example/orders/DiscountService.java",
+        "startLine": 21,
+        "endLine": 25,
+        "side": "new"
+      },
+      "evidence": "double percent = discounts.percentFor(code).orElse(0.0);\n            double total = order.total().doubleValue();\n            double discounted = total - total * Math.min(percent / 100, 0.15);\n            orders.updateTotal(orderId, java.math.BigDecimal.valueOf(discounted));\n            return orderService.get(orderId);",
+      "rule": "baseline/tests#untested-change",
+      "detail": "The new discount path determines how unknown codes, percentage limits, amount calculations, persistence updates, and failures behave, but the available orders tests cover only `OrderService`; there are no tests for the discount behavior. Regressions in this checkout behavior therefore have no test protection. The guideline's exception for an area with no tests does not apply because orders tests already exist."
+    },
+    {
+      "id": "F4",
+      "reviewer": "correctness",
+      "severity": "major",
+      "confidence": "high",
+      "area": "correctness",
+      "title": "Money is converted through floating point",
+      "location": {
+        "file": "src/main/java/example/orders/DiscountService.java",
+        "startLine": 22,
+        "endLine": 24,
+        "side": "new"
+      },
+      "evidence": "            double total = order.total().doubleValue();\n            double discounted = total - total * Math.min(percent / 100, 0.15);\n            orders.updateTotal(orderId, java.math.BigDecimal.valueOf(discounted));",
+      "rule": "java/correctness#money-as-double",
+      "detail": "Converting the exact order amount to `double` and back can introduce rounding errors in the persisted total. Since this is an order amount, that can produce incorrect monetary values on ordinary inputs.",
+      "suggestion": {
+        "text": "Keep the calculation in BigDecimal and apply an explicit scale and rounding policy appropriate to the currency."
+      }
+    },
+    {
+      "id": "F5",
+      "reviewer": "correctness",
+      "severity": "major",
+      "confidence": "high",
+      "area": "correctness",
+      "title": "Discount failures are silently reported as success",
+      "location": {
+        "file": "src/main/java/example/orders/DiscountService.java",
+        "startLine": 26,
+        "endLine": 27,
+        "side": "new"
+      },
+      "evidence": "        } catch (Exception e) {\n            return order;",
+      "rule": "baseline/correctness#swallowed-error",
+      "detail": "Any exception from discount lookup, total update, or the final reload is discarded and the original order is returned. Callers therefore receive an apparently successful response even when applying the discount failed, including when the update itself failed.",
+      "suggestion": {
+        "text": "Propagate the failure or translate it into an explicit error response; do not return the unmodified order as success.",
+        "code": "        } catch (Exception e) {\n            throw new IllegalStateException(\"Failed to apply discount\", e);"
+      }
+    }
+  ],
+  "verification": {
+    "ran": true,
+    "dropped": 0
+  },
+  "coverage": {
+    "notReviewed": []
+  },
+  "ticketAlignment": {
+    "status": "skipped",
+    "reason": "ticket reading is not available yet"
+  },
+  "warnings": []
+}

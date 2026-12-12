@@ -548,3 +548,45 @@ test("a worktree target reads the file on disk", () => {
   const r = run(["--draft", DRAFT, "--worktree"], dir);
   assert.equal(r.status, 0, r.stderr);
 });
+
+test("a deep save deletes the specialists' files and nothing else in the drafts folder", () => {
+  const dir = repo();
+  writeDraft(dir, draft({ level: "deep", findings: [finding({ reviewer: "correctness" })] }));
+  for (const f of ["review-security.json", "review-tests.json", "notes.json", "review-x.json"]) {
+    put(dir, `.tars/drafts/${f}`, "{}");
+  }
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.equal("leftover" in out, false);
+  assert.deepEqual(readdirSync(join(dir, ".tars/drafts")).sort(), ["notes.json", "review-x.json"]);
+});
+
+test("a deep save with no specialist files: exit 0 and no leftover", () => {
+  const dir = repo();
+  writeDraft(dir, draft({ level: "deep", findings: [finding({ reviewer: "correctness" })] }));
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal("leftover" in JSON.parse(r.stdout), false);
+});
+
+test("a standard save leaves the specialists' files alone", () => {
+  const dir = repo();
+  writeDraft(dir, draft());
+  put(dir, ".tars/drafts/review-security.json", "{}");
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(existsSync(join(dir, ".tars/drafts/review-security.json")));
+});
+
+test("a deep draft without reviewers is refused", () => {
+  const dir = repo();
+  writeDraft(dir, draft({ level: "deep" }));
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 1);
+  assert.match(
+    r.stderr,
+    /draft: findings\[0\]\.reviewer: deep findings name the specialist that raised them/,
+  );
+  assert.ok(existsSync(join(dir, DRAFT)));
+});
