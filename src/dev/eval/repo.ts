@@ -52,7 +52,7 @@ export async function copyBase(base: string, dir: string): Promise<void> {
  * inputs give the same commit hashes. The caller removes the folder.
  */
 export async function buildCaseRepo(
-  c: EvalCase,
+  c: Pick<EvalCase, "repo" | "name" | "description" | "deleted">,
   opts: { reposDir: string; casesDir: string; dest?: string },
 ): Promise<{ dir: string; branch: string }> {
   const dir = await realpath(opts.dest ?? (await mkdtemp(join(tmpdir(), "tars-eval-"))));

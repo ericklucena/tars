@@ -1,0 +1,4 @@
+**Test gaps: high 1.** Cart totals and threshold discounts have no tests.
+branch `cart-summary` against `main` · 3 files, +27 -2
+- **high** G1 `src/components/CartSummary.tsx:11-19` Cart totals and threshold discounts are untested · 2 tests
+Full report: `.tars/test-gaps/2026-12-12T13-44-18-cart-summary.md`

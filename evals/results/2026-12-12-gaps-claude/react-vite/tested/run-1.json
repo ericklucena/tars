@@ -1,0 +1,165 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-12T13:40:56-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "tested",
+    "branch": "tested",
+    "refs": {
+      "base": "main",
+      "head": "tested",
+      "baseSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "startSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "headSha": "1a5ef037ddfe0c46eafa5f4dc93bf64c2f169a37"
+    },
+    "files": [
+      {
+        "path": "src/utils/formatPrice.test.ts",
+        "status": "added",
+        "additions": 7,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/utils/formatPrice.ts",
+        "status": "added",
+        "additions": 3,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 2,
+      "additions": 10,
+      "deletions": 0
+    }
+  },
+  "context": {
+    "stacks": [
+      "react-vite"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/components.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/hooks.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/performance.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/security.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/tests.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/typescript.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "The happy path of formatPrice is tested; zero, negative and fractional-cent inputs are not.",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 2
+    }
+  },
+  "gaps": [
+    {
+      "id": "G1",
+      "risk": "low",
+      "title": "Fractional cents rounding is not tested",
+      "detail": "`toFixed(2)` rounds the euro value, but no test checks an input that is not a whole number of cents, so the rounding direction is unverified.",
+      "location": {
+        "file": "src/utils/formatPrice.ts",
+        "startLine": 2,
+        "endLine": 2
+      },
+      "evidence": "return `${(priceCents / 100).toFixed(2)} EUR`;",
+      "existing": [],
+      "tests": [
+        {
+          "name": "roundsFractionalCents",
+          "kind": "unit",
+          "file": "src/utils/formatPrice.test.ts",
+          "checks": "Setup: none. Action: call `formatPrice(1005)` and `formatPrice(1004.4)`. Expected: `\"10.05 EUR\"` and `\"10.04 EUR\"`."
+        }
+      ],
+      "changed": true
+    },
+    {
+      "id": "G2",
+      "risk": "low",
+      "title": "Zero and negative amounts are not tested",
+      "detail": "`formatPrice` formats every number the same way, but no test checks `0` or a negative amount, so the output for a refund or a free item is unverified.",
+      "location": {
+        "file": "src/utils/formatPrice.ts",
+        "startLine": 2,
+        "endLine": 2
+      },
+      "evidence": "return `${(priceCents / 100).toFixed(2)} EUR`;",
+      "existing": [
+        {
+          "file": "src/utils/formatPrice.test.ts",
+          "note": "covers 2500 and 5 only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "formatsZeroAndNegativeAmounts",
+          "kind": "unit",
+          "file": "src/utils/formatPrice.test.ts",
+          "checks": "Setup: none. Action: call `formatPrice(0)` and `formatPrice(-250)`. Expected: `\"0.00 EUR\"` and `\"-2.50 EUR\"`."
+        }
+      ],
+      "changed": true
+    }
+  ],
+  "coverage": {
+    "notReviewed": []
+  },
+  "warnings": []
+}

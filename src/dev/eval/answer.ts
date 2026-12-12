@@ -63,6 +63,25 @@ export function linesAfterBlock(
   return { after: rest.length, longest: Math.max(0, ...rest.map((l) => l.trim().length)) };
 }
 
+export const MAX_AFTER_LINE = 200;
+
+/**
+ * The problem with what follows the chat block, or `null`: no block, more than one line, a line
+ * over 200 characters, or any line when `none` names why there must be none.
+ */
+export function answerProblem(
+  block: { after: number; longest: number } | null,
+  none: string | null,
+): string | null {
+  if (block === null) return "no chat block in the answer";
+  if (block.after > 1) return `${block.after} lines after the block; at most 1`;
+  if (block.longest > MAX_AFTER_LINE) {
+    return `the line after the block is ${block.longest} characters; at most ${MAX_AFTER_LINE}`;
+  }
+  if (block.after > 0 && none !== null) return `a line after the block; none when ${none}`;
+  return null;
+}
+
 /** Writes `<base>.answer.txt` from `<base>.log`; true when there was an answer to write. */
 export async function writeAnswer(base: string, tool: Tool): Promise<boolean> {
   if (!existsSync(`${base}.log`)) return false;

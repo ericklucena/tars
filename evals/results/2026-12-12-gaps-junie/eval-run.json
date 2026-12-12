@@ -1,0 +1,112 @@
+{
+  "startedAt": "2026-12-12T19:39:11.443Z",
+  "finishedAt": "2026-12-12T19:45:58.311Z",
+  "skill": "test-gaps",
+  "tool": "junie",
+  "level": null,
+  "runs": 3,
+  "model": "gpt-6-luna",
+  "effort": "low",
+  "version": "Junie version: 26.12.1 (4289.3)",
+  "tars": "0.0.0",
+  "commit": "c13a78f0b686ccd351cfdcf53a642345cce88f20",
+  "dirty": true,
+  "cases": [
+    {
+      "repo": "java-spring",
+      "case": "refund",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 32.2
+        },
+        {
+          "run": 2,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 31.5
+        },
+        {
+          "run": 3,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 42
+        }
+      ]
+    },
+    {
+      "repo": "java-spring",
+      "case": "tested",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 34.8
+        },
+        {
+          "run": 2,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 23.7
+        },
+        {
+          "run": 3,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 44.8
+        }
+      ]
+    },
+    {
+      "repo": "react-vite",
+      "case": "cart-summary",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 37.2
+        },
+        {
+          "run": 2,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 33.7
+        },
+        {
+          "run": 3,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 30.5
+        }
+      ]
+    },
+    {
+      "repo": "react-vite",
+      "case": "tested",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 29.8
+        },
+        {
+          "run": 2,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 35.3
+        },
+        {
+          "run": 3,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 30.1
+        }
+      ]
+    }
+  ]
+}

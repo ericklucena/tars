@@ -12,6 +12,8 @@ test("taskText: Junie names the skill, Claude Code types the command", () => {
   assert.equal(taskText("claude", "review", "quick"), "/tars:tars-review quick branch");
   assert.equal(taskText("junie", "mr", null), "Use the tars-mr-description skill: branch");
   assert.equal(taskText("claude", "mr", null), "/tars:tars-mr-describe branch");
+  assert.equal(taskText("junie", "test-gaps", null), "Use the tars-test-gap-report skill: branch");
+  assert.equal(taskText("claude", "test-gaps", null), "/tars:tars-test-gaps branch");
 });
 
 test("claudeArgs, with and without effort", () => {

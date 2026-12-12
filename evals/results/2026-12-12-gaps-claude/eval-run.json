@@ -1,0 +1,64 @@
+{
+  "startedAt": "2026-12-12T19:39:14.434Z",
+  "finishedAt": "2026-12-12T19:40:58.230Z",
+  "skill": "test-gaps",
+  "tool": "claude",
+  "level": null,
+  "runs": 1,
+  "model": "claude-haiku-5-5",
+  "effort": "low",
+  "version": "2.1.346 (Claude Code)",
+  "tars": "0.0.0",
+  "commit": "c13a78f0b686ccd351cfdcf53a642345cce88f20",
+  "dirty": true,
+  "cases": [
+    {
+      "repo": "java-spring",
+      "case": "refund",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 35.1
+        }
+      ]
+    },
+    {
+      "repo": "java-spring",
+      "case": "tested",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 18.1
+        }
+      ]
+    },
+    {
+      "repo": "react-vite",
+      "case": "cart-summary",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 28.8
+        }
+      ]
+    },
+    {
+      "repo": "react-vite",
+      "case": "tested",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 21.3
+        }
+      ]
+    }
+  ]
+}

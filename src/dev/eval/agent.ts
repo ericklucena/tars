@@ -8,7 +8,7 @@ import type { Level } from "../../core/review/types.ts";
 import { UsageError } from "./results.ts";
 
 export type Tool = "junie" | "claude";
-export type Skill = "review" | "mr";
+export type Skill = "review" | "mr" | "test-gaps";
 
 /**
  * The task text. A Junie task cannot start with `/`, so it names the skill in words; Claude Code
@@ -19,6 +19,11 @@ export function taskText(tool: Tool, skill: Skill, level: Level | null): string 
     return tool === "junie"
       ? `Use the tars-code-review skill: ${level} branch`
       : `/tars:tars-review ${level} branch`;
+  }
+  if (skill === "test-gaps") {
+    return tool === "junie"
+      ? "Use the tars-test-gap-report skill: branch"
+      : "/tars:tars-test-gaps branch";
   }
   return tool === "junie"
     ? "Use the tars-mr-description skill: branch"

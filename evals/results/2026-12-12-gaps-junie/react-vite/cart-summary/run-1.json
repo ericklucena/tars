@@ -1,0 +1,152 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-12T13:43:15-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "cart-summary",
+    "branch": "cart-summary",
+    "refs": {
+      "base": "main",
+      "head": "cart-summary",
+      "baseSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "startSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "headSha": "5b147253f9729cd75962e1558ee4fe604e894456"
+    },
+    "files": [
+      {
+        "path": "src/api.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "binary": false
+      },
+      {
+        "path": "src/components/CartSummary.tsx",
+        "status": "added",
+        "additions": 25,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/components/ProductList.test.tsx",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 3,
+      "additions": 27,
+      "deletions": 2
+    }
+  },
+  "context": {
+    "stacks": [
+      "react-vite"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/components.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/hooks.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/performance.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/security.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/tests.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/typescript.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "Cart totals and threshold discounts have no tests.",
+    "counts": {
+      "high": 1,
+      "medium": 0,
+      "low": 0
+    }
+  },
+  "gaps": [
+    {
+      "id": "G1",
+      "risk": "high",
+      "title": "Cart totals and threshold discounts are untested",
+      "detail": "The new cart total calculation sums product prices by quantity and applies a 10% discount only when the subtotal is greater than 10000 cents, but no test reaches this behavior.",
+      "location": {
+        "file": "src/components/CartSummary.tsx",
+        "startLine": 11,
+        "endLine": 20
+      },
+      "evidence": "export function cartTotalCents(cart: CartLine[], products: Product[]): number {\n  const subtotal = cart.reduce((sum, line) => {\n    const product = products.find((p) => p.id === line.productId);\n    return sum + (product ? product.priceCents * line.quantity : 0);\n  }, 0);\n  if (subtotal > DISCOUNT_THRESHOLD_CENTS) {\n    return Math.round(subtotal - (subtotal * DISCOUNT_PERCENT) / 100);\n  }\n  return subtotal;\n}",
+      "existing": [],
+      "tests": [
+        {
+          "name": "calculatesCartTotalAndAppliesDiscountAboveThreshold",
+          "kind": "unit",
+          "file": "src/components/CartSummary.test.tsx",
+          "checks": "With products priced in cents and cart lines with quantities, call `cartTotalCents` for a subtotal exactly 10000 cents and then one above it; the first total remains undiscounted and the second is reduced by 10%.",
+          "code": "import { expect, test } from \"vitest\";\nimport { cartTotalCents } from \"./CartSummary\";\n\ntest(\"applies a discount only above the threshold\", () => {\n  const products = [{ id: \"p1\", name: \"Lamp\", priceCents: 5000 }];\n  expect(cartTotalCents([{ productId: \"p1\", quantity: 2 }], products)).toBe(10000);\n  expect(cartTotalCents([{ productId: \"p1\", quantity: 3 }], products)).toBe(13500);\n});"
+        },
+        {
+          "name": "ignoresCartLinesWithoutMatchingProducts",
+          "kind": "unit",
+          "file": "src/components/CartSummary.test.tsx",
+          "checks": "Include one cart line with no matching product and one valid line; `cartTotalCents` returns only the valid line's amount."
+        }
+      ],
+      "changed": true
+    }
+  ],
+  "coverage": {
+    "notReviewed": []
+  },
+  "warnings": []
+}

@@ -8,6 +8,8 @@ import { parseArgs, promisify } from "node:util";
 import type { Level } from "../core/review/types.ts";
 import { type Skill, type Tool, toolVersion } from "./eval/agent.ts";
 import { listCases, loadCase } from "./eval/case.ts";
+import { loadGapCase } from "./eval/gap-case.ts";
+import { checkGapResults, formatGapReport } from "./eval/gap-check.ts";
 import { loadMrCase } from "./eval/mr-case.ts";
 import { checkMrResults, formatMrReport } from "./eval/mr-check.ts";
 import { scoreResults, UsageError } from "./eval/results.ts";
@@ -16,12 +18,13 @@ import { formatReport, scoreLevels } from "./eval/score.ts";
 
 const exec = promisify(execFile);
 const LEVELS = ["quick", "standard", "deep"];
-const SKILLS = ["review", "mr"];
+const SKILLS = ["review", "mr", "test-gaps"];
 const TOOLS = ["junie", "claude"];
 
-/** The default `--out`: `evals/results/<date>-<level>[-claude]` or `<date>-mr-<tool>`. */
+/** The default `--out`: `evals/results/<date>-<level>[-claude]`, `<date>-mr-<tool>` or `<date>-gaps-<tool>`. */
 export function defaultOut(skill: Skill, tool: Tool, level: Level | null, date: string): string {
   if (skill === "mr") return `evals/results/${date}-mr-${tool}`;
+  if (skill === "test-gaps") return `evals/results/${date}-gaps-${tool}`;
   return `evals/results/${date}-${level}${tool === "claude" ? "-claude" : ""}`;
 }
 
@@ -70,15 +73,21 @@ async function main(): Promise<number> {
     const skill = values.skill as Skill;
     const tool = values.tool as Tool;
     const command = tool === "junie" ? values.junie : values.claude;
-    if (skill === "mr" && values.level !== undefined)
+    if (skill !== "review" && values.level !== undefined)
       throw new UsageError("--level applies to --skill review only");
     const levelText = values.level ?? "quick";
     if (!LEVELS.includes(levelText))
       throw new UsageError(`--level must be one of ${LEVELS.join(", ")}`);
-    const level = skill === "mr" ? null : (levelText as Level);
-    const runs = positive("--runs", values.runs ?? (skill === "mr" ? "3" : "5"));
+    const level = skill !== "review" ? null : (levelText as Level);
+    const runs = positive("--runs", values.runs ?? (skill === "review" ? "5" : "3"));
     const timeoutMs = positive("--timeout", values.timeout) * 60_000;
-    const casesDir = values.cases ?? (skill === "mr" ? "evals/mr-cases" : "evals/cases");
+    const casesDir =
+      values.cases ??
+      (skill === "mr"
+        ? "evals/mr-cases"
+        : skill === "test-gaps"
+          ? "evals/gap-cases"
+          : "evals/cases");
     const out = values.out ?? defaultOut(skill, tool, level, today());
     if ((await readdir(out).catch(() => [])).length > 0) throw new UsageError(`${out}: not empty`);
 
@@ -119,7 +128,9 @@ async function main(): Promise<number> {
       const c =
         skill === "mr"
           ? await loadMrCase(casesDir, repo, name)
-          : await loadCase(casesDir, repo, name);
+          : skill === "test-gaps"
+            ? await loadGapCase(casesDir, repo, name)
+            : await loadCase(casesDir, repo, name);
       const record = { repo, case: name, runs: [] as Manifest["cases"][number]["runs"] };
       manifest.cases.push(record);
       for (let k = 1; k <= runs; k++) {
@@ -150,6 +161,8 @@ async function main(): Promise<number> {
     if (saved) {
       if (skill === "mr") {
         process.stdout.write(formatMrReport(out, await checkMrResults(out, casesDir)));
+      } else if (skill === "test-gaps") {
+        process.stdout.write(formatGapReport(out, await checkGapResults(out, casesDir)));
       } else {
         const cases = await scoreResults(out, casesDir);
         process.stdout.write(`${formatReport(out, scoreLevels(cases), cases)}\n`);

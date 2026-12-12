@@ -1176,7 +1176,8 @@ diff and a rule. A test-gap report says what tests to write: places in the code,
 that no test reaches, so it can name code the change relies on and a review finding cannot
 anchor. A review finding and a gap may name the same code. Risk is not severity
 ([definitions](product.md#risk-in-a-test-gap-report)). Reading a review's `tests` findings as
-input would be an optional `review` key, a minor bump, left until the 3.7c runs show a need.
+input would be an optional `review` key, a minor bump, left until runs show a need; the 3.7d runs
+showed none (no case depends on a review).
 
 **Schema.** [schemas/test-gaps.v1.json](../../schemas/test-gaps.v1.json) describes the saved
 file `.tars/test-gaps/<timestamp>-<slug>.json` (the folder is written by the `test-gaps` script, 3.7a).
@@ -1314,7 +1315,7 @@ content (`extensions/tars/commands/tars-test-gaps.md`,
   target does not change (code the change relies on) and at most 15 in all; with more, the
   riskiest are kept and the `headline` says how many were left out. 1 to 3 suggested tests per
   gap; a `code` sketch only for the first test of each `high` gap, since it is text no script
-  checks. Tuned with the 3.7c runs.
+  checks. The 3.7d runs kept every limit (testing.md § Test-gap evaluation).
 - **Save and reply.** One repair after exit 1 (a gap that cannot be fixed is removed); a second
   exit 1 replies `TARS could not save the test-gap report:`, the stderr lines, and where the
   draft is kept; exit 2 replies `TARS: <first stderr line>`. The reply is the script's `chat`

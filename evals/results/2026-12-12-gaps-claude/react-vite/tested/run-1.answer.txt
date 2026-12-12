@@ -1,0 +1,9 @@
+**Test gaps: low 2.** The happy path of formatPrice is tested; zero, negative and fractional-cent inputs are not.
+branch `tested` against `main` · 2 files, +10 -0
+
+- **low** G1 `src/utils/formatPrice.ts:2` Fractional cents rounding is not tested · 1 test
+- **low** G2 `src/utils/formatPrice.ts:2` Zero and negative amounts are not tested · 1 test
+
+Full report: `.tars/test-gaps/2026-12-12T13-40-56-tested.md`
+
+The two suggested tests are not run yet. I did not execute the existing test suite, so the expected values in them are from reading the code, not from a run.

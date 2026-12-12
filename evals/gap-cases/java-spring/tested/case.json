@@ -1,0 +1,19 @@
+{
+  "description": "Count the orders, with a test.",
+  "expected": [],
+  "notGaps": [
+    {
+      "id": "N1",
+      "file": "src/main/java/example/orders/OrderService.java",
+      "startLine": 27,
+      "endLine": 29,
+      "evidence": "return orders.list(0, Integer.MAX_VALUE).size();",
+      "summary": "count is tested."
+    },
+    {
+      "id": "N2",
+      "file": "src/test/java/example/orders/OrderServiceTest.java",
+      "summary": "A test file is not a gap."
+    }
+  ]
+}

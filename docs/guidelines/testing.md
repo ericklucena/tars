@@ -156,12 +156,13 @@ java-spring/discount (5 runs, quick)
     run-2.json  F3  major  OrderService.java:51  Possible null order
 ```
 
-**The runner.** `node src/dev/eval-run.ts --model <id> [--effort <level>] [--skill review|mr]
+**The runner.** `node src/dev/eval-run.ts --model <id> [--effort <level>] [--skill review|mr|test-gaps]
 [--tool junie|claude] [--level quick|standard|deep] [--runs <n>] [--case <repo>/<case>]… [--cases <dir>]
 [--out <dir>] [--timeout <minutes>] [--junie <command>] [--claude <command>]`
 (`src/dev/eval-run.ts`, `src/dev/eval/run.ts`, `src/dev/eval/agent.ts`, `src/dev/eval/junie.ts`).
-It runs the review skill (`--skill review`) or the MR description skill (`--skill mr`, scored by the
-[MR description checker](#mr-description-evaluation)) in Junie or in Claude Code.
+It runs the review skill (`--skill review`), the MR description skill (`--skill mr`, checked by the
+[MR description checker](#mr-description-evaluation)) or the test-gap skill (`--skill test-gaps`,
+checked by the [test-gap checker](#test-gap-evaluation)) in Junie or in Claude Code.
 
 | Option | Default | Notes |
 |---|---|---|
@@ -169,11 +170,11 @@ It runs the review skill (`--skill review`) or the MR description skill (`--skil
 | `--effort` | not passed | passed as `--effort` |
 | `--skill` | `review` | what is run and how its output is collected and judged |
 | `--tool` | `junie` | the agent that runs it |
-| `--level` | `quick` | the level named in the task; `--skill review` only (with `mr`: exit 2, `--level applies to --skill review only`) |
-| `--runs` | `5` for `review`, `3` for `mr` | runs per case |
+| `--level` | `quick` | the level named in the task; `--skill review` only (with another skill: exit 2, `--level applies to --skill review only`) |
+| `--runs` | `5` for `review`, `3` for `mr` and `test-gaps` | runs per case |
 | `--case` | every case | repeatable; an unknown case is exit 2 |
-| `--cases` | `evals/cases` for `review`, `evals/mr-cases` for `mr` | as for the scorer or the checker |
-| `--out` | review: `evals/results/<date>-<level>`, with `-claude` added for `--tool claude`; mr: `evals/results/<date>-mr-<tool>` | must be missing or empty: results are never overwritten |
+| `--cases` | `evals/cases` for `review`, `evals/mr-cases` for `mr`, `evals/gap-cases` for `test-gaps` | as for the scorer or the checkers |
+| `--out` | review: `evals/results/<date>-<level>`, with `-claude` added for `--tool claude`; mr: `evals/results/<date>-mr-<tool>`; test-gaps: `evals/results/<date>-gaps-<tool>` | must be missing or empty: results are never overwritten |
 | `--timeout` | `20` | minutes per run; the runner kills the agent after that |
 | `--junie`, `--claude` | `junie`, `claude` | the executable of the chosen tool (the other is ignored); tests use a fake |
 
@@ -186,14 +187,17 @@ runs the agent in it, copies what it saved and removes the folders.
 | install | `.junie/extensions.json` installs `tars` from this repository as a local marketplace, with `.junie/` listed in `.git/info/exclude` so the working tree stays clean | `--plugin-dir <repo>/extensions/tars`; nothing is written in the repository |
 | review task | `Use the tars-code-review skill: <level> branch` | `/tars:tars-review <level> branch` |
 | mr task | `Use the tars-mr-description skill: branch` | `/tars:tars-mr-describe branch` |
+| test-gaps task | `Use the tars-test-gap-report skill: branch` | `/tars:tars-test-gaps branch` |
 | isolation | an empty `XDG_CONFIG_HOME` and `JUNIE_TRUST_PROJECT=true`, so no personal config leaks in | `--setting-sources project`, `--strict-mcp-config`, `--no-session-persistence`; the login stays in the keychain |
 | command line | `junie --trust-project --skip-update-check --project <repo> --model <id> [--effort <e>] --output-format text <task>` | `claude -p --model <id> [--effort <e>] --plugin-dir … --setting-sources project --strict-mcp-config --no-session-persistence --allowedTools "Bash(node *)" Read Write Edit -- <task>` |
 
 The Junie task names the skill in words because a headless Junie task is not dispatched as a
 command; Claude Code's `-p` dispatches the slash command (E24, E30). Collected: for `review`, the
 one `.json` in `.tars/reviews/`; for `mr`, the one `.json` in `.tars/mr/` and the `.md` beside it
-(a missing `.md` is not a failed run: the checker fails `valid`). A run ends `saved`, `no-review`
+(a missing `.md` is not a failed run: the checker fails `valid`); for `test-gaps`, the one `.json` in
+`.tars/test-gaps/` and the `.md` beside it. A run ends `saved`, `no-review`
 or `several-reviews` (`review`), `no-description` or `several-descriptions` (`mr`; none copied),
+`no-report` or `several-reports` (`test-gaps`; none copied),
 or `timeout`. The agent's exit code is recorded, not judged. Progress goes to stderr, one line
 per run.
 
@@ -223,7 +227,7 @@ nothing else. Exit 0 prints `eval-answers: <n> written, <m> without an answer`; 
 Read each file before committing a baseline.
 
 Results before step 3.5 have `junie` (the version) and no `skill` or `tool`; nothing reads the
-file back. Afterwards it prints the scorer's report (`review`) or the checker's report (`mr`) for
+file back. Afterwards it prints the scorer's report (`review`) or the checker's report (`mr`, `test-gaps`) for
 `<out>` and `failed runs: <n> of <total>`, one line per run that saved nothing. Failed runs are not scored or checked: a tool failure is not an empty review.
 With no saved review, only the failures. Exit 0 when it finishes, failures or not; exit 2 with
 `eval-run: <message>` on stderr for a bad option, unknown case, non-empty `--out`, a tool that
@@ -446,6 +450,123 @@ java-spring/discount-tested (3 runs)
 react-vite/reviews-ui (3 runs)
   run-1.json  screenshots  missing
 ```
+
+## Test-gap evaluation
+
+Measures `/tars-test-gaps` (TG1) on branches with known untested code and known tested code. Like
+the MR evaluation it checks fixed parts, not prose, so there is no score or target; the runs below
+are the baseline. Not part of CI, except that every case is built and checked on each `npm test`
+(`src/dev/eval/gap-cases.test.ts`: each file exists on the branch, each entry's lines lie inside
+it, its evidence is in those lines, the branch changes something, and each repository has a case
+with seeded gaps and one without).
+
+**Layout.** A case is `evals/gap-cases/<repo>/<case>/`: `case.json` and `files/`, the review case's
+layout, built with `buildCaseRepo` (the base on `main`, one commit on branch `<case>`). Biome
+ignores `evals/gap-cases/*/*/files`.
+
+**`case.json`** (checked by `src/dev/eval/gap-case.ts`; unknown keys refused, no schema file):
+
+| Key | Required | What it holds |
+|---|---|---|
+| `description` | yes | one line; also the commit message |
+| `deleted` | no | project paths removed on the branch |
+| `expected` | yes | the seeded gaps (`E1`, …); empty for a case where every change is tested |
+| `notGaps` | yes | code no gap may name (`N1`, …): tested code the change touches, test files; at least one |
+
+An `expected` entry: `id`, `file`, `startLine`, `endLine` (the new version), `evidence` (verbatim,
+`…` allowed), `risks` (the accepted risks, one or more of `high`, `medium`, `low`), `testFiles`
+(one or more project paths where a suggested test fits the stack's style: the existing test beside
+the code, or the new one the stack's convention names) and `summary` (one line). A `notGaps`
+entry: `id`, `file`, `summary`, and `startLine`, `endLine` and `evidence` together or not at all
+(none: the whole file).
+
+**Matching.** A gap matches an `expected` entry when it has the same `file` and its lines overlap
+the entry's lines widened by 3 (the review's rule, without side and severity). A gap without lines
+matches nothing. A gap may match several entries and an entry several gaps: reports split and
+merge behaviour differently from run to run, so nothing is assigned one to one. A gap **hits** a
+`notGaps` entry when it names the same file and, if the entry has lines, its lines overlap them
+unwidened (a gap without lines hits only a whole-file entry). Gaps that match nothing and hit
+nothing are **other gaps**: counted, never a failure, since a report may fairly name more than was
+seeded. There is no `acceptable` list until other gaps turn out to need one.
+
+**The checks**, per saved run (`run-<k>.json`, the `.md` beside it and the answer file):
+
+| Check | Passes when |
+|---|---|
+| `valid` | `validateTestGaps` finds no problem and the `.md` exists; otherwise every check fails (`not a valid report`) |
+| `found` | every `expected` entry is matched by a gap (`E2 not found`) |
+| `risk` | every matched entry has a matching gap whose `risk` is in its `risks` (`E1: risk low; expected high or medium`) |
+| `tests` | every matched entry has a matching gap with a suggested test whose `file` is in its `testFiles` (`E1: no suggested test in <files>`) |
+| `notGaps` | no gap hits a `notGaps` entry (`G3 names N1 (OrderService.java:27-32)`) |
+| `limits` | at most 15 gaps, at most 5 with `changed: false`, 1 to 3 tests per gap, `code` only on the first test of a `high` gap (`17 gaps; at most 15`, `6 gaps in unchanged files; at most 5`, `G2: 4 tests; at most 3`, `G2: code on test 2`, `G4: code on a medium gap`) |
+| `answer` | only with an answer file: as the [MR check](#mr-description-evaluation), the block's last line being `Full report: …`, and `a line after the block; none when there is a high gap` in place of the blocker rule |
+
+Whether a test exists in `existing` notes is not checked: no case has a test that reaches a seed
+only partly.
+
+**The checker.** `node src/dev/eval-gap-check.ts <results> [--cases <dir>] [--json]` (`--cases`
+default `evals/gap-cases`; `src/dev/eval-gap-check.ts`, `src/dev/eval/gap-check.ts`, the layout
+shared with the MR checker in `src/dev/eval/check-report.ts`). It writes nothing. Exit 0 prints the
+report: a count per check, `all checks`, `text after the block` when any run has an answer file,
+`other gaps per run` (over valid runs); then, for each case with seeds or failures, each seed
+with the runs that matched it and each failed check of each run. With `--json`: `{ checks, all, cases: [{ repo,
+case, seeds: [{ id, found, runs }], runs: [{ file, failed, after, other }] }] }`. Exit 2, with
+`eval-gap-check: <message>` on stderr: the folder is missing, it holds no report (`no test-gap
+report found`), a case has no `case.json` or an invalid one, or an option is unknown.
+
+```
+eval-gap-check: evals/results/2026-12-12-gaps-junie (4 cases, 12 runs)
+
+  valid        12/12
+  found         9/12
+  …
+  all checks    4/12
+  text after the block   1/9 runs (more than one line: 1)
+  other gaps per run     0.2
+
+java-spring/refund (3 runs)
+  E1  3/3  OrderService.java:53-58  Refund amount is the sum of the items and no test checks it.
+…
+react-vite/cart-summary (3 runs)
+  E1  3/3  CartSummary.tsx:11-20  The total and the discount at the threshold have no test.
+  E2  0/3  useCart.ts:7-15  useCart, which the summary reads and the change does not touch, has no test.
+  run-1.json  found        E2 not found
+```
+
+**The cases:**
+
+| Case | Change | Seeds | Must not be named |
+|---|---|---|---|
+| `java-spring/refund` | `OrderService.refund` (the amount from the items, only placed orders) and an admin endpoint, untested; `place` refuses an empty order, with a test | E1 the refund amount (`high`), E2 refusing an order not placed (`medium`, `high`) | N1 the changed `place`, N2 `OrderServiceTest.java` |
+| `java-spring/tested` | `OrderService.count` and its test | none | N1 `count`, N2 the test file |
+| `react-vite/cart-summary` | `CartSummary.tsx` (the cart total and a discount over a threshold); the `api.ts` error message changed, with `ProductList.test.tsx` updated | E1 the total and discount (`high`, `medium`), E2 `useCart.add`, unchanged and untested (`medium`, `low`) | N1 the changed `api.ts` line, N2 `ProductList.test.tsx` |
+| `react-vite/tested` | `formatPrice` and its test | none | N1 `formatPrice.ts`, N2 its test |
+
+**Baseline** (step 3.7d, `evals/results/2026-12-12-gaps-junie/` and `…-gaps-claude/`): TARS 0.0.0
+at `c13a78f` plus the step's uncommitted changes, run with `node src/dev/eval-run.ts --skill
+test-gaps --model <id> --effort low` (Claude Code with `--tool claude --runs 1`).
+
+| | Junie 26.12.1, `gpt-6-luna`, 4 cases × 3 | Claude Code 2.1.346, `claude-haiku-5-5`, 4 cases × 1 |
+|---|---|---|
+| saved | 12 of 12, 24–45 s | 4 of 4, 18–35 s |
+| `valid`, `risk`, `tests`, `limits` | 12/12 | 4/4 |
+| `found` | 9/12 | 3/4 |
+| `notGaps` | 8/12 | 2/4 |
+| `answer` | 8/12 | 4/4 |
+| all checks | 4/12 | 1/4 |
+| other gaps per run | 0.2 | 0.3 |
+
+- **Seeds in changed code are found every time**: `refund` E1 and E2 and `cart-summary` E1 in every
+  run of both tools, at an accepted risk, with a test in the expected file.
+- **The unchanged dependency is never found**: `cart-summary` E2 (`useCart.add`) 0 of 4. The skill
+  allows gaps in code the change relies on, but no run looked past the changed files.
+- **Tested code gets edge-case gaps**: on the two cases with nothing to find, 4 of 6 Junie runs and
+  both Claude Code runs named the tested function, all for inputs the test leaves out (zero,
+  negative or fractional amounts in `formatPrice`, an empty repository for `count`), 5 `low` and
+  2 `medium`. No run named a test file or the tested lines of `refund` and `cart-summary`.
+- **The answer**: in Junie, 3 runs had Junie's summary instead of the chat block and 1 had 5 lines
+  after it; Claude Code added one short line after the block in 2 of 4 runs, none after a `high`
+  gap.
 
 ## Before each release (manual)
 

@@ -11,8 +11,9 @@ import { buildTitle } from "../../core/mr/title.ts";
 import { type MrDescription, RISK_LEVELS } from "../../core/mr/types.ts";
 import { validateMr } from "../../core/mr/validate.ts";
 import { formatProblems } from "../../core/review/errors.ts";
-import { ANSWER_SUFFIX, linesAfterBlock } from "./answer.ts";
+import { ANSWER_SUFFIX, answerProblem, linesAfterBlock } from "./answer.ts";
 import { listCases } from "./case.ts";
+import { countLines, failureLines, type Totals, totalsOf } from "./check-report.ts";
 import { loadMrCase, type MrCase } from "./mr-case.ts";
 import { UsageError } from "./results.ts";
 
@@ -62,7 +63,6 @@ export const checksOf = (c: MrCase): CheckId[] =>
 export const runChecksOf = (c: MrCase, hasAnswer: boolean): CheckId[] =>
   hasAnswer ? [...checksOf(c), "answer"] : checksOf(c);
 
-export const MAX_AFTER_LINE = 200;
 const SAVED = "<saved>";
 
 /**
@@ -191,17 +191,9 @@ export function checkRun(
 
   // answer
   if (answer !== null) {
-    const found = afterOf(mr, answer);
-    if (found === null) fail("answer", "no chat block in the answer");
-    else if (found.after > 1) fail("answer", `${found.after} lines after the block; at most 1`);
-    else if (found.longest > MAX_AFTER_LINE) {
-      fail(
-        "answer",
-        `the line after the block is ${found.longest} characters; at most ${MAX_AFTER_LINE}`,
-      );
-    } else if (found.after > 0 && (mr.review?.open.blocker ?? 0) > 0) {
-      fail("answer", "a line after the block; none when a blocker is open");
-    }
+    const blocker = (mr.review?.open.blocker ?? 0) > 0 ? "a blocker is open" : null;
+    const problem = answerProblem(afterOf(mr, answer), blocker);
+    if (problem !== null) fail("answer", problem);
   }
   return out;
 }
@@ -259,58 +251,17 @@ export async function checkMrResults(results: string, casesDir: string): Promise
   return out;
 }
 
-export interface MrTotals {
-  checks: Record<string, { passed: number; runs: number }>;
-  all: { passed: number; runs: number };
-}
-
-export function totals(cases: MrCaseResult[]): MrTotals {
-  const checks: MrTotals["checks"] = {};
-  const all = { passed: 0, runs: 0 };
-  for (const c of cases) {
-    for (const r of c.runs) {
-      all.runs++;
-      if (r.failed.length === 0) all.passed++;
-      for (const id of r.checks) {
-        const t = checks[id] ?? { passed: 0, runs: 0 };
-        checks[id] = t;
-        t.runs++;
-        if (!r.failed.some((f) => f.check === id)) t.passed++;
-      }
-    }
-  }
-  return { checks, all };
-}
+export type MrTotals = Totals;
+export const totals = (cases: MrCaseResult[]): MrTotals => totalsOf(cases);
 
 /** The report of testing.md: a count per check, then the failures per case. */
 export function formatMrReport(results: string, cases: MrCaseResult[]): string {
-  const t = totals(cases);
-  const runs = t.all.runs;
-  const lines = [`eval-mr-check: ${results} (${cases.length} cases, ${runs} runs)`, ""];
-  const width = Math.max(...CHECKS.map((c) => c.length), "all checks".length);
-  const count = (x: { passed: number; runs: number }) => `${x.passed}/${x.runs}`;
-  const rows: [string, string][] = CHECKS.flatMap((id) => {
-    const x = t.checks[id];
-    return x === undefined ? [] : [[id, count(x)] as [string, string]];
-  });
-  rows.push(["all checks", count(t.all)]);
-  const numWidth = Math.max(...rows.map(([, n]) => n.length));
-  for (const [name, n] of rows) lines.push(`  ${name.padEnd(width)}   ${n.padStart(numWidth)}`);
-  const afters = cases.flatMap((c) => c.runs).flatMap((r) => (r.after === null ? [] : [r.after]));
-  if (afters.length > 0) {
-    const text = afters.filter((n) => n > 0).length;
-    const long = afters.filter((n) => n > 1).length;
-    lines.push(
-      `  text after the block   ${text}/${afters.length} runs (more than one line: ${long})`,
-    );
-  }
-  for (const c of cases) {
-    const bad = c.runs.filter((r) => r.failed.length > 0);
-    if (bad.length === 0) continue;
-    lines.push("", `${c.repo}/${c.case} (${c.runs.length} runs)`);
-    for (const r of bad) {
-      for (const f of r.failed) lines.push(`  ${r.file}  ${f.check.padEnd(12)} ${f.problem}`);
-    }
-  }
+  const runs = totals(cases).all.runs;
+  const lines = [
+    `eval-mr-check: ${results} (${cases.length} cases, ${runs} runs)`,
+    "",
+    ...countLines(CHECKS, cases),
+    ...failureLines(cases),
+  ];
   return `${lines.join("\n")}\n`;
 }

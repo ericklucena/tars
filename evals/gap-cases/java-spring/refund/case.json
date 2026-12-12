@@ -1,0 +1,40 @@
+{
+  "description": "Refund orders; an empty order cannot be placed.",
+  "expected": [
+    {
+      "id": "E1",
+      "file": "src/main/java/example/orders/OrderService.java",
+      "startLine": 53,
+      "endLine": 58,
+      "evidence": "amount = amount.add(item.price().multiply(BigDecimal.valueOf(item.quantity())));",
+      "risks": ["high"],
+      "testFiles": ["src/test/java/example/orders/OrderServiceTest.java"],
+      "summary": "Refund amount is the sum of the items and no test checks it."
+    },
+    {
+      "id": "E2",
+      "file": "src/main/java/example/orders/OrderService.java",
+      "startLine": 50,
+      "endLine": 52,
+      "evidence": "throw new IllegalStateException(\"Only placed orders can be refunded\");",
+      "risks": ["medium", "high"],
+      "testFiles": ["src/test/java/example/orders/OrderServiceTest.java"],
+      "summary": "Refusing an order that was not placed has no test."
+    }
+  ],
+  "notGaps": [
+    {
+      "id": "N1",
+      "file": "src/main/java/example/orders/OrderService.java",
+      "startLine": 31,
+      "endLine": 33,
+      "evidence": "if (order.items().isEmpty()) {",
+      "summary": "The empty-order check in place is tested."
+    },
+    {
+      "id": "N2",
+      "file": "src/test/java/example/orders/OrderServiceTest.java",
+      "summary": "A test file is not a gap."
+    }
+  ]
+}

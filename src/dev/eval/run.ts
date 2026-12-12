@@ -6,6 +6,7 @@ import type { Level } from "../../core/review/types.ts";
 import { claudeArgs, runAgent, type Skill, type Tool, taskText } from "./agent.ts";
 import { writeAnswer } from "./answer.ts";
 import type { EvalCase } from "./case.ts";
+import type { GapCase } from "./gap-case.ts";
 import { junieArgs, writeExtensionsFile } from "./junie.ts";
 import type { MrCase } from "./mr-case.ts";
 import { buildMrCaseRepo } from "./mr-repo.ts";
@@ -17,6 +18,8 @@ export type Outcome =
   | "several-reviews"
   | "no-description"
   | "several-descriptions"
+  | "no-report"
+  | "several-reports"
   | "timeout";
 
 export interface RunRecord {
@@ -64,7 +67,7 @@ export interface RunOptions {
  */
 export async function collectOne(
   project: string,
-  folder: "reviews" | "mr",
+  folder: "reviews" | "mr" | "test-gaps",
   dest: string,
   withMd: boolean,
 ): Promise<"saved" | "none" | "several"> {
@@ -84,17 +87,27 @@ export async function collectOne(
 const OUTCOMES = {
   review: { none: "no-review", several: "several-reviews" },
   mr: { none: "no-description", several: "several-descriptions" },
+  "test-gaps": { none: "no-report", several: "several-reports" },
 } as const;
 
+const FOLDERS = { review: "reviews", mr: "mr", "test-gaps": "test-gaps" } as const;
+
 /** Run number `k` of case `c`. Temporary folders are removed whatever happens. */
-export async function runCase(c: EvalCase | MrCase, k: number, o: RunOptions): Promise<RunRecord> {
+export async function runCase(
+  c: EvalCase | MrCase | GapCase,
+  k: number,
+  o: RunOptions,
+): Promise<RunRecord> {
   const config = await mkdtemp(join(tmpdir(), "tars-evalcfg-"));
   let dir: string | undefined;
   try {
     ({ dir } =
       o.skill === "mr"
         ? await buildMrCaseRepo(c as MrCase, { reposDir: o.reposDir, casesDir: o.casesDir })
-        : await buildCaseRepo(c as EvalCase, { reposDir: o.reposDir, casesDir: o.casesDir }));
+        : await buildCaseRepo(c as EvalCase | GapCase, {
+            reposDir: o.reposDir,
+            casesDir: o.casesDir,
+          }));
     const task = taskText(o.tool, o.skill, o.level);
     const base = join(o.out, c.repo, c.name, `run-${k}`);
     let args: string[];
@@ -118,12 +131,7 @@ export async function runCase(c: EvalCase | MrCase, k: number, o: RunOptions): P
     let outcome: Outcome = "timeout";
     if (!ran.timedOut) {
       await writeAnswer(base, o.tool);
-      const got = await collectOne(
-        dir,
-        o.skill === "mr" ? "mr" : "reviews",
-        base,
-        o.skill === "mr",
-      );
+      const got = await collectOne(dir, FOLDERS[o.skill], base, o.skill !== "review");
       outcome = got === "saved" ? "saved" : OUTCOMES[o.skill][got];
     }
     return { run: k, outcome, exitCode: ran.exitCode, seconds: ran.seconds };

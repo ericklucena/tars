@@ -1,0 +1,4 @@
+**Test gaps: low 1.** The zero-price boundary is not tested.
+branch `tested` against `main` · 2 files, +10 -0
+- **low** G1 `src/utils/formatPrice.ts:1-2` Zero cents formatting is not covered · 1 test
+Full report: `.tars/test-gaps/2026-12-12T13-45-54-tested.md`

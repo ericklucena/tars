@@ -1,0 +1,9 @@
+**Test gaps: low 1.** Zero and negative cent values are not covered.
+branch `tested` against `main` · 2 files, +10 -0
+- **low** G1 `src/utils/formatPrice.ts:2` Zero and negative amounts are untested · 1 test
+Full report: `.tars/test-gaps/2026-12-12T13-44-47-tested.md`
+### Changes
+- Generated and validated the branch test-gap report.
+- Identified missing coverage for zero and negative cent values.
+### Verification
+- The test-gap script completed successfully.

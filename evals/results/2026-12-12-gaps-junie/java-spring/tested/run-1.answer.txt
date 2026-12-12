@@ -1,0 +1,6 @@
+No test gaps found; the changed behavior is covered by a test.
+### Changes
+- Generated the branch test-gap report for `tested` against `main`.
+- Saved the full report at `.tars/test-gaps/2026-12-12T13-41-23-tested.md`.
+### Verification
+- The test-gap report script completed successfully with zero gaps.

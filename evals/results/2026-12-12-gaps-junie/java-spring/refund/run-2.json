@@ -1,0 +1,200 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-12T13:40:10-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "refund",
+    "branch": "refund",
+    "refs": {
+      "base": "main",
+      "head": "refund",
+      "baseSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "startSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "headSha": "6d94c8b337df28d2f246f01148e10fed259df9bd"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/OrderController.java",
+        "status": "modified",
+        "additions": 7,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/OrderService.java",
+        "status": "modified",
+        "additions": 18,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/example/orders/OrderServiceTest.java",
+        "status": "modified",
+        "additions": 11,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 3,
+      "additions": 36,
+      "deletions": 0
+    }
+  },
+  "context": {
+    "stacks": [
+      "java",
+      "java-spring"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/concurrency.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/correctness.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/performance.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/security.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/tests.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/data.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/maintainability.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/security.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/tests.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/web.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "Refund calculation and authorization behavior have no tests.",
+    "counts": {
+      "high": 2,
+      "medium": 0,
+      "low": 0
+    }
+  },
+  "gaps": [
+    {
+      "id": "G1",
+      "risk": "high",
+      "title": "Refund endpoint admin authorization is untested",
+      "detail": "The new refund route is restricted to ADMIN, but there is no controller or security test confirming admins can use it and other roles are denied.",
+      "location": {
+        "file": "src/main/java/example/orders/OrderController.java",
+        "startLine": 48,
+        "endLine": 51
+      },
+      "evidence": "@PreAuthorize(\"hasRole('ADMIN')\")\n    @PostMapping(\"/{id}/refund\")\n    public BigDecimal refund(@PathVariable long id) {\n        return service.refund(id);",
+      "existing": [],
+      "tests": [
+        {
+          "name": "refundEndpointRequiresAdminRole",
+          "kind": "integration",
+          "file": "src/test/java/example/orders/OrderControllerTest.java",
+          "checks": "A request to POST /orders/{id}/refund with an ADMIN principal succeeds and returns the refund amount; a USER principal is forbidden."
+        }
+      ],
+      "changed": true
+    },
+    {
+      "id": "G2",
+      "risk": "high",
+      "title": "Refund amount and state transition are untested",
+      "detail": "No test reaches the new refund path, so incorrect line-item totals, status updates, or acceptance of non-placed orders could go unnoticed.",
+      "location": {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "startLine": 48,
+        "endLine": 58
+      },
+      "evidence": "BigDecimal amount = BigDecimal.ZERO;\n        for (OrderItem item : order.items()) {\n            amount = amount.add(item.price().multiply(BigDecimal.valueOf(item.quantity())));\n        }\n        orders.updateStatus(id, \"REFUNDED\");\n        return amount;",
+      "existing": [
+        {
+          "file": "src/test/java/example/orders/OrderServiceTest.java",
+          "note": "covers place and cancel paths, but does not call refund"
+        }
+      ],
+      "tests": [
+        {
+          "name": "refundsPlacedOrderAndReturnsItemTotal",
+          "kind": "unit",
+          "file": "src/test/java/example/orders/OrderServiceTest.java",
+          "checks": "A placed order with multiple items, including quantity greater than one. `refund` returns the sum of each price multiplied by its quantity and updates the order to REFUNDED.",
+          "code": "@Test\n    void refundsPlacedOrderAndReturnsItemTotal() {\n        when(orders.find(7)).thenReturn(Optional.of(order(\"PLACED\")));\n        when(items.forOrder(7)).thenReturn(List.of(item()));\n        assertEquals(new BigDecimal(\"40.00\"), service.refund(7));\n        verify(orders).updateStatus(7, \"REFUNDED\");\n    }"
+        },
+        {
+          "name": "refundRefusesAnOrderThatWasNotPlaced",
+          "kind": "unit",
+          "file": "src/test/java/example/orders/OrderServiceTest.java",
+          "checks": "An order in NEW status. `refund` throws IllegalStateException and does not update its status."
+        }
+      ],
+      "changed": true
+    }
+  ],
+  "coverage": {
+    "notReviewed": []
+  },
+  "warnings": []
+}

@@ -1,0 +1,218 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-12T13:40:34-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "cart-summary",
+    "branch": "cart-summary",
+    "refs": {
+      "base": "main",
+      "head": "cart-summary",
+      "baseSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "startSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "headSha": "5b147253f9729cd75962e1558ee4fe604e894456"
+    },
+    "files": [
+      {
+        "path": "src/api.ts",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "binary": false
+      },
+      {
+        "path": "src/components/CartSummary.tsx",
+        "status": "added",
+        "additions": 25,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/components/ProductList.test.tsx",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 3,
+      "additions": 27,
+      "deletions": 2
+    }
+  },
+  "context": {
+    "stacks": [
+      "react-vite"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/components.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/hooks.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/performance.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/security.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/tests.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/typescript.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "The new cart total's discount has no test.",
+    "counts": {
+      "high": 1,
+      "medium": 2,
+      "low": 1
+    }
+  },
+  "gaps": [
+    {
+      "id": "G1",
+      "risk": "high",
+      "title": "The 10% discount over the threshold is untested",
+      "detail": "`cartTotalCents` takes 10% off any subtotal above 10000 cents. No test checks the discounted total, so a wrong percentage or a dropped discount would reach customers unnoticed.",
+      "location": {
+        "file": "src/components/CartSummary.tsx",
+        "startLine": 16,
+        "endLine": 18
+      },
+      "evidence": "return Math.round(subtotal - (subtotal * DISCOUNT_PERCENT) / 100);",
+      "existing": [],
+      "tests": [
+        {
+          "name": "appliesTenPercentDiscountAboveThreshold",
+          "kind": "unit",
+          "file": "src/components/CartSummary.test.tsx",
+          "checks": "One line with priceCents 6000 and quantity 2 (subtotal 12000). `cartTotalCents` returns 10800.",
+          "code": "test(\"applies a 10% discount above the threshold\", () => {\n  const products = [{ id: \"p1\", name: \"Lamp\", priceCents: 6000 }];\n  expect(cartTotalCents([{ productId: \"p1\", quantity: 2 }], products)).toBe(10800);\n});"
+        },
+        {
+          "name": "roundsDiscountedTotalToWholeCents",
+          "kind": "unit",
+          "file": "src/components/CartSummary.test.tsx",
+          "checks": "A subtotal above the threshold whose discount is fractional, such as 10001 cents. `cartTotalCents` returns a whole number of cents (9001)."
+        }
+      ],
+      "changed": true
+    },
+    {
+      "id": "G2",
+      "risk": "medium",
+      "title": "The threshold boundary is untested",
+      "detail": "The discount applies only when the subtotal is strictly greater than 10000 cents. A subtotal of exactly 10000 must stay undiscounted; a change from `>` to `>=` would go unnoticed.",
+      "location": {
+        "file": "src/components/CartSummary.tsx",
+        "startLine": 16,
+        "endLine": 16
+      },
+      "evidence": "if (subtotal > DISCOUNT_THRESHOLD_CENTS) {",
+      "existing": [],
+      "tests": [
+        {
+          "name": "doesNotDiscountSubtotalExactlyAtThreshold",
+          "kind": "unit",
+          "file": "src/components/CartSummary.test.tsx",
+          "checks": "A subtotal of exactly 10000 cents. `cartTotalCents` returns 10000."
+        }
+      ],
+      "changed": true
+    },
+    {
+      "id": "G3",
+      "risk": "medium",
+      "title": "The rendered total is untested",
+      "detail": "`CartSummary` formats the total in euros with two decimals and the EUR suffix. Nothing renders it, so a formatting change would pass unnoticed.",
+      "location": {
+        "file": "src/components/CartSummary.tsx",
+        "startLine": 23,
+        "endLine": 24
+      },
+      "evidence": "return <p>Total: {(total / 100).toFixed(2)} EUR</p>;",
+      "existing": [],
+      "tests": [
+        {
+          "name": "showsDiscountedTotalInEuros",
+          "kind": "unit",
+          "file": "src/components/CartSummary.test.tsx",
+          "checks": "Render with a cart whose subtotal is 12000 cents. The screen shows \"Total: 108.00 EUR\"."
+        }
+      ],
+      "changed": true
+    },
+    {
+      "id": "G4",
+      "risk": "low",
+      "title": "Cart lines for unknown products are ignored",
+      "detail": "A cart line whose product is missing from `products` adds nothing to the subtotal. No test pins that behavior.",
+      "location": {
+        "file": "src/components/CartSummary.tsx",
+        "startLine": 13,
+        "endLine": 14
+      },
+      "evidence": "return sum + (product ? product.priceCents * line.quantity : 0);",
+      "existing": [],
+      "tests": [
+        {
+          "name": "ignoresLinesWithUnknownProduct",
+          "kind": "unit",
+          "file": "src/components/CartSummary.test.tsx",
+          "checks": "A cart with one line for a product not in `products`. `cartTotalCents` returns 0."
+        }
+      ],
+      "changed": true
+    }
+  ],
+  "coverage": {
+    "notReviewed": []
+  },
+  "warnings": []
+}

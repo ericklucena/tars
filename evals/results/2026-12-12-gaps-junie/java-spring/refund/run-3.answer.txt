@@ -1,0 +1,5 @@
+**Test gaps: high 1 · medium 1.** Refund calculation, status validation, and admin-only access are untested.
+branch `refund` against `main` · 3 files, +36 -0
+- **high** G1 `src/main/java/example/orders/OrderService.java:53-58` Refund amount and status transition are untested · 1 test
+- **medium** G2 `src/main/java/example/orders/OrderService.java:50-52` Refund rejection and endpoint authorization are untested · 2 tests
+Full report: `.tars/test-gaps/2026-12-12T13-40-52-refund.md`

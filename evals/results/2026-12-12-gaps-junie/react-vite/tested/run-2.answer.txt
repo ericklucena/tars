@@ -1,0 +1,7 @@
+Test gaps identified for branch `tested` against `main`.
+### Changes
+- Generated the test-gap report for the branch.
+- Identified one medium-risk gap: fractional-cent rounding lacks coverage.
+- Full report: `.tars/test-gaps/2026-12-12T13-45-21-tested.md`.
+### Verification
+- TARS test-gap report script completed successfully.

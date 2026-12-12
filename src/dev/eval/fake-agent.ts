@@ -3,6 +3,7 @@
 // FAKE_JUNIE_MODE: comma-separated modes, one per call (the last repeats):
 //   save | none | two | sleep | exit3 (saves, then exits 3)
 //   answer (prints a TASK RESULT section naming the project folder)
+//   gaps | gaps-two (a test-gap report and its Markdown, or two)
 //   mr | mr-two | mr-nomd (an MR description, two, or the JSON only)
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -60,7 +61,17 @@ function saveMr(name: string, md: boolean): void {
   if (md) writeFileSync(join(dir, `${name}.md`), read("../../core/mr/render/expected/full.md"));
 }
 
+function saveGaps(name: string): void {
+  const read = (p: string) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), "utf8");
+  const dir = join(project, ".tars", "test-gaps");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, `${name}.json`), read("../../core/test-gaps/vectors/full.json"));
+  writeFileSync(join(dir, `${name}.md`), read("../../core/test-gaps/render/expected/full.md"));
+}
+
 process.stdout.write("fake junie output\n");
+if (mode === "gaps" || mode === "gaps-two") saveGaps("2026-01-01T00-00-00-a");
+if (mode === "gaps-two") saveGaps("2026-01-01T00-00-01-a");
 if (mode === "answer") {
   process.stdout.write(`\u001b[1mTASK RESULT\u001b[0m\nDone in ${project}/.tars/x.md\n`);
 }

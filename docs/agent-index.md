@@ -106,9 +106,10 @@ the steps in [plan.md](plan.md) create them.
 | Fixture bases | `evals/repos/` |
 | Seeded cases (a case file and the changed files for each) | `evals/cases/` |
 | MR description cases (branch, commits, config, review) | `evals/mr-cases/` |
-| Code | `src/dev/eval/` (case loader, repository builder, matcher, scores, agent (Junie, Claude Code) and run helpers, fake agent), `src/dev/eval-score.ts`, `src/dev/eval-run.ts`; the final answer of a run: `src/dev/eval/answer.ts`, `src/dev/eval-answers.ts`; MR descriptions: `src/dev/eval/mr-case.ts`, `src/dev/eval/mr-repo.ts`, `src/dev/eval/mr-check.ts`, `src/dev/eval/mr-fixtures.ts`, `src/dev/eval-mr-check.ts` |
+| Test-gap cases (seeded gaps and code no gap may name) | `evals/gap-cases/` |
+| Code | `src/dev/eval/` (case loader, repository builder, matcher, scores, agent (Junie, Claude Code) and run helpers, fake agent), `src/dev/eval-score.ts`, `src/dev/eval-run.ts`; the final answer of a run: `src/dev/eval/answer.ts`, `src/dev/eval-answers.ts`; MR descriptions: `src/dev/eval/mr-case.ts`, `src/dev/eval/mr-repo.ts`, `src/dev/eval/mr-check.ts`, `src/dev/eval/mr-fixtures.ts`, `src/dev/eval-mr-check.ts`; test gaps: `src/dev/eval/gap-case.ts`, `src/dev/eval/gap-check.ts`, `src/dev/eval/gap-fixtures.ts`, `src/dev/eval-gap-check.ts`; the report layout both checkers share: `src/dev/eval/check-report.ts` |
 | Results (committed baselines, with each run's answer) | `evals/results/` |
-| Guidelines | [testing.md](guidelines/testing.md) § Evaluation suite and § MR description evaluation, [product.md](guidelines/product.md) N1 |
+| Guidelines | [testing.md](guidelines/testing.md) § Evaluation suite, § MR description evaluation and § Test-gap evaluation, [product.md](guidelines/product.md) N1 |
 
 ### Output
 

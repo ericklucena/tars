@@ -1,0 +1,3 @@
+**No test gaps found.** Every changed behavior has a test.
+branch `tested` against `main` · 2 files, +10 -0
+Full report: `.tars/test-gaps/2026-12-12T13-41-52-tested.md`

@@ -1,0 +1,164 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-12T13:40:06-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "tested",
+    "branch": "tested",
+    "refs": {
+      "base": "main",
+      "head": "tested",
+      "baseSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "startSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "headSha": "7035f21610f3012739fa3a8362cb5504118b1584"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/OrderService.java",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/example/orders/OrderServiceTest.java",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 2,
+      "additions": 10,
+      "deletions": 0
+    }
+  },
+  "context": {
+    "stacks": [
+      "java",
+      "java-spring"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/concurrency.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/correctness.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/performance.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/security.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/tests.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/data.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/maintainability.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/security.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/tests.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/web.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "The new count() is tested for two orders only; an empty repository is not covered.",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    }
+  },
+  "gaps": [
+    {
+      "id": "G1",
+      "risk": "low",
+      "title": "count() on an empty repository is not checked",
+      "detail": "`count` returns the size of the list the repository gives back. The only test uses two orders, so a zero result, which is the first thing a new shop sees, is not checked.",
+      "location": {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "startLine": 27,
+        "endLine": 29
+      },
+      "evidence": "return orders.list(0, Integer.MAX_VALUE).size();",
+      "existing": [
+        {
+          "file": "src/test/java/example/orders/OrderServiceTest.java",
+          "note": "countIsTheNumberOfOrders covers two orders only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "countIsZeroWhenThereAreNoOrders",
+          "kind": "unit",
+          "file": "src/test/java/example/orders/OrderServiceTest.java",
+          "checks": "The repository lists no orders for page 0 with the maximum size. `count()` returns 0."
+        }
+      ],
+      "changed": true
+    }
+  ],
+  "coverage": {
+    "notReviewed": []
+  },
+  "warnings": []
+}

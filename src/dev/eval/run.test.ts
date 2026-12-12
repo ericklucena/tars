@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { loadCase } from "./case.ts";
 import { fakeAgent } from "./fake-agent-setup.ts";
+import { loadGapCase } from "./gap-case.ts";
 import { marketplaceId } from "./junie.ts";
 import { loadMrCase } from "./mr-case.ts";
 import { formatFailures, type Manifest, runCase } from "./run.ts";
@@ -12,14 +13,19 @@ import { formatFailures, type Manifest, runCase } from "./run.ts";
 async function go(
   mode: string,
   timeoutMs = 30_000,
-  { skill = "review", tool = "junie" }: { skill?: "review" | "mr"; tool?: "junie" | "claude" } = {},
+  {
+    skill = "review",
+    tool = "junie",
+  }: { skill?: "review" | "mr" | "test-gaps"; tool?: "junie" | "claude" } = {},
 ) {
   const f = fakeAgent(mode);
   const out = mkdtempSync(join(tmpdir(), "tars-out-"));
   const c =
     skill === "mr"
       ? await loadMrCase("evals/mr-cases", "react-vite", "reviews-ui")
-      : await loadCase("evals/cases", "java-spring", "rename");
+      : skill === "test-gaps"
+        ? await loadGapCase("evals/gap-cases", "react-vite", "tested")
+        : await loadCase("evals/cases", "java-spring", "rename");
   // A private TMPDIR, so folders other test files make in parallel are not counted.
   const scratch = mkdtempSync(join(tmpdir(), "tars-scratch-"));
   const saved = { ...process.env };
@@ -33,14 +39,16 @@ async function go(
     r = await runCase(c, 1, {
       root: resolve("."),
       reposDir: "evals/repos",
-      casesDir: skill === "mr" ? "evals/mr-cases" : "evals/cases",
+      casesDir: { review: "evals/cases", mr: "evals/mr-cases", "test-gaps": "evals/gap-cases" }[
+        skill
+      ],
       out,
       skill,
       tool,
       command: f.command,
       model: "m",
       effort: "low",
-      level: skill === "mr" ? null : "quick",
+      level: skill === "review" ? "quick" : null,
       timeoutMs,
     });
   } finally {
@@ -51,6 +59,7 @@ async function go(
 }
 
 const dir = (out: string) => join(out, "java-spring", "rename");
+const gapDir = (out: string) => join(out, "react-vite", "tested");
 const mrDir = (out: string) => join(out, "react-vite", "reviews-ui");
 
 test("saved: the review, the log and how Junie was called", async () => {
@@ -164,4 +173,26 @@ test("the answer file: the scrubbed final answer, only when there is one", async
   const slow = await go("sleep", 1_000);
   assert.equal(slow.r.outcome, "timeout");
   assert.equal(existsSync(join(dir(slow.out), "run-1.answer.txt")), false);
+});
+
+test("test gaps through Junie and Claude Code: the task, the report and its Markdown", async () => {
+  const junie = await go("gaps", 30_000, { skill: "test-gaps" });
+  assert.equal(junie.r.outcome, "saved");
+  assert.ok(existsSync(join(gapDir(junie.out), "run-1.json")));
+  assert.ok(existsSync(join(gapDir(junie.out), "run-1.md")));
+  const call = JSON.parse(readFileSync(junie.f.record, "utf8").trim());
+  assert.equal(call.args.at(-1), "Use the tars-test-gap-report skill: branch");
+  const claude = await go("gaps", 30_000, { skill: "test-gaps", tool: "claude" });
+  assert.equal(claude.r.outcome, "saved");
+  const cc = JSON.parse(readFileSync(claude.f.record, "utf8").trim());
+  assert.equal(cc.args.at(-1), "/tars:tars-test-gaps branch");
+});
+
+test("test gap outcomes: two reports, none, a review is not one, timeout", async () => {
+  const two = await go("gaps-two", 30_000, { skill: "test-gaps" });
+  assert.equal(two.r.outcome, "several-reports");
+  assert.equal(existsSync(join(gapDir(two.out), "run-1.json")), false);
+  assert.equal((await go("none", 30_000, { skill: "test-gaps" })).r.outcome, "no-report");
+  assert.equal((await go("save", 30_000, { skill: "test-gaps" })).r.outcome, "no-report");
+  assert.equal((await go("sleep", 300, { skill: "test-gaps" })).r.outcome, "timeout");
 });

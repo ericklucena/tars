@@ -1,0 +1,40 @@
+{
+  "description": "Show the cart total, with a discount over a threshold.",
+  "expected": [
+    {
+      "id": "E1",
+      "file": "src/components/CartSummary.tsx",
+      "startLine": 11,
+      "endLine": 20,
+      "evidence": "if (subtotal > DISCOUNT_THRESHOLD_CENTS) {",
+      "risks": ["high", "medium"],
+      "testFiles": ["src/components/CartSummary.test.tsx"],
+      "summary": "The total and the discount at the threshold have no test."
+    },
+    {
+      "id": "E2",
+      "file": "src/hooks/useCart.ts",
+      "startLine": 7,
+      "endLine": 15,
+      "evidence": "line.productId === productId ? { ...line, quantity: line.quantity + 1 } : line,",
+      "risks": ["medium", "low"],
+      "testFiles": ["src/hooks/useCart.test.ts"],
+      "summary": "useCart, which the summary reads and the change does not touch, has no test."
+    }
+  ],
+  "notGaps": [
+    {
+      "id": "N1",
+      "file": "src/api.ts",
+      "startLine": 12,
+      "endLine": 12,
+      "evidence": "Could not load the products (HTTP ${response.status})",
+      "summary": "The new message is checked by ProductList.test.tsx."
+    },
+    {
+      "id": "N2",
+      "file": "src/components/ProductList.test.tsx",
+      "summary": "A test file is not a gap."
+    }
+  ]
+}

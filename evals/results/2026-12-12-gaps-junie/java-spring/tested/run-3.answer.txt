@@ -1,0 +1,6 @@
+Generated the test-gap report for branch `tested` against `main`.
+### Changes
+- Identified one medium-risk gap: the count unit test mocks the repository and does not exercise persisted data.
+- Saved the full report to `.tars/test-gaps/2026-12-12T13-42-34-tested.md`.
+### Verification
+- TARS test-gap report script completed successfully with one medium gap.

@@ -1,0 +1,9 @@
+**Test gaps: high 1 · medium 2 · low 1.** The new cart total's discount has no test.
+branch `cart-summary` against `main` · 3 files, +27 -2
+
+- **high** G1 `src/components/CartSummary.tsx:16-18` The 10% discount over the threshold is untested · 2 tests
+- **medium** G2 `src/components/CartSummary.tsx:16` The threshold boundary is untested · 1 test
+- **medium** G3 `src/components/CartSummary.tsx:23-24` The rendered total is untested · 1 test
+- **low** G4 `src/components/CartSummary.tsx:13-14` Cart lines for unknown products are ignored · 1 test
+
+Full report: `.tars/test-gaps/2026-12-12T13-40-34-cart-summary.md`

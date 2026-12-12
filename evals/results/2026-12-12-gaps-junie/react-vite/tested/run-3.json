@@ -1,0 +1,143 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-12T13:45:54-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "tested",
+    "branch": "tested",
+    "refs": {
+      "base": "main",
+      "head": "tested",
+      "baseSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "startSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "headSha": "1a5ef037ddfe0c46eafa5f4dc93bf64c2f169a37"
+    },
+    "files": [
+      {
+        "path": "src/utils/formatPrice.test.ts",
+        "status": "added",
+        "additions": 7,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/utils/formatPrice.ts",
+        "status": "added",
+        "additions": 3,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 2,
+      "additions": 10,
+      "deletions": 0
+    }
+  },
+  "context": {
+    "stacks": [
+      "react-vite"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/components.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/hooks.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/performance.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/security.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/tests.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/typescript.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "The zero-price boundary is not tested.",
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 1
+    }
+  },
+  "gaps": [
+    {
+      "id": "G1",
+      "risk": "low",
+      "title": "Zero cents formatting is not covered",
+      "detail": "The test checks positive amounts only, so it does not verify that a zero price is formatted with two decimal places and the EUR suffix.",
+      "location": {
+        "file": "src/utils/formatPrice.ts",
+        "startLine": 1,
+        "endLine": 2
+      },
+      "evidence": "return `${(priceCents / 100).toFixed(2)} EUR`;",
+      "existing": [
+        {
+          "file": "src/utils/formatPrice.test.ts",
+          "note": "covers positive amounts only"
+        }
+      ],
+      "tests": [
+        {
+          "name": "formatsZeroCents",
+          "kind": "unit",
+          "file": "src/utils/formatPrice.test.ts",
+          "checks": "Call `formatPrice` with 0 cents. It returns `0.00 EUR`."
+        }
+      ],
+      "changed": true
+    }
+  ],
+  "coverage": {
+    "notReviewed": []
+  },
+  "warnings": []
+}

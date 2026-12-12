@@ -1,0 +1,16 @@
+{
+  "description": "Add formatPrice, with a test.",
+  "expected": [],
+  "notGaps": [
+    {
+      "id": "N1",
+      "file": "src/utils/formatPrice.ts",
+      "summary": "formatPrice is tested."
+    },
+    {
+      "id": "N2",
+      "file": "src/utils/formatPrice.test.ts",
+      "summary": "A test file is not a gap."
+    }
+  ]
+}

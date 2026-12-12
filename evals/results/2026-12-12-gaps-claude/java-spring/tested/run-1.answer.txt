@@ -1,0 +1,8 @@
+**Test gaps: low 1.** The new count() is tested for two orders only; an empty repository is not covered.
+branch `tested` against `main` · 2 files, +10 -0
+
+- **low** G1 `src/main/java/example/orders/OrderService.java:27-29` count() on an empty repository is not checked · 1 test
+
+Full report: `.tars/test-gaps/2026-12-12T13-40-06-tested.md`
+
+The one new behaviour, `count()`, has a passing-path test. The empty-list case is the only gap, and it's low risk.

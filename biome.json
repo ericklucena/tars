@@ -8,6 +8,7 @@
       "!evals/repos/*/src",
       "!evals/cases/*/*/files",
       "!evals/mr-cases/*/*/commits",
+      "!evals/gap-cases/*/*/files",
       "!evals/results"
     ]
   },

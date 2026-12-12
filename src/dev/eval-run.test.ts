@@ -185,9 +185,42 @@ test("mr through Claude Code uses --claude", () => {
   assert.equal(JSON.parse(readFileSync(join(out, "eval-run.json"), "utf8")).tool, "claude");
 });
 
+test("test-gaps: files, manifest, check report and failures", () => {
+  const f = fakeAgent("gaps");
+  const out = join(mkdtempSync(join(tmpdir(), "tars-out-")), "res");
+  const r = spawnSync(
+    process.execPath,
+    [
+      script,
+      "--skill",
+      "test-gaps",
+      "--model",
+      "m",
+      "--junie",
+      f.command,
+      "--out",
+      out,
+      "--case",
+      "react-vite/tested",
+    ],
+    { encoding: "utf8", env: f.env },
+  );
+  assert.equal(r.status, 0, r.stderr);
+  for (const k of [1, 2, 3]) {
+    assert.ok(existsSync(join(out, "react-vite", "tested", `run-${k}.json`)));
+    assert.ok(existsSync(join(out, "react-vite", "tested", `run-${k}.md`)));
+  }
+  const m = JSON.parse(readFileSync(join(out, "eval-run.json"), "utf8"));
+  assert.deepEqual([m.skill, m.tool, m.level, m.runs], ["test-gaps", "junie", null, 3]);
+  assert.match(r.stdout, /^eval-gap-check: .* \(1 cases, 3 runs\)\n/);
+  assert.match(r.stdout, /failed runs: 0 of 3\n$/);
+});
+
 test("bad options exit 2", () => {
   const cases: string[][] = [
     ["--skill", "mr", "--level", "quick"],
+    ["--skill", "test-gaps", "--level", "quick"],
+    ["--skill", "test-gaps", "--case", "java-spring/rename"],
     ["--skill", "nope"],
     ["--tool", "nope"],
     ["--skill", "mr", "--case", "java-spring/rename"],
@@ -216,5 +249,9 @@ test("defaultOut", () => {
   assert.equal(
     defaultOut("mr", "claude", null, "2026-12-13"),
     "evals/results/2026-12-13-mr-claude",
+  );
+  assert.equal(
+    defaultOut("test-gaps", "junie", null, "2026-12-13"),
+    "evals/results/2026-12-13-gaps-junie",
   );
 });

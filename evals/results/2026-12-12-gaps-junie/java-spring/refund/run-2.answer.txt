@@ -1,0 +1,5 @@
+**Test gaps: high 2.** Refund calculation and authorization behavior have no tests.
+branch `refund` against `main` · 3 files, +36 -0
+- **high** G1 `src/main/java/example/orders/OrderController.java:48-51` Refund endpoint admin authorization is untested · 1 test
+- **high** G2 `src/main/java/example/orders/OrderService.java:48-58` Refund amount and state transition are untested · 2 tests
+Full report: `.tars/test-gaps/2026-12-12T13-40-10-refund.md`

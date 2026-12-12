@@ -67,7 +67,7 @@ embed them.
   answer (`run-<k>.answer.txt`, paths scrubbed), the MR checker gets an `answer` check, and
   `eval-answers` backfills the committed MR baselines. Split from 3.7c (about 600 lines of main
   code with 3.7d).
-- [ ] **3.7d Test-gap cases and checker (M, spec).** Cases on `evals/repos/` with seeded gaps and
+- [x] **3.7d Test-gap cases and checker (M, spec).** Cases on `evals/repos/` with seeded gaps and
   tested code that must not be reported, a checker for the fixed parts (with the `answer` check),
   the runner learning `--skill test-gaps`; runs and a baseline.
 - [ ] **3.8 Diagram schema and renderer (S, spec).** Mermaid source only (D1): sequence,
@@ -195,7 +195,9 @@ is not, and the options, so it can be picked up cold.
   wording changes for now. **Measured in 3.7c** on the MR baselines (testing.md § MR description
   evaluation): Junie ended in text that is not the block in 7 of 15 runs (4 summaries instead of
   the block, 3 with Junie's `### Changes` / `### Verification` trailer), so Junie is not clean as
-  E31 and E33 suggested; Claude Code had text after the block in 3 of 4 saved runs. The MR
+  E31 and E33 suggested; Claude Code had text after the block in 3 of 4 saved runs. On the test-gap
+  cases (3.7d): Junie 4 of 12 (3 summaries instead of the block, 1 with 5 lines after it), Claude
+  Code 2 of 4, one short line each. The MR
   checker's `answer` check (3.7c) and the test-gap checker (3.7d) record this per run, so the rate
   per tool and model is measured. Only if the rate is high, or Junie does it too (both are now
   true; not acted on in 3.7c), put "your answer ends with the block" first in the reply section
@@ -203,6 +205,16 @@ is not, and the options, so it can be picked up cold.
   script's output is not an option: in both tools the answer is the model's last message, not the
   last tool output. The rule itself (at most one line, none after a `high` gap or a blocker) stays
   until the numbers say otherwise.
+
+- **Test gaps: unchanged code and tested code (from 3.7d).** On the test-gap cases
+  (testing.md § Test-gap evaluation) no run of either tool reported `cart-summary` E2, the
+  unchanged and untested `useCart.add` that the new summary reads, though the skill allows up to 5
+  gaps outside the change; and on the two cases where every change is tested, 6 of 8 runs named
+  the tested function for inputs its test leaves out (mostly `low`). Not known: whether the
+  edge-case gaps are noise or fair (they are true), and whether `useCart` is too indirect a
+  dependency to expect. Options: say in § 3 of the skill to follow one call out of the changed
+  code before stopping; say that a function whose test covers the normal path is a gap only at
+  `medium` or above; or relax the cases (accept `low` gaps on tested code as other gaps).
 
 ## Open questions
 

@@ -1,0 +1,206 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-12T13:39:37-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "refund",
+    "branch": "refund",
+    "refs": {
+      "base": "main",
+      "head": "refund",
+      "baseSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "startSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "headSha": "6d94c8b337df28d2f246f01148e10fed259df9bd"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/OrderController.java",
+        "status": "modified",
+        "additions": 7,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/OrderService.java",
+        "status": "modified",
+        "additions": 18,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/example/orders/OrderServiceTest.java",
+        "status": "modified",
+        "additions": 11,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 3,
+      "additions": 36,
+      "deletions": 0
+    }
+  },
+  "context": {
+    "stacks": [
+      "java",
+      "java-spring"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/concurrency.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/correctness.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/performance.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/security.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/tests.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/data.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/maintainability.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/security.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/tests.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/web.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "Order refunds and their admin-only endpoint have no tests.",
+    "counts": {
+      "high": 1,
+      "medium": 1,
+      "low": 0
+    }
+  },
+  "gaps": [
+    {
+      "id": "G1",
+      "risk": "high",
+      "title": "Refund returns the item total and marks the order refunded",
+      "detail": "The new refund path computes a sum from each item's price and quantity and changes the order status. No test exercises the successful path, so an incorrect refund amount or missing status update would go undetected.",
+      "location": {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "startLine": 48,
+        "endLine": 58
+      },
+      "evidence": "BigDecimal amount = BigDecimal.ZERO;\n        for (OrderItem item : order.items()) {\n            amount = amount.add(item.price().multiply(BigDecimal.valueOf(item.quantity())));\n        }\n        orders.updateStatus(id, \"REFUNDED\");\n        return amount;",
+      "existing": [
+        {
+          "file": "src/test/java/example/orders/OrderServiceTest.java",
+          "note": "covers placement and cancellation, but has no refund test"
+        }
+      ],
+      "tests": [
+        {
+          "name": "refundsPlacedOrderAndReturnsItemTotal",
+          "kind": "unit",
+          "file": "src/test/java/example/orders/OrderServiceTest.java",
+          "checks": "Given a placed order with items whose prices and quantities produce a known sum, `refund` returns that sum and updates the order status to `REFUNDED`.",
+          "code": "@Test\nvoid refundsPlacedOrderAndReturnsItemTotal() {\n    when(orders.find(7)).thenReturn(Optional.of(order(\"PLACED\")));\n    when(items.forOrder(7)).thenReturn(List.of(item()));\n    assertEquals(new BigDecimal(\"40.00\"), service.refund(7));\n    verify(orders).updateStatus(7, \"REFUNDED\");\n}"
+        },
+        {
+          "name": "refundRefusesOrderThatWasNotPlaced",
+          "kind": "unit",
+          "file": "src/test/java/example/orders/OrderServiceTest.java",
+          "checks": "Given an order with status `NEW`, `refund` throws `IllegalStateException` and does not update its status."
+        },
+        {
+          "name": "refundsMultipleItemsAndQuantities",
+          "kind": "unit",
+          "file": "src/test/java/example/orders/OrderServiceTest.java",
+          "checks": "Given multiple order items with differing quantities and decimal prices, `refund` returns the exact sum of each price multiplied by its quantity."
+        }
+      ],
+      "changed": true
+    },
+    {
+      "id": "G2",
+      "risk": "medium",
+      "title": "Refund endpoint enforces admin authorization",
+      "detail": "The new controller mapping delegates the refund operation under an ADMIN role restriction, but no test exercises the endpoint or verifies its authorization boundary.",
+      "location": {
+        "file": "src/main/java/example/orders/OrderController.java",
+        "startLine": 48,
+        "endLine": 51
+      },
+      "evidence": "@PreAuthorize(\"hasRole('ADMIN')\")\n    @PostMapping(\"/{id}/refund\")\n    public BigDecimal refund(@PathVariable long id) {\n        return service.refund(id);",
+      "existing": [],
+      "tests": [
+        {
+          "name": "refundEndpointRequiresAdminRole",
+          "kind": "integration",
+          "file": "src/test/java/example/orders/OrderControllerTest.java",
+          "checks": "Invoke `POST /orders/{id}/refund` as a USER and verify access is denied; invoke it as an ADMIN and verify the response contains the service's refund amount."
+        }
+      ],
+      "changed": true
+    }
+  ],
+  "coverage": {
+    "notReviewed": []
+  },
+  "warnings": []
+}
