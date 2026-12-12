@@ -155,45 +155,61 @@ java-spring/discount (5 runs, quick)
     run-2.json  F3  major  OrderService.java:51  Possible null order
 ```
 
-**The runner.** `node src/dev/eval-run.ts --model <id> [--effort <level>] [--level quick|standard|deep]
-[--runs <n>] [--case <repo>/<case>]… [--cases <dir>] [--out <dir>] [--timeout <minutes>] [--junie <command>]`
-(`src/dev/eval-run.ts`, `src/dev/eval/run.ts`, `src/dev/eval/junie.ts`). Junie only; Claude Code
-is checked by hand at each level step.
+**The runner.** `node src/dev/eval-run.ts --model <id> [--effort <level>] [--skill review|mr]
+[--tool junie|claude] [--level quick|standard|deep] [--runs <n>] [--case <repo>/<case>]… [--cases <dir>]
+[--out <dir>] [--timeout <minutes>] [--junie <command>] [--claude <command>]`
+(`src/dev/eval-run.ts`, `src/dev/eval/run.ts`, `src/dev/eval/agent.ts`, `src/dev/eval/junie.ts`).
+It runs the review skill (`--skill review`) or the MR description skill (`--skill mr`, scored by the
+[MR description checker](#mr-description-evaluation)) in Junie or in Claude Code.
 
 | Option | Default | Notes |
 |---|---|---|
-| `--model` | required | passed to Junie; no default, because the score depends on it |
-| `--effort` | not passed | passed to Junie as `--effort` |
-| `--level` | `quick` | the level named in the task |
-| `--runs` | `5` | runs per case |
+| `--model` | required | passed to the agent; no default, because the score depends on it |
+| `--effort` | not passed | passed as `--effort` |
+| `--skill` | `review` | what is run and how its output is collected and judged |
+| `--tool` | `junie` | the agent that runs it |
+| `--level` | `quick` | the level named in the task; `--skill review` only (with `mr`: exit 2, `--level applies to --skill review only`) |
+| `--runs` | `5` for `review`, `3` for `mr` | runs per case |
 | `--case` | every case | repeatable; an unknown case is exit 2 |
-| `--cases` | `evals/cases` | as for the scorer |
-| `--out` | `evals/results/<date>-<level>` | must be missing or empty: results are never overwritten |
-| `--timeout` | `20` | minutes per run; the runner kills Junie after that |
-| `--junie` | `junie` | the executable; tests use a fake |
+| `--cases` | `evals/cases` for `review`, `evals/mr-cases` for `mr` | as for the scorer or the checker |
+| `--out` | review: `evals/results/<date>-<level>`, with `-claude` added for `--tool claude`; mr: `evals/results/<date>-mr-<tool>` | must be missing or empty: results are never overwritten |
+| `--timeout` | `20` | minutes per run; the runner kills the agent after that |
+| `--junie`, `--claude` | `junie`, `claude` | the executable of the chosen tool (the other is ignored); tests use a fake |
 
 Cases in order, runs 1 to N, one at a time (Junie refreshes its copy of a local extension at
-start). Each run: `buildCaseRepo` into a temporary folder; write its `.junie/extensions.json`
-installing `tars` from this repository as a local marketplace, with `.junie/` listed in the
-repository's `.git/info/exclude` so the working tree stays clean; run
-`junie --trust-project --skip-update-check --project <repo> --model <id> [--effort <e>] --output-format text "Use the tars-code-review skill: <level> branch"`
-in the repository, with `JUNIE_TRUST_PROJECT=true` and an empty `XDG_CONFIG_HOME` so no personal
-config leaks in; copy the one review in `.tars/reviews/` to the results; remove the folders. The
-task names the skill in words because a headless Junie task is not dispatched as a command. A
-run ends `saved`, `no-review`, `several-reviews` (none copied) or `timeout`; Junie's exit code is
-recorded, not judged. Progress goes to stderr, one line per run.
+start). Each run builds a temporary repository (`buildCaseRepo`, or `buildMrCaseRepo` for `mr`),
+runs the agent in it, copies what it saved and removes the folders.
+
+| | Junie | Claude Code |
+|---|---|---|
+| install | `.junie/extensions.json` installs `tars` from this repository as a local marketplace, with `.junie/` listed in `.git/info/exclude` so the working tree stays clean | `--plugin-dir <repo>/extensions/tars`; nothing is written in the repository |
+| review task | `Use the tars-code-review skill: <level> branch` | `/tars:tars-review <level> branch` |
+| mr task | `Use the tars-mr-description skill: branch` | `/tars:tars-mr-describe branch` |
+| isolation | an empty `XDG_CONFIG_HOME` and `JUNIE_TRUST_PROJECT=true`, so no personal config leaks in | `--setting-sources project`, `--strict-mcp-config`, `--no-session-persistence`; the login stays in the keychain |
+| command line | `junie --trust-project --skip-update-check --project <repo> --model <id> [--effort <e>] --output-format text <task>` | `claude -p --model <id> [--effort <e>] --plugin-dir … --setting-sources project --strict-mcp-config --no-session-persistence --allowedTools "Bash(node *)" Read Write Edit -- <task>` |
+
+The Junie task names the skill in words because a headless Junie task is not dispatched as a
+command; Claude Code's `-p` dispatches the slash command (E24, E30). Collected: for `review`, the
+one `.json` in `.tars/reviews/`; for `mr`, the one `.json` in `.tars/mr/` and the `.md` beside it
+(a missing `.md` is not a failed run: the checker fails `valid`). A run ends `saved`, `no-review`
+or `several-reviews` (`review`), `no-description` or `several-descriptions` (`mr`; none copied),
+or `timeout`. The agent's exit code is recorded, not judged. Progress goes to stderr, one line
+per run.
 
 ```
-<out>/eval-run.json               startedAt, finishedAt, level, runs, model, effort, junie, tars,
-                                  commit, dirty, cases[{ repo, case, runs[{ run, outcome, exitCode, seconds }] }]
-<out>/<repo>/<case>/run-<k>.json  each saved review (what the scorer reads)
-<out>/<repo>/<case>/run-<k>.log   Junie's output, for every run (not committed)
+<out>/eval-run.json               startedAt, finishedAt, skill, tool, level (null for mr), runs, model,
+                                  effort, version (the tool's `--version`), tars, commit, dirty,
+                                  cases[{ repo, case, runs[{ run, outcome, exitCode, seconds }] }]
+<out>/<repo>/<case>/run-<k>.json  each saved review or description (what the scorer or checker reads)
+<out>/<repo>/<case>/run-<k>.md    mr only: the Markdown beside the description
+<out>/<repo>/<case>/run-<k>.log   the agent's output, for every run (not committed)
 ```
 
-Afterwards it prints the scorer's report for `<out>` and `failed runs: <n> of <total>`, one line
-per run that saved no review. Failed runs are not scored: a tool failure is not an empty review.
+Results before step 3.5 have `junie` (the version) and no `skill` or `tool`; nothing reads the
+file back. Afterwards it prints the scorer's report (`review`) or the checker's report (`mr`) for
+`<out>` and `failed runs: <n> of <total>`, one line per run that saved nothing. Failed runs are not scored or checked: a tool failure is not an empty review.
 With no saved review, only the failures. Exit 0 when it finishes, failures or not; exit 2 with
-`eval-run: <message>` on stderr for a bad option, unknown case, non-empty `--out`, a Junie that
+`eval-run: <message>` on stderr for a bad option, unknown case, non-empty `--out`, a tool that
 cannot be started (checked before any case is built), or a case that does not build.
 
 `evals/results/` is tracked so versions can be compared, and Biome ignores it (the reviews are
@@ -286,7 +302,7 @@ button can be pressed again while an order is being placed, found in 5 of 5 runs
 
 Measures `/tars-mr-describe` on branches with known ticket keys, test evidence and sections. The
 checks are on fixed parts of the output (M1, M2, M4 and M3's use of a review), not on the prose,
-so no scorer or target is needed; the first recorded runs (3.5) set the baseline. Not part of CI
+so no scorer or target is needed; the runs below are the baseline. Not part of CI
 except that every case is built and checked against its `expect` on each `npm test`
 (`src/dev/eval/mr-cases.test.ts`).
 
@@ -320,6 +336,25 @@ dates and isolation of `buildCaseRepo`, so the hashes repeat: the base and `conf
 the branch with one commit per entry, `.tars/.gitignore`, and with a `review.json` its
 `target.refs` set to `main` and the branch head, saved as `.tars/reviews/<timestamp>-<branch
 slug>.json`. Biome ignores `evals/mr-cases/*/*/commits` (fixture code).
+
+**Baseline** (step 3.5, `evals/results/2026-12-12-mr-junie/` and `…-mr-claude/`): TARS 0.0.0 at
+`a69dc59` plus the step's uncommitted runner, run with `node src/dev/eval-run.ts --skill mr
+--model <id> --effort low` (Claude Code with `--tool claude --runs 1`).
+
+| | Junie 26.12.1, `gpt-6-luna`, 5 cases × 3 | Claude Code 2.1.346, `claude-haiku-5-5`, 5 cases × 1 |
+|---|---|---|
+| saved | 15 of 15, 19–36 s | 4 of 5, 14–22 s |
+| every check except `screenshots` | 15/15 | 4/4 |
+| `screenshots` | 12/15 | 3/4 |
+| all checks | 12/15 | 3/4 |
+
+The Junie misses are `react-vite/format-price`, all three runs: a `screenshots` section for a
+refactor that changes no screen (the case says it needs none). The Claude Code miss is
+`react-vite/reviews-ui`: no `screenshots` section for a change that adds a screen. The lost run
+is `java-spring/refund-untested`: the draft failed validation twice (`deployment` given as a
+non-string, then a reviewer-guide file named without its extension), and the skill allows one
+retry, so nothing was saved and the draft was left in `.tars/drafts/`. The Junie and Claude Code
+numbers are not compared: one run per case is not enough to say which tool is better.
 
 **The cases:**
 

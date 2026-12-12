@@ -1,7 +1,8 @@
-// A stand-in for the Junie CLI in tests of the evaluation runner. Not part of any bundle.
+// A stand-in for the Junie and Claude Code CLIs in tests of the evaluation runner. Not part of any bundle.
 // FAKE_JUNIE_RECORD: a file; each call appends one JSON line with its argv, cwd and XDG_CONFIG_HOME.
 // FAKE_JUNIE_MODE: comma-separated modes, one per call (the last repeats):
 //   save | none | two | sleep | exit3 (saves, then exits 3)
+//   mr | mr-two | mr-nomd (an MR description, two, or the JSON only)
 import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -18,7 +19,8 @@ let index = 0;
 try {
   index = readFileSync(record, "utf8").split("\n").filter(Boolean).length;
 } catch {}
-const project = args[args.indexOf("--project") + 1] as string;
+const at = args.indexOf("--project");
+const project = at >= 0 ? (args[at + 1] as string) : process.cwd();
 const extensions = join(project, ".junie", "extensions.json");
 const call = {
   args,
@@ -35,7 +37,7 @@ appendFileSync(record, `${JSON.stringify(call)}\n`);
 const modes = (process.env.FAKE_JUNIE_MODE ?? "save").split(",");
 const mode = modes[Math.min(index, modes.length - 1)];
 const task = args[args.length - 1] as string;
-const level = /: (\w+) branch$/.exec(task)?.[1] ?? "quick";
+const level = /(\w+) branch$/.exec(task)?.[1] ?? "quick";
 
 function save(name: string): void {
   const vector = JSON.parse(
@@ -49,7 +51,19 @@ function save(name: string): void {
   writeFileSync(join(dir, name), JSON.stringify({ ...vector, level }));
 }
 
+function saveMr(name: string, md: boolean): void {
+  const read = (p: string) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), "utf8");
+  const dir = join(project, ".tars", "mr");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, `${name}.json`), read("../../core/mr/vectors/full.json"));
+  if (md) writeFileSync(join(dir, `${name}.md`), read("../../core/mr/render/expected/full.md"));
+}
+
 process.stdout.write("fake junie output\n");
+if (mode === "mr" || mode === "mr-two" || mode === "mr-nomd") {
+  saveMr("2026-01-01T00-00-00-a", mode !== "mr-nomd");
+}
+if (mode === "mr-two") saveMr("2026-01-01T00-00-01-a", true);
 if (mode === "save" || mode === "exit3") save("2026-01-01T00-00-00-a.json");
 if (mode === "two") {
   save("2026-01-01T00-00-00-a.json");

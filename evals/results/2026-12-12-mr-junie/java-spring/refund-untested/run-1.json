@@ -1,0 +1,104 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-12T02:28:27-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "refund-endpoint",
+    "branch": "refund-endpoint",
+    "refs": {
+      "base": "main",
+      "head": "refund-endpoint",
+      "baseSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "startSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "headSha": "a451afa36c3d19195d7b5581aafbbff15ca50bf3"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/OrderController.java",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/OrderService.java",
+        "status": "modified",
+        "additions": 31,
+        "deletions": 2,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/RefundRepository.java",
+        "status": "added",
+        "additions": 19,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/resources/db/migration/V3__refunds.sql",
+        "status": "added",
+        "additions": 5,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 4,
+      "additions": 61,
+      "deletions": 2
+    }
+  },
+  "ticket": null,
+  "review": null,
+  "title": {
+    "type": "feat",
+    "summary": "Add order refunds",
+    "text": "feat: Add order refunds"
+  },
+  "summary": "Add an endpoint to refund an order and persist the refund amount.",
+  "changes": [
+    {
+      "area": "Order refunds",
+      "items": [
+        "`POST /{id}/refund` records a refund for the order total and marks the order as refunded.",
+        "A new repository stores refund amounts in the refund table."
+      ]
+    },
+    {
+      "area": "Order service",
+      "items": [
+        "Cache loaded orders and calculate refundable totals across a page of orders."
+      ]
+    }
+  ],
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "note": "review refund persistence, status updates, and order caching"
+      },
+      {
+        "file": "src/main/resources/db/migration/V3__refunds.sql",
+        "note": "check the refund table schema"
+      }
+    ],
+    "focus": [
+      "Check that cached orders do not become stale after order status changes.",
+      "Check whether refundable totals should include all listed orders and how their totals relate to order.total()."
+    ]
+  },
+  "testing": {
+    "evidence": []
+  },
+  "risk": {
+    "level": "medium",
+    "reason": "Refunds persist financial amounts and change order status.",
+    "rollback": "Revert the change and provide a follow-up migration if the refund table has been deployed or populated."
+  },
+  "deployment": "Apply the V3__refunds.sql migration to create the refund table.",
+  "warnings": []
+}

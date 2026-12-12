@@ -1,0 +1,107 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-12T02:26:39-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "chore/SHOP-5-format-price",
+    "branch": "chore/SHOP-5-format-price",
+    "refs": {
+      "base": "main",
+      "head": "chore/SHOP-5-format-price",
+      "baseSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "startSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "headSha": "55143cd096d2b733641a2ae1f972ccdb49ad7959"
+    },
+    "files": [
+      {
+        "path": "src/components/ProductCard.tsx",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 1,
+        "binary": false
+      },
+      {
+        "path": "src/utils/formatPrice.test.ts",
+        "status": "added",
+        "additions": 7,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/utils/formatPrice.ts",
+        "status": "added",
+        "additions": 3,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 3,
+      "additions": 12,
+      "deletions": 1
+    }
+  },
+  "ticket": {
+    "key": "SHOP-5",
+    "url": null,
+    "from": "branch",
+    "others": [
+      "SHOP-6"
+    ]
+  },
+  "review": null,
+  "title": {
+    "type": "refactor",
+    "summary": "Extract price formatting into formatPrice",
+    "text": "SHOP-5 refactor: Extract price formatting into formatPrice"
+  },
+  "summary": "Price formatting was inline in the product card. This moves it into a `formatPrice` helper so other views can show prices the same way.",
+  "changes": [
+    {
+      "area": "Price formatting",
+      "items": [
+        "`formatPrice` turns a price in cents into a two-decimal EUR string."
+      ]
+    },
+    {
+      "area": "Product card",
+      "items": [
+        "`ProductCard` shows its price through `formatPrice`; the rendered text is unchanged."
+      ]
+    }
+  ],
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "src/utils/formatPrice.ts",
+        "note": "the new helper, the only logic in the change"
+      },
+      {
+        "file": "src/components/ProductCard.tsx",
+        "note": "the call site that replaced the inline formatting"
+      }
+    ],
+    "focus": [
+      "The output must stay identical to the old inline expression, including the EUR suffix."
+    ]
+  },
+  "testing": {
+    "evidence": [
+      {
+        "kind": "test-file",
+        "file": "src/utils/formatPrice.test.ts",
+        "note": "whole euros, and a value below one euro"
+      }
+    ]
+  },
+  "risk": {
+    "level": "low",
+    "reason": "A pure function extracted from one call site with identical output.",
+    "rollback": "Revert the commit; no data changes."
+  },
+  "warnings": []
+}

@@ -1,0 +1,123 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-12T02:25:41-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "feature/SHOP-142-discount-codes",
+    "branch": "feature/SHOP-142-discount-codes",
+    "refs": {
+      "base": "main",
+      "head": "feature/SHOP-142-discount-codes",
+      "baseSha": "094e5abd113179ac7217780fedfb9bc5d9c1cc23",
+      "startSha": "094e5abd113179ac7217780fedfb9bc5d9c1cc23",
+      "headSha": "6f660dad762dfc9c83da9faa21bf88b3fb618294"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/DiscountController.java",
+        "status": "added",
+        "additions": 25,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/DiscountRepository.java",
+        "status": "added",
+        "additions": 20,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/DiscountService.java",
+        "status": "added",
+        "additions": 30,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/example/orders/DiscountServiceTest.java",
+        "status": "added",
+        "additions": 46,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 4,
+      "additions": 121,
+      "deletions": 0
+    }
+  },
+  "ticket": {
+    "key": "SHOP-142",
+    "url": "https://jira.example.com/browse/SHOP-142",
+    "from": "branch",
+    "others": []
+  },
+  "review": null,
+  "title": {
+    "type": "feat",
+    "summary": "Add discount codes at checkout",
+    "text": "SHOP-142 feat: Add discount codes at checkout"
+  },
+  "summary": "Orders can now have a discount code applied at checkout, with discounts capped at 15 percent.",
+  "changes": [
+    {
+      "area": "Order discounts",
+      "items": [
+        "Add a user-authorized endpoint to apply a discount code to an order.",
+        "Look up code percentages and update the order total, limiting discounts to 15 percent."
+      ]
+    },
+    {
+      "area": "Discount service tests",
+      "items": [
+        "Cover percentage application, the maximum discount, and unknown codes."
+      ]
+    }
+  ],
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "src/main/java/example/orders/DiscountService.java",
+        "note": "follow the order lookup, discount calculation, and total update"
+      },
+      {
+        "file": "src/main/java/example/orders/DiscountRepository.java",
+        "note": "inspect how the discount code is used in the database lookup"
+      },
+      {
+        "file": "src/main/java/example/orders/DiscountController.java",
+        "note": "check endpoint access and request handling"
+      }
+    ],
+    "focus": [
+      "In `DiscountRepository.percentFor`, check the SQL query's handling of the supplied code; it is currently concatenated into the query string."
+    ]
+  },
+  "testing": {
+    "evidence": [
+      {
+        "kind": "test-file",
+        "file": "src/test/java/example/orders/DiscountServiceTest.java",
+        "note": "covers percentage application, the 15 percent cap, and unknown codes"
+      },
+      {
+        "kind": "commit",
+        "sha": "6f660dad762dfc9c83da9faa21bf88b3fb618294",
+        "subject": "Add DiscountService tests; mvn test passes",
+        "note": "adds DiscountService tests"
+      }
+    ]
+  },
+  "risk": {
+    "level": "high",
+    "reason": "The discount code is concatenated into SQL, so crafted input may alter the database query.",
+    "rollback": "Revert the merge to remove the endpoint and discount handling."
+  },
+  "warnings": []
+}

@@ -1,18 +1,29 @@
-// Has Junie run the review skill on the seeded cases and scores the reviews it saves
+// Has Junie or Claude Code run a skill on the evaluation cases and scores or checks what it saves
 // (testing.md § The runner).
 import { execFile } from "node:child_process";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs, promisify } from "node:util";
 import type { Level } from "../core/review/types.ts";
+import { type Skill, type Tool, toolVersion } from "./eval/agent.ts";
 import { listCases, loadCase } from "./eval/case.ts";
-import { junieVersion } from "./eval/junie.ts";
+import { loadMrCase } from "./eval/mr-case.ts";
+import { checkMrResults, formatMrReport } from "./eval/mr-check.ts";
 import { scoreResults, UsageError } from "./eval/results.ts";
 import { formatFailures, type Manifest, runCase } from "./eval/run.ts";
 import { formatReport, scoreLevels } from "./eval/score.ts";
 
 const exec = promisify(execFile);
 const LEVELS = ["quick", "standard", "deep"];
+const SKILLS = ["review", "mr"];
+const TOOLS = ["junie", "claude"];
+
+/** The default `--out`: `evals/results/<date>-<level>[-claude]` or `<date>-mr-<tool>`. */
+export function defaultOut(skill: Skill, tool: Tool, level: Level | null, date: string): string {
+  if (skill === "mr") return `evals/results/${date}-mr-${tool}`;
+  return `evals/results/${date}-${level}${tool === "claude" ? "-claude" : ""}`;
+}
 
 function positive(name: string, text: string): number {
   if (!/^[1-9][0-9]*$/.test(text))
@@ -37,27 +48,41 @@ async function main(): Promise<number> {
       options: {
         model: { type: "string" },
         effort: { type: "string" },
-        level: { type: "string", default: "quick" },
-        runs: { type: "string", default: "5" },
+        skill: { type: "string", default: "review" },
+        tool: { type: "string", default: "junie" },
+        level: { type: "string" },
+        runs: { type: "string" },
         case: { type: "string", multiple: true },
-        cases: { type: "string", default: "evals/cases" },
+        cases: { type: "string" },
         out: { type: "string" },
         timeout: { type: "string", default: "20" },
         junie: { type: "string", default: "junie" },
+        claude: { type: "string", default: "claude" },
       },
       allowPositionals: false,
     });
     if (values.model === undefined || values.model === "")
       throw new UsageError("--model is required");
-    if (!LEVELS.includes(values.level))
+    if (!SKILLS.includes(values.skill))
+      throw new UsageError(`--skill must be one of ${SKILLS.join(", ")}`);
+    if (!TOOLS.includes(values.tool))
+      throw new UsageError(`--tool must be one of ${TOOLS.join(", ")}`);
+    const skill = values.skill as Skill;
+    const tool = values.tool as Tool;
+    const command = tool === "junie" ? values.junie : values.claude;
+    if (skill === "mr" && values.level !== undefined)
+      throw new UsageError("--level applies to --skill review only");
+    const levelText = values.level ?? "quick";
+    if (!LEVELS.includes(levelText))
       throw new UsageError(`--level must be one of ${LEVELS.join(", ")}`);
-    const level = values.level as Level;
-    const runs = positive("--runs", values.runs);
+    const level = skill === "mr" ? null : (levelText as Level);
+    const runs = positive("--runs", values.runs ?? (skill === "mr" ? "3" : "5"));
     const timeoutMs = positive("--timeout", values.timeout) * 60_000;
-    const out = values.out ?? `evals/results/${today()}-${level}`;
+    const casesDir = values.cases ?? (skill === "mr" ? "evals/mr-cases" : "evals/cases");
+    const out = values.out ?? defaultOut(skill, tool, level, today());
     if ((await readdir(out).catch(() => [])).length > 0) throw new UsageError(`${out}: not empty`);
 
-    const all = await listCases(values.cases);
+    const all = await listCases(casesDir);
     const wanted = values.case ?? [];
     for (const w of wanted) {
       if (!all.some((c) => `${c.repo}/${c.name}` === w)) throw new UsageError(`${w}: no such case`);
@@ -65,16 +90,18 @@ async function main(): Promise<number> {
     const picked = all.filter((c) => wanted.length === 0 || wanted.includes(`${c.repo}/${c.name}`));
 
     const root = resolve(".");
-    const junie = await junieVersion(values.junie);
+    const version = await toolVersion(command);
     await mkdir(out, { recursive: true });
     const manifest: Manifest = {
       startedAt: new Date().toISOString(),
       finishedAt: null,
+      skill,
+      tool,
       level,
       runs,
       model: values.model,
       effort: values.effort ?? null,
-      junie,
+      version,
       tars: (
         JSON.parse(await readFile("extensions/tars/.claude-plugin/plugin.json", "utf8")) as {
           version: string;
@@ -89,16 +116,21 @@ async function main(): Promise<number> {
     await save();
 
     for (const { repo, name } of picked) {
-      const c = await loadCase(values.cases, repo, name);
+      const c =
+        skill === "mr"
+          ? await loadMrCase(casesDir, repo, name)
+          : await loadCase(casesDir, repo, name);
       const record = { repo, case: name, runs: [] as Manifest["cases"][number]["runs"] };
       manifest.cases.push(record);
       for (let k = 1; k <= runs; k++) {
         const r = await runCase(c, k, {
           root,
           reposDir: "evals/repos",
-          casesDir: values.cases,
+          casesDir,
           out,
-          junie: values.junie,
+          skill,
+          tool,
+          command,
           model: values.model,
           effort: values.effort,
           level,
@@ -116,8 +148,12 @@ async function main(): Promise<number> {
 
     const saved = manifest.cases.some((c) => c.runs.some((r) => r.outcome === "saved"));
     if (saved) {
-      const cases = await scoreResults(out, values.cases);
-      process.stdout.write(`${formatReport(out, scoreLevels(cases), cases)}\n`);
+      if (skill === "mr") {
+        process.stdout.write(formatMrReport(out, await checkMrResults(out, casesDir)));
+      } else {
+        const cases = await scoreResults(out, casesDir);
+        process.stdout.write(`${formatReport(out, scoreLevels(cases), cases)}\n`);
+      }
     }
     process.stdout.write(formatFailures(manifest));
     return 0;
@@ -127,4 +163,4 @@ async function main(): Promise<number> {
   }
 }
 
-process.exitCode = await main();
+if (process.argv[1] === fileURLToPath(import.meta.url)) process.exitCode = await main();

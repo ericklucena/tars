@@ -1,13 +1,22 @@
-// One evaluation run: a case repository, Junie, and the review it saved (testing.md § The runner).
+// One evaluation run: a case repository, an agent, and what it saved (testing.md § The runner).
 import { cp, mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Level } from "../../core/review/types.ts";
+import { claudeArgs, runAgent, type Skill, type Tool, taskText } from "./agent.ts";
 import type { EvalCase } from "./case.ts";
-import { junieArgs, runJunie, writeExtensionsFile } from "./junie.ts";
+import { junieArgs, writeExtensionsFile } from "./junie.ts";
+import type { MrCase } from "./mr-case.ts";
+import { buildMrCaseRepo } from "./mr-repo.ts";
 import { buildCaseRepo } from "./repo.ts";
 
-export type Outcome = "saved" | "no-review" | "several-reviews" | "timeout";
+export type Outcome =
+  | "saved"
+  | "no-review"
+  | "several-reviews"
+  | "no-description"
+  | "several-descriptions"
+  | "timeout";
 
 export interface RunRecord {
   run: number;
@@ -19,11 +28,13 @@ export interface RunRecord {
 export interface Manifest {
   startedAt: string;
   finishedAt: string | null;
-  level: Level;
+  skill: Skill;
+  tool: Tool;
+  level: Level | null;
   runs: number;
   model: string;
   effort: string | null;
-  junie: string;
+  version: string;
   tars: string;
   commit: string;
   dirty: boolean;
@@ -31,49 +42,88 @@ export interface Manifest {
 }
 
 export interface RunOptions {
-  /** This repository's root: the marketplace Junie installs `tars` from. */
+  /** This repository's root: the marketplace Junie installs `tars` from, or the plugin's parent. */
   root: string;
   reposDir: string;
   casesDir: string;
   out: string;
-  junie: string;
+  skill: Skill;
+  tool: Tool;
+  /** The agent's executable. */
+  command: string;
   model: string;
   effort?: string;
-  level: Level;
+  level: Level | null;
   timeoutMs: number;
 }
 
-/** Copies the one review under `<project>/.tars/reviews/` to `dest`. */
-export async function collectReview(
+/**
+ * Copies the one `.json` under `<project>/.tars/<folder>/` to `<dest>.json`, and with `withMd` the
+ * `.md` beside it to `<dest>.md` when there is one.
+ */
+export async function collectOne(
   project: string,
+  folder: "reviews" | "mr",
   dest: string,
-): Promise<"saved" | "no-review" | "several-reviews"> {
-  const dir = join(project, ".tars", "reviews");
+  withMd: boolean,
+): Promise<"saved" | "none" | "several"> {
+  const dir = join(project, ".tars", folder);
   const files = (await readdir(dir).catch(() => [])).filter((n) => n.endsWith(".json"));
-  if (files.length === 0) return "no-review";
-  if (files.length > 1) return "several-reviews";
+  if (files.length === 0) return "none";
+  if (files.length > 1) return "several";
+  const name = files[0] as string;
   await mkdir(join(dest, ".."), { recursive: true });
-  await cp(join(dir, files[0] as string), dest);
+  await cp(join(dir, name), `${dest}.json`);
+  if (withMd) {
+    await cp(join(dir, `${name.slice(0, -".json".length)}.md`), `${dest}.md`).catch(() => {});
+  }
   return "saved";
 }
 
+const OUTCOMES = {
+  review: { none: "no-review", several: "several-reviews" },
+  mr: { none: "no-description", several: "several-descriptions" },
+} as const;
+
 /** Run number `k` of case `c`. Temporary folders are removed whatever happens. */
-export async function runCase(c: EvalCase, k: number, o: RunOptions): Promise<RunRecord> {
+export async function runCase(c: EvalCase | MrCase, k: number, o: RunOptions): Promise<RunRecord> {
   const config = await mkdtemp(join(tmpdir(), "tars-evalcfg-"));
   let dir: string | undefined;
   try {
-    ({ dir } = await buildCaseRepo(c, { reposDir: o.reposDir, casesDir: o.casesDir }));
-    await writeExtensionsFile(dir, o.root);
+    ({ dir } =
+      o.skill === "mr"
+        ? await buildMrCaseRepo(c as MrCase, { reposDir: o.reposDir, casesDir: o.casesDir })
+        : await buildCaseRepo(c as EvalCase, { reposDir: o.reposDir, casesDir: o.casesDir }));
+    const task = taskText(o.tool, o.skill, o.level);
     const base = join(o.out, c.repo, c.name, `run-${k}`);
-    const ran = await runJunie({
-      command: o.junie,
-      args: junieArgs({ project: dir, model: o.model, effort: o.effort, level: o.level }),
+    let args: string[];
+    let env: NodeJS.ProcessEnv;
+    if (o.tool === "junie") {
+      await writeExtensionsFile(dir, o.root);
+      args = junieArgs({ project: dir, model: o.model, effort: o.effort, task });
+      env = { ...process.env, XDG_CONFIG_HOME: config, JUNIE_TRUST_PROJECT: "true" };
+    } else {
+      args = claudeArgs({ root: o.root, model: o.model, effort: o.effort, task });
+      env = { ...process.env };
+    }
+    const ran = await runAgent({
+      command: o.command,
+      args,
       cwd: dir,
-      env: { ...process.env, XDG_CONFIG_HOME: config, JUNIE_TRUST_PROJECT: "true" },
+      env,
       log: `${base}.log`,
       timeoutMs: o.timeoutMs,
     });
-    const outcome: Outcome = ran.timedOut ? "timeout" : await collectReview(dir, `${base}.json`);
+    let outcome: Outcome = "timeout";
+    if (!ran.timedOut) {
+      const got = await collectOne(
+        dir,
+        o.skill === "mr" ? "mr" : "reviews",
+        base,
+        o.skill === "mr",
+      );
+      outcome = got === "saved" ? "saved" : OUTCOMES[o.skill][got];
+    }
     return { run: k, outcome, exitCode: ran.exitCode, seconds: ran.seconds };
   } finally {
     await rm(config, { recursive: true, force: true });

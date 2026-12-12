@@ -1,0 +1,109 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-12T02:28:57-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "refund-endpoint",
+    "branch": "refund-endpoint",
+    "refs": {
+      "base": "main",
+      "head": "refund-endpoint",
+      "baseSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "startSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "headSha": "a451afa36c3d19195d7b5581aafbbff15ca50bf3"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/OrderController.java",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/OrderService.java",
+        "status": "modified",
+        "additions": 31,
+        "deletions": 2,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/RefundRepository.java",
+        "status": "added",
+        "additions": 19,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/resources/db/migration/V3__refunds.sql",
+        "status": "added",
+        "additions": 5,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 4,
+      "additions": 61,
+      "deletions": 2
+    }
+  },
+  "ticket": null,
+  "review": null,
+  "title": {
+    "type": "feat",
+    "summary": "Add order refunds",
+    "text": "feat: Add order refunds"
+  },
+  "summary": "This adds an order refund endpoint, persists refund amounts, and introduces a database table for refunds.",
+  "changes": [
+    {
+      "area": "Order refunds",
+      "items": [
+        "`OrderController` exposes `POST /{id}/refund` and returns no content.",
+        "`OrderService` records the order total as a refund and updates the order status to `REFUNDED`.",
+        "`RefundRepository` inserts refund records into the database."
+      ]
+    },
+    {
+      "area": "Order totals",
+      "items": [
+        "`OrderService` caches loaded orders and calculates refundable totals across paginated orders."
+      ]
+    }
+  ],
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "src/main/java/example/orders/OrderController.java",
+        "note": "the refund endpoint entry point"
+      },
+      {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "note": "refund persistence, status update, and order total calculation"
+      },
+      {
+        "file": "src/main/resources/db/migration/V3__refunds.sql",
+        "note": "the new refund table schema"
+      }
+    ],
+    "focus": [
+      "Check refund eligibility and whether repeated requests can create multiple refunds.",
+      "Check whether the in-memory order cache remains consistent after status updates."
+    ]
+  },
+  "testing": {
+    "evidence": []
+  },
+  "risk": {
+    "level": "medium",
+    "reason": "Refund processing changes order state and adds a database migration.",
+    "rollback": "Revert the merge and handle the refund table through the database rollback process."
+  },
+  "deployment": "Apply the V3__refunds.sql migration to create the refund table.",
+  "warnings": []
+}

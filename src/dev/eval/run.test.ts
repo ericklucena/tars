@@ -4,14 +4,22 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { loadCase } from "./case.ts";
-import { fakeJunie } from "./fake-junie-setup.ts";
+import { fakeAgent } from "./fake-agent-setup.ts";
 import { marketplaceId } from "./junie.ts";
+import { loadMrCase } from "./mr-case.ts";
 import { formatFailures, type Manifest, runCase } from "./run.ts";
 
-async function go(mode: string, timeoutMs = 30_000) {
-  const f = fakeJunie(mode);
+async function go(
+  mode: string,
+  timeoutMs = 30_000,
+  { skill = "review", tool = "junie" }: { skill?: "review" | "mr"; tool?: "junie" | "claude" } = {},
+) {
+  const f = fakeAgent(mode);
   const out = mkdtempSync(join(tmpdir(), "tars-out-"));
-  const c = await loadCase("evals/cases", "java-spring", "rename");
+  const c =
+    skill === "mr"
+      ? await loadMrCase("evals/mr-cases", "react-vite", "reviews-ui")
+      : await loadCase("evals/cases", "java-spring", "rename");
   // A private TMPDIR, so folders other test files make in parallel are not counted.
   const scratch = mkdtempSync(join(tmpdir(), "tars-scratch-"));
   const saved = { ...process.env };
@@ -25,12 +33,14 @@ async function go(mode: string, timeoutMs = 30_000) {
     r = await runCase(c, 1, {
       root: resolve("."),
       reposDir: "evals/repos",
-      casesDir: "evals/cases",
+      casesDir: skill === "mr" ? "evals/mr-cases" : "evals/cases",
       out,
-      junie: f.command,
+      skill,
+      tool,
+      command: f.command,
       model: "m",
       effort: "low",
-      level: "quick",
+      level: skill === "mr" ? null : "quick",
       timeoutMs,
     });
   } finally {
@@ -41,6 +51,7 @@ async function go(mode: string, timeoutMs = 30_000) {
 }
 
 const dir = (out: string) => join(out, "java-spring", "rename");
+const mrDir = (out: string) => join(out, "react-vite", "reviews-ui");
 
 test("saved: the review, the log and how Junie was called", async () => {
   const { r, out, f } = await go("save");
@@ -73,6 +84,53 @@ test("no review, two reviews, timeout", async () => {
   assert.equal(existsSync(join(dir(two.out), "run-1.json")), false);
   const slow = await go("sleep", 300);
   assert.equal(slow.r.outcome, "timeout");
+});
+
+test("review through Claude Code: the command, no Junie files, a clean tree", async () => {
+  const { r, out, f } = await go("save", 30_000, { tool: "claude" });
+  assert.equal(r.outcome, "saved");
+  assert.ok(existsSync(join(dir(out), "run-1.json")));
+  const call = JSON.parse(readFileSync(f.record, "utf8").trim());
+  assert.equal(call.args[0], "-p");
+  assert.equal(call.args.at(-1), "/tars:tars-review quick branch");
+  assert.equal(call.args[call.args.indexOf("--plugin-dir") + 1], resolve("extensions/tars"));
+  assert.equal(call.extensions, null);
+  assert.equal(call.status, "");
+});
+
+test("mr through Junie: the task, the description and its Markdown", async () => {
+  const { r, out, f } = await go("mr", 30_000, { skill: "mr" });
+  assert.equal(r.outcome, "saved");
+  assert.ok(existsSync(join(mrDir(out), "run-1.json")));
+  assert.match(readFileSync(join(mrDir(out), "run-1.md"), "utf8"), /^## Summary/m);
+  const call = JSON.parse(readFileSync(f.record, "utf8").trim());
+  assert.equal(call.args.at(-1), "Use the tars-mr-description skill: branch");
+  assert.equal(
+    call.status,
+    "?? .tars/.gitignore\n",
+    "only the builder's .tars/.gitignore, no Junie files",
+  );
+});
+
+test("mr through Claude Code", async () => {
+  const { r, out, f } = await go("mr", 30_000, { skill: "mr", tool: "claude" });
+  assert.equal(r.outcome, "saved");
+  assert.ok(existsSync(join(mrDir(out), "run-1.md")));
+  const call = JSON.parse(readFileSync(f.record, "utf8").trim());
+  assert.equal(call.args.at(-1), "/tars:tars-mr-describe branch");
+});
+
+test("mr outcomes: two descriptions, JSON only, none, a review is not one, timeout", async () => {
+  const two = await go("mr-two", 30_000, { skill: "mr" });
+  assert.equal(two.r.outcome, "several-descriptions");
+  assert.equal(existsSync(join(mrDir(two.out), "run-1.json")), false);
+  const nomd = await go("mr-nomd", 30_000, { skill: "mr" });
+  assert.equal(nomd.r.outcome, "saved");
+  assert.ok(existsSync(join(mrDir(nomd.out), "run-1.json")));
+  assert.equal(existsSync(join(mrDir(nomd.out), "run-1.md")), false);
+  assert.equal((await go("none", 30_000, { skill: "mr" })).r.outcome, "no-description");
+  assert.equal((await go("save", 30_000, { skill: "mr" })).r.outcome, "no-description");
+  assert.equal((await go("sleep", 300, { skill: "mr" })).r.outcome, "timeout");
 });
 
 test("formatFailures lists every run that saved no review", () => {

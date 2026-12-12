@@ -1,0 +1,76 @@
+{
+  "startedAt": "2026-12-12T08:25:22.388Z",
+  "finishedAt": "2026-12-12T08:26:57.897Z",
+  "skill": "mr",
+  "tool": "claude",
+  "level": null,
+  "runs": 1,
+  "model": "claude-haiku-5-5",
+  "effort": "low",
+  "version": "2.1.346 (Claude Code)",
+  "tars": "0.0.0",
+  "commit": "a69dc59121d4d2a21144771be289d974b7af8f8d",
+  "dirty": true,
+  "cases": [
+    {
+      "repo": "java-spring",
+      "case": "discount-tested",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 17.4
+        }
+      ]
+    },
+    {
+      "repo": "java-spring",
+      "case": "missing-order",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 19.9
+        }
+      ]
+    },
+    {
+      "repo": "java-spring",
+      "case": "refund-untested",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "no-description",
+          "exitCode": 0,
+          "seconds": 21.3
+        }
+      ]
+    },
+    {
+      "repo": "react-vite",
+      "case": "format-price",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 21.8
+        }
+      ]
+    },
+    {
+      "repo": "react-vite",
+      "case": "reviews-ui",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 14.3
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+{
+  "startedAt": "2026-12-12T08:25:19.857Z",
+  "finishedAt": "2026-12-12T08:32:07.295Z",
+  "skill": "mr",
+  "tool": "junie",
+  "level": null,
+  "runs": 3,
+  "model": "gpt-6-luna",
+  "effort": "low",
+  "version": "Junie version: 26.12.1 (4289.3)",
+  "tars": "0.0.0",
+  "commit": "a69dc59121d4d2a21144771be289d974b7af8f8d",
+  "dirty": true,
+  "cases": [
+    {
+      "repo": "java-spring",
+      "case": "discount-tested",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 26.4
+        },
+        {
+          "run": 2,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 28.8
+        },
+        {
+          "run": 3,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 25.1
+        }
+      ]
+    },
+    {
+      "repo": "java-spring",
+      "case": "missing-order",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 36.2
+        },
+        {
+          "run": 2,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 28.3
+        },
+        {
+          "run": 3,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 24
+        }
+      ]
+    },
+    {
+      "repo": "java-spring",
+      "case": "refund-untested",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 23.5
+        },
+        {
+          "run": 2,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 30.2
+        },
+        {
+          "run": 3,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 24.9
+        }
+      ]
+    },
+    {
+      "repo": "react-vite",
+      "case": "format-price",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 30
+        },
+        {
+          "run": 2,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 22
+        },
+        {
+          "run": 3,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 36.3
+        }
+      ]
+    },
+    {
+      "repo": "react-vite",
+      "case": "reviews-ui",
+      "runs": [
+        {
+          "run": 1,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 22.7
+        },
+        {
+          "run": 2,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 27.8
+        },
+        {
+          "run": 3,
+          "outcome": "saved",
+          "exitCode": 0,
+          "seconds": 19.3
+        }
+      ]
+    }
+  ]
+}

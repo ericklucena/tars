@@ -1,11 +1,7 @@
-// Runs Junie CLI non-interactively for the evaluation runner (testing.md § The runner).
-import { spawn } from "node:child_process";
+// Installs the extension for Junie CLI and builds its command line (testing.md § The runner).
 import { createHash } from "node:crypto";
-import { createWriteStream } from "node:fs";
 import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import type { Level } from "../../core/review/types.ts";
-import { UsageError } from "./results.ts";
 
 /** The id Junie gives a local marketplace (extension-format.md § Manifests). */
 export function marketplaceId(root: string): string {
@@ -29,15 +25,11 @@ export async function writeExtensionsFile(project: string, root: string): Promis
   await appendFile(join(project, ".git", "info", "exclude"), ".junie/\n");
 }
 
-/** A task cannot start with `/` in Junie's headless mode, so it names the skill in words. */
-export const reviewTask = (level: Level): string =>
-  `Use the tars-code-review skill: ${level} branch`;
-
 export function junieArgs(o: {
   project: string;
   model: string;
   effort?: string;
-  level: Level;
+  task: string;
 }): string[] {
   return [
     "--trust-project",
@@ -49,65 +41,6 @@ export function junieArgs(o: {
     ...(o.effort === undefined ? [] : ["--effort", o.effort]),
     "--output-format",
     "text",
-    reviewTask(o.level),
+    o.task,
   ];
-}
-
-export interface JunieRun {
-  exitCode: number | null;
-  timedOut: boolean;
-  seconds: number;
-}
-
-/** Runs `command` (no shell) with stdout and stderr in `log`; kills it after `timeoutMs`. */
-export async function runJunie(o: {
-  command: string;
-  args: string[];
-  cwd: string;
-  env: NodeJS.ProcessEnv;
-  log: string;
-  timeoutMs: number;
-}): Promise<JunieRun> {
-  await mkdir(join(o.log, ".."), { recursive: true });
-  const out = createWriteStream(o.log);
-  await new Promise<void>((resolve) => out.once("open", () => resolve()));
-  const started = Date.now();
-  return await new Promise<JunieRun>((resolve, reject) => {
-    const child = spawn(o.command, o.args, { cwd: o.cwd, env: o.env, stdio: ["ignore", out, out] });
-    let timedOut = false;
-    let killer: NodeJS.Timeout | undefined;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      child.kill("SIGTERM");
-      killer = setTimeout(() => child.kill("SIGKILL"), 10_000);
-    }, o.timeoutMs);
-    child.once("error", (e) => {
-      clearTimeout(timer);
-      out.end();
-      reject(new UsageError(`cannot start ${o.command}: ${e.message}`));
-    });
-    child.once("close", (exitCode) => {
-      clearTimeout(timer);
-      clearTimeout(killer);
-      out.end(() =>
-        resolve({ exitCode, timedOut, seconds: Math.round((Date.now() - started) / 100) / 10 }),
-      );
-    });
-  });
-}
-
-/** The first line of `<command> --version`. */
-export async function junieVersion(command: string): Promise<string> {
-  return await new Promise<string>((resolve, reject) => {
-    const child = spawn(command, ["--version"], { stdio: ["ignore", "pipe", "ignore"] });
-    let text = "";
-    child.stdout.on("data", (d) => {
-      text += d;
-    });
-    child.once("error", (e) => reject(new UsageError(`cannot start ${command}: ${e.message}`)));
-    child.once("close", () => {
-      const line = text.split("\n").find((l) => l.trim() !== "");
-      resolve(line?.trim() ?? "unknown");
-    });
-  });
 }

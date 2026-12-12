@@ -51,7 +51,7 @@ embed them.
 - [x] **3.4 MR description cases and checker (M, spec).** Five cases on `evals/repos/` (branch,
   commits, config, an earlier review) and a checker for the fixed parts (sections present, no
   "N/A", title format, ticket, test evidence matches the diff, a review's use).
-- [ ] **3.5 MR description runs (S, spec).** The runner learns to run `tars-mr-description`
+- [x] **3.5 MR description runs (S, spec).** The runner learns to run `tars-mr-description`
   (`--skill mr`) and a Claude Code mode; three runs per case in Junie and one in Claude Code,
   recorded under `evals/results/` and checked. Sets the baseline.
 - [ ] **3.6 Test-gaps schema and renderers (M, spec).** `schemas/test-gaps.v1.json` (TG1):
@@ -135,7 +135,9 @@ is not, and the options, so it can be picked up cold.
   unchanged and delete the draft. The `deep` and clean-`main` checks were run at `standard` in
   2.11 (E24). The `claude` CLI is installed (2.1.346), and `claude -p` dispatches a plugin's
   slash command with `--plugin-dir`; run on `claude-haiku-5-5` at effort `low`. Planned as its
-  own small change after 2.11.
+  own small change after 2.11. **3.5:** the evaluation runner has a Claude Code mode
+  (`--tool claude`, E32), so the review checks can be run with `--skill review --tool claude`;
+  the `/tars` checks above still need a hand run.
 
 - **Verification drops nothing (from 2.11).** In the `standard` run (`evals/results/2026-12-11-standard/`)
   `dropped` was 0 in all 30 Junie runs and in both Claude Code runs, though 28 Junie logs show a

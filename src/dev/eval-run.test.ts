@@ -4,12 +4,13 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } fro
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
-import { fakeJunie } from "./eval/fake-junie-setup.ts";
+import { fakeAgent } from "./eval/fake-agent-setup.ts";
+import { defaultOut } from "./eval-run.ts";
 
 const script = resolve("src/dev/eval-run.ts");
 
 function run(mode: string, ...args: string[]) {
-  const f = fakeJunie(mode);
+  const f = fakeAgent(mode);
   const out = join(mkdtempSync(join(tmpdir(), "tars-out-")), "res");
   const r = spawnSync(
     process.execPath,
@@ -31,7 +32,9 @@ test("two cases, two runs: reviews, logs, manifest and report", () => {
     }
   }
   const m = JSON.parse(readFileSync(join(out, "eval-run.json"), "utf8"));
-  assert.equal(m.junie, "Junie 0.0.0-fake");
+  assert.equal(m.version, "Junie 0.0.0-fake");
+  assert.equal(m.skill, "review");
+  assert.equal(m.tool, "junie");
   assert.equal(m.model, "m");
   assert.equal(m.effort, null);
   assert.equal(m.level, "quick");
@@ -78,7 +81,7 @@ test("usage errors exit 2", () => {
 });
 
 test("--out must be empty or missing", () => {
-  const f = fakeJunie("save");
+  const f = fakeAgent("save");
   const out = mkdtempSync(join(tmpdir(), "tars-out-"));
   writeFileSync(join(out, "old.txt"), "x");
   const r = spawnSync(
@@ -115,4 +118,103 @@ test("a missing Junie stops before any case is built", () => {
   assert.equal(r.status, 2);
   assert.match(r.stderr, /^eval-run: cannot start/);
   assert.deepEqual(readdirSync(scratch), []);
+});
+
+test("mr: files, manifest, check report and failures", () => {
+  const f = fakeAgent("mr");
+  const out = join(mkdtempSync(join(tmpdir(), "tars-out-")), "res");
+  const r = spawnSync(
+    process.execPath,
+    [
+      script,
+      "--skill",
+      "mr",
+      "--model",
+      "m",
+      "--junie",
+      f.command,
+      "--out",
+      out,
+      "--case",
+      "java-spring/discount-tested",
+      "--runs",
+      "2",
+    ],
+    { encoding: "utf8", env: f.env },
+  );
+  assert.equal(r.status, 0, r.stderr);
+  for (const k of [1, 2]) {
+    assert.ok(existsSync(join(out, "java-spring", "discount-tested", `run-${k}.json`)));
+    assert.ok(existsSync(join(out, "java-spring", "discount-tested", `run-${k}.md`)));
+  }
+  const m = JSON.parse(readFileSync(join(out, "eval-run.json"), "utf8"));
+  assert.deepEqual([m.skill, m.tool, m.level, m.runs], ["mr", "junie", null, 2]);
+  assert.match(r.stdout, /^eval-mr-check: .* \(1 cases, 2 runs\)\n/);
+  assert.match(r.stdout, /failed runs: 0 of 2\n$/);
+});
+
+test("mr through Claude Code uses --claude", () => {
+  const f = fakeAgent("mr");
+  const out = join(mkdtempSync(join(tmpdir(), "tars-out-")), "res");
+  const r = spawnSync(
+    process.execPath,
+    [
+      script,
+      "--skill",
+      "mr",
+      "--tool",
+      "claude",
+      "--claude",
+      f.command,
+      "--junie",
+      "/nope",
+      "--model",
+      "m",
+      "--out",
+      out,
+      "--case",
+      "java-spring/discount-tested",
+      "--runs",
+      "1",
+    ],
+    { encoding: "utf8", env: f.env },
+  );
+  assert.equal(r.status, 0, r.stderr);
+  const call = JSON.parse(readFileSync(f.record, "utf8").trim());
+  assert.equal(call.args.at(-1), "/tars:tars-mr-describe branch");
+  assert.equal(JSON.parse(readFileSync(join(out, "eval-run.json"), "utf8")).tool, "claude");
+});
+
+test("bad options exit 2", () => {
+  const cases: string[][] = [
+    ["--skill", "mr", "--level", "quick"],
+    ["--skill", "nope"],
+    ["--tool", "nope"],
+    ["--skill", "mr", "--case", "java-spring/rename"],
+  ];
+  for (const args of cases) {
+    const { r } = run("mr", ...args);
+    assert.equal(r.status, 2, args.join(" "));
+    assert.match(r.stderr, /^eval-run: /);
+  }
+  assert.match(
+    run("mr", "--skill", "mr", "--level", "quick").r.stderr,
+    /--level applies to --skill review only/,
+  );
+});
+
+test("defaultOut", () => {
+  assert.equal(
+    defaultOut("review", "junie", "quick", "2026-12-13"),
+    "evals/results/2026-12-13-quick",
+  );
+  assert.equal(
+    defaultOut("review", "claude", "deep", "2026-12-13"),
+    "evals/results/2026-12-13-deep-claude",
+  );
+  assert.equal(defaultOut("mr", "junie", null, "2026-12-13"), "evals/results/2026-12-13-mr-junie");
+  assert.equal(
+    defaultOut("mr", "claude", null, "2026-12-13"),
+    "evals/results/2026-12-13-mr-claude",
+  );
 });

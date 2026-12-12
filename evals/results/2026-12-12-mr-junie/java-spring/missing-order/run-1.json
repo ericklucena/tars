@@ -1,0 +1,102 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-12T02:27:10-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "fix/missing-order",
+    "branch": "fix/missing-order",
+    "refs": {
+      "base": "main",
+      "head": "fix/missing-order",
+      "baseSha": "0ef36c635505f3fb0688bdd3811d9eb01353488c",
+      "startSha": "0ef36c635505f3fb0688bdd3811d9eb01353488c",
+      "headSha": "4dca62a1acff3b6b44525e9e86059b495826efe9"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/OrderController.java",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/example/orders/OrderServiceTest.java",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 2,
+      "additions": 12,
+      "deletions": 0
+    }
+  },
+  "ticket": {
+    "key": "SHOP-77",
+    "url": "https://jira.example.com/browse/SHOP-77",
+    "from": "commit",
+    "others": []
+  },
+  "review": null,
+  "title": {
+    "type": "fix",
+    "summary": "Return 404 for a missing order",
+    "text": "[SHOP-77] fix: Return 404 for a missing order"
+  },
+  "summary": "Missing orders now return HTTP 404 from the order controller instead of an unhandled error.",
+  "changes": [
+    {
+      "area": "Order API",
+      "items": [
+        "Handle `OrderNotFoundException` with an HTTP 404 response."
+      ]
+    },
+    {
+      "area": "Order tests",
+      "items": [
+        "Cover placing an order that does not exist."
+      ]
+    }
+  ],
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "src/main/java/example/orders/OrderController.java",
+        "note": "the controller's missing-order response handler"
+      },
+      {
+        "file": "src/test/java/example/orders/OrderServiceTest.java",
+        "note": "the unknown-order placement case"
+      }
+    ],
+    "focus": []
+  },
+  "testing": {
+    "evidence": [
+      {
+        "kind": "test-file",
+        "file": "src/test/java/example/orders/OrderServiceTest.java",
+        "note": "unknown-order placement raises `OrderNotFoundException`"
+      },
+      {
+        "kind": "commit",
+        "sha": "4dca62a1acff3b6b44525e9e86059b495826efe9",
+        "subject": "Cover the missing order case",
+        "note": "covers the missing order case"
+      }
+    ]
+  },
+  "risk": {
+    "level": "low",
+    "reason": "The change maps a specific missing-order exception to a client error response.",
+    "rollback": "Revert the merge to restore the previous exception handling."
+  },
+  "warnings": []
+}

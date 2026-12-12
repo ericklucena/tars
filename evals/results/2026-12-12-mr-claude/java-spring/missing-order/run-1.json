@@ -1,0 +1,98 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.0.0"
+  },
+  "createdAt": "2026-12-12T02:25:58-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "fix/missing-order",
+    "branch": "fix/missing-order",
+    "refs": {
+      "base": "main",
+      "head": "fix/missing-order",
+      "baseSha": "0ef36c635505f3fb0688bdd3811d9eb01353488c",
+      "startSha": "0ef36c635505f3fb0688bdd3811d9eb01353488c",
+      "headSha": "4dca62a1acff3b6b44525e9e86059b495826efe9"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/OrderController.java",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/example/orders/OrderServiceTest.java",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 2,
+      "additions": 12,
+      "deletions": 0
+    }
+  },
+  "ticket": {
+    "key": "SHOP-77",
+    "url": "https://jira.example.com/browse/SHOP-77",
+    "from": "commit",
+    "others": []
+  },
+  "review": null,
+  "title": {
+    "type": "fix",
+    "summary": "Return 404 for a missing order",
+    "text": "[SHOP-77] fix: Return 404 for a missing order"
+  },
+  "summary": "Asking for an order that does not exist returned a server error instead of a clear not-found reply. This maps the missing-order exception to HTTP 404 in the order controller and covers the case in the service tests.",
+  "changes": [
+    {
+      "area": "Order controller",
+      "items": [
+        "A `OrderNotFoundException` raised by the order endpoints now returns 404 Not Found."
+      ]
+    }
+  ],
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "src/main/java/example/orders/OrderController.java",
+        "note": "the new exception handler at the bottom of the class"
+      },
+      {
+        "file": "src/test/java/example/orders/OrderServiceTest.java",
+        "note": "the new unknown-order test"
+      }
+    ],
+    "focus": [
+      "The 404 mapping lives in this controller only; check that the exception is not thrown from another controller that needs the same mapping."
+    ]
+  },
+  "testing": {
+    "evidence": [
+      {
+        "kind": "test-file",
+        "file": "src/test/java/example/orders/OrderServiceTest.java",
+        "note": "placing an order for an unknown id throws OrderNotFoundException"
+      },
+      {
+        "kind": "commit",
+        "sha": "4dca62a1acff3b6b44525e9e86059b495826efe9",
+        "subject": "Cover the missing order case",
+        "note": "covers the missing order case"
+      }
+    ]
+  },
+  "risk": {
+    "level": "low",
+    "reason": "A small change that only affects the response for a missing order.",
+    "rollback": "Revert the commits; no data changes."
+  },
+  "warnings": []
+}
