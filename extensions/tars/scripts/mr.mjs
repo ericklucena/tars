@@ -16884,7 +16884,14 @@ function timestamp(now) {
 }
 
 // src/core/output/store.ts
-var OUTPUT_TYPES = ["reviews", "mr", "test-gaps", "diagrams", "explain"];
+var OUTPUT_TYPES = [
+  "reviews",
+  "mr",
+  "test-gaps",
+  "diagrams",
+  "explain",
+  "onboarding"
+];
 var OutputError = class extends Error {
 };
 var GITIGNORE = `# Written by TARS. Generated output stays local; config.yml and guidelines/ are committed.

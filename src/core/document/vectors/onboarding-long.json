@@ -1,0 +1,229 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.3.0"
+  },
+  "createdAt": "2026-12-12T10:00:00+00:00",
+  "subject": "shop-web",
+  "document": {
+    "kind": "onboarding",
+    "title": "Shop web, long",
+    "whatItDoes": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ends here.\n\nSecond paragraph that the chat leaves out.",
+    "howToRun": {
+      "text": "Copy `.env.example` to `.env` before the first start.",
+      "requirements": [
+        {
+          "name": "Node 24",
+          "text": "The version `engines` asks for.",
+          "source": {
+            "file": "package.json",
+            "startLine": 5,
+            "endLine": 7
+          }
+        },
+        {
+          "name": "stripe_*",
+          "text": "Test keys are needed for payments.",
+          "source": {
+            "file": "README.md",
+            "startLine": 12,
+            "endLine": 14
+          }
+        }
+      ],
+      "commands": [
+        {
+          "command": "npm install",
+          "text": "Installs the packages.",
+          "source": {
+            "file": "package.json",
+            "startLine": 8,
+            "endLine": 8
+          }
+        },
+        {
+          "command": "npm run dev -- --port=`$PORT`",
+          "text": "Starts the dev server.",
+          "source": {
+            "file": "package.json",
+            "startLine": 9,
+            "endLine": 9
+          }
+        }
+      ]
+    },
+    "howToTest": {
+      "text": "The tests need no network.",
+      "commands": [
+        {
+          "command": "npm test",
+          "text": "Runs the unit tests once.",
+          "source": {
+            "file": "package.json",
+            "startLine": 10,
+            "endLine": 10
+          }
+        }
+      ]
+    },
+    "architecture": {
+      "text": "The pages call the cart service; the service stores carts and asks the payment gateway to charge.",
+      "diagram": {
+        "kind": "component",
+        "title": "Shop web",
+        "direction": "LR",
+        "groups": [
+          {
+            "id": "cart",
+            "label": "Cart"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "page",
+            "label": "CartPage",
+            "shape": "component",
+            "group": "cart",
+            "source": {
+              "file": "src/cart/page.ts"
+            }
+          },
+          {
+            "id": "svc",
+            "label": "CartService",
+            "shape": "component",
+            "group": "cart",
+            "source": {
+              "file": "src/cart/service.ts",
+              "startLine": 10,
+              "endLine": 40
+            }
+          },
+          {
+            "id": "db",
+            "label": "carts table",
+            "shape": "store"
+          },
+          {
+            "id": "pay",
+            "label": "Payment gateway",
+            "shape": "external"
+          }
+        ],
+        "edges": [
+          {
+            "from": "page",
+            "to": "svc",
+            "label": "add(item)",
+            "style": "solid"
+          },
+          {
+            "from": "svc",
+            "to": "db",
+            "style": "solid"
+          },
+          {
+            "from": "svc",
+            "to": "pay",
+            "label": "charge",
+            "style": "dotted"
+          }
+        ]
+      }
+    },
+    "conventions": [
+      {
+        "name": "qty | max",
+        "text": "Quantities are capped in the service, not the page.",
+        "source": {
+          "file": "src/cart/service.ts",
+          "startLine": 22,
+          "endLine": 24
+        }
+      },
+      {
+        "name": "named exports",
+        "text": "Modules export by name; there are no default exports.",
+        "source": {
+          "file": "src/cart/page.ts",
+          "startLine": 1,
+          "endLine": 3
+        }
+      }
+    ],
+    "whereToStart": [
+      {
+        "name": "src/part1.ts",
+        "text": "Part 1 of the reading order.",
+        "source": {
+          "file": "src/part1.ts"
+        }
+      },
+      {
+        "name": "src/part2.ts",
+        "text": "Part 2 of the reading order.",
+        "source": {
+          "file": "src/part2.ts"
+        }
+      },
+      {
+        "name": "src/part3.ts",
+        "text": "Part 3 of the reading order.",
+        "source": {
+          "file": "src/part3.ts"
+        }
+      },
+      {
+        "name": "src/part4.ts",
+        "text": "Part 4 of the reading order.",
+        "source": {
+          "file": "src/part4.ts"
+        }
+      },
+      {
+        "name": "src/part5.ts",
+        "text": "Part 5 of the reading order.",
+        "source": {
+          "file": "src/part5.ts"
+        }
+      },
+      {
+        "name": "src/part6.ts",
+        "text": "Part 6 of the reading order.",
+        "source": {
+          "file": "src/part6.ts"
+        }
+      },
+      {
+        "name": "src/part7.ts",
+        "text": "Part 7 of the reading order.",
+        "source": {
+          "file": "src/part7.ts"
+        }
+      },
+      {
+        "name": "src/part8.ts",
+        "text": "Part 8 of the reading order.",
+        "source": {
+          "file": "src/part8.ts"
+        }
+      }
+    ]
+  },
+  "sources": [
+    "README.md",
+    "package.json",
+    "src/cart/page.ts",
+    "src/cart/service.ts",
+    "src/part1.ts",
+    "src/part2.ts",
+    "src/part3.ts",
+    "src/part4.ts",
+    "src/part5.ts",
+    "src/part6.ts",
+    "src/part7.ts",
+    "src/part8.ts"
+  ],
+  "warnings": ["warning 1", "warning 2", "warning 3", "warning 4", "warning 5"]
+}

@@ -3193,9 +3193,9 @@ var require_utils = __commonJS({
         }
       }
       if (bestLength < 2) return hextets.join(":");
-      const head = hextets.slice(0, bestStart).join(":");
+      const head2 = hextets.slice(0, bestStart).join(":");
       const tail = hextets.slice(bestStart + bestLength).join(":");
-      return head + "::" + tail;
+      return head2 + "::" + tail;
     }
     function normalizeIPv6Address(input) {
       const compression = input.indexOf("::");
@@ -12836,10 +12836,10 @@ var require_cst_scalar = __commonJS({
         case "|":
         case ">": {
           const he = source.indexOf("\n");
-          const head = source.substring(0, he);
+          const head2 = source.substring(0, he);
           const body = source.substring(he + 1) + "\n";
           const props = [
-            { type: "block-scalar-header", offset, indent, source: head }
+            { type: "block-scalar-header", offset, indent, source: head2 }
           ];
           if (!addEndtoBlockProps(props, end))
             props.push({ type: "newline", offset: -1, indent, source: "\n" });
@@ -12899,19 +12899,19 @@ var require_cst_scalar = __commonJS({
     }
     function setBlockScalarValue(token, source) {
       const he = source.indexOf("\n");
-      const head = source.substring(0, he);
+      const head2 = source.substring(0, he);
       const body = source.substring(he + 1) + "\n";
       if (token.type === "block-scalar") {
         const header = token.props[0];
         if (header.type !== "block-scalar-header")
           throw new Error("Invalid block scalar header");
-        header.source = head;
+        header.source = head2;
         token.source = body;
       } else {
         const { offset } = token;
         const indent = "indent" in token ? token.indent : -1;
         const props = [
-          { type: "block-scalar-header", offset, indent, source: head }
+          { type: "block-scalar-header", offset, indent, source: head2 }
         ];
         if (!addEndtoBlockProps(props, "end" in token ? token.end : void 0))
           props.push({ type: "newline", offset: -1, indent, source: "\n" });
@@ -15952,26 +15952,61 @@ function section(name, items, out) {
     seen.add(item.name);
   }
 }
-function checkDocument(d) {
+function commands(name, list2, out) {
+  const seen = /* @__PURE__ */ new Set();
+  for (const [i, c] of list2.entries()) {
+    lines(c.source, `${name}[${i}].source`, out);
+    if (seen.has(c.command))
+      out.push({ path: `${name}[${i}].command`, message: `${c.command} is listed twice` });
+    seen.add(c.command);
+  }
+}
+function diagramChecks(key, diagram, expected, what, out) {
+  if (diagram.kind !== expected) {
+    out.push({
+      path: `${key}.diagram.kind`,
+      message: `the ${what} is a ${expected} diagram, not ${diagram.kind}`
+    });
+    return;
+  }
+  for (const p of checkDiagram(diagram)) {
+    out.push({
+      path: p.path === "" ? `${key}.diagram` : `${key}.diagram.${p.path}`,
+      message: p.message
+    });
+  }
+}
+function checkExplanation(d) {
   const out = [];
   section("entryPoints", d.entryPoints, out);
-  const diagram = d.flow.diagram;
-  if (diagram.kind !== "sequence") {
-    out.push({
-      path: "flow.diagram.kind",
-      message: `the flow is a sequence diagram, not ${diagram.kind}`
-    });
-  } else {
-    for (const p of checkDiagram(diagram)) {
-      out.push({
-        path: p.path === "" ? "flow.diagram" : `flow.diagram.${p.path}`,
-        message: p.message
-      });
-    }
-  }
+  diagramChecks("flow", d.flow.diagram, "sequence", "flow", out);
   section("dependencies", d.dependencies, out);
   section("gotchas", d.gotchas, out);
   return out;
+}
+function checkOnboarding(d) {
+  const out = [];
+  section("howToRun.requirements", d.howToRun.requirements, out);
+  commands("howToRun.commands", d.howToRun.commands, out);
+  commands("howToTest.commands", d.howToTest.commands, out);
+  diagramChecks("architecture", d.architecture.diagram, "component", "architecture", out);
+  section("conventions", d.conventions, out);
+  section("whereToStart", d.whereToStart, out);
+  return out;
+}
+function checkDocument(d) {
+  return d.kind === "explanation" ? checkExplanation(d) : checkOnboarding(d);
+}
+
+// src/core/review/draft.ts
+var two = (n) => String(n).padStart(2, "0");
+function localIso(now) {
+  const date = `${String(now.getFullYear()).padStart(4, "0")}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+  const time = `${two(now.getHours())}:${two(now.getMinutes())}:${two(now.getSeconds())}`;
+  const minutes = -now.getTimezoneOffset();
+  const sign = minutes < 0 ? "-" : "+";
+  const abs = Math.abs(minutes);
+  return `${date}T${time}${sign}${two(Math.floor(abs / 60))}:${two(abs % 60)}`;
 }
 
 // src/core/diagram/sources.ts
@@ -16044,24 +16079,55 @@ async function checkSourceRefs(items, root) {
   return out;
 }
 
-// src/core/review/draft.ts
-var two = (n) => String(n).padStart(2, "0");
-function localIso(now) {
-  const date = `${String(now.getFullYear()).padStart(4, "0")}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
-  const time = `${two(now.getHours())}:${two(now.getMinutes())}:${two(now.getSeconds())}`;
-  const minutes = -now.getTimezoneOffset();
-  const sign = minutes < 0 ? "-" : "+";
-  const abs = Math.abs(minutes);
-  return `${date}T${time}${sign}${two(Math.floor(abs / 60))}:${two(abs % 60)}`;
+// src/core/document/types.ts
+var DOCUMENT_KINDS = ["explanation", "onboarding"];
+var DIAGRAM_KEY = { explanation: "flow", onboarding: "architecture" };
+function documentDiagram(d) {
+  return d.kind === "explanation" ? d.flow.diagram : d.architecture.diagram;
+}
+
+// src/core/document/sources.ts
+var refs = (name, items) => items.flatMap((item, i) => item.source ? [{ path: `${name}[${i}]`, source: item.source }] : []);
+function diagramRefs(d) {
+  const key = DIAGRAM_KEY[d.kind];
+  return sourcesOf(documentDiagram(d)).map((s) => ({
+    path: `${key}.diagram.${s.path}`,
+    source: s.source
+  }));
+}
+function documentSourceItems(d) {
+  if (d.kind === "explanation") {
+    return [
+      ...refs("entryPoints", d.entryPoints),
+      ...diagramRefs(d),
+      ...refs("dependencies", d.dependencies),
+      ...refs("gotchas", d.gotchas)
+    ];
+  }
+  return [
+    ...refs("howToRun.requirements", d.howToRun.requirements),
+    ...refs("howToRun.commands", d.howToRun.commands),
+    ...refs("howToTest.commands", d.howToTest.commands),
+    ...diagramRefs(d),
+    ...refs("conventions", d.conventions),
+    ...refs("whereToStart", d.whereToStart)
+  ];
+}
+async function checkDocumentSources(d, root) {
+  const out = [];
+  if (sourcesOf(documentDiagram(d)).length === 0) {
+    out.push({
+      path: `${DIAGRAM_KEY[d.kind]}.diagram`,
+      message: "no item says where it is in the code; give at least one a source"
+    });
+  }
+  return [...out, ...await checkSourceRefs(documentSourceItems(d), root)];
 }
 
 // src/core/document/draft.ts
-var DOCUMENT_FILE_SCHEMA_VERSION = "1.0";
+var DOCUMENT_FILE_SCHEMA_VERSION = "1.1";
 function documentSources(d) {
-  const files = [...d.entryPoints, ...d.dependencies, ...d.gotchas].flatMap(
-    (i) => i.source ? [i.source.file] : []
-  );
-  files.push(...sourcesOf(d.flow.diagram).map((s) => s.source.file));
+  const files = documentSourceItems(d).map((r) => r.source.file);
   return [...new Set(files)].sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
 }
 function buildDocumentFile(opts) {
@@ -16249,6 +16315,19 @@ function explanationCounts(d) {
     plural(d.gotchas.length, "gotcha")
   ].join(" \xB7 ");
 }
+function onboardingCounts(d) {
+  const parts = d.architecture.diagram.kind === "component" ? d.architecture.diagram.nodes.length : 0;
+  return [
+    plural(d.howToRun.commands.length, "run command"),
+    plural(d.howToTest.commands.length, "test command"),
+    plural(parts, "part"),
+    plural(d.conventions.length, "convention"),
+    plural(d.whereToStart.length, "place to start", "places to start")
+  ].join(" \xB7 ");
+}
+function commandLine(c) {
+  return `- ${code(c.command)}${itemPlace(c)}: ${c.text}`;
+}
 function itemPlace(item) {
   return item.source ? ` \xB7 ${locationText({ ...item.source, side: "new" })}` : "";
 }
@@ -16266,10 +16345,10 @@ function firstParagraph(text, max) {
 
 // src/core/document/render/chat.ts
 var CHAT_GOTCHAS = 5;
+var CHAT_START = 5;
 var CHAT_PURPOSE_CHARS = 400;
 function renderExplanationChat(file3, saved) {
   const d = file3.document;
-  const { warnings } = file3;
   const out = [
     `**Explanation saved:** ${d.title}`,
     `${explanationCounts(d)} \xB7 subject: ${file3.subject}`,
@@ -16285,30 +16364,59 @@ function renderExplanationChat(file3, saved) {
     }
     out.push("");
   }
+  return finish(out, file3.warnings, "Explanation", saved);
+}
+function finish(out, warnings, label, saved) {
   for (const w of warnings.slice(0, CHAT_WARNINGS)) out.push(`Warning: ${w}`);
   if (warnings.length > CHAT_WARNINGS) {
     out.push(`\u2026 ${plural(warnings.length - CHAT_WARNINGS, "more warning")} in the file`);
   }
-  out.push(`Explanation: ${code(saved)}`);
+  out.push(`${label}: ${code(saved)}`);
   return `${out.join("\n")}
 `;
+}
+function renderOnboardingChat(file3, saved) {
+  const d = file3.document;
+  const out = [
+    `**Onboarding guide saved:** ${d.title}`,
+    onboardingCounts(d),
+    "",
+    firstParagraph(d.whatItDoes, CHAT_PURPOSE_CHARS),
+    "",
+    "Start with:",
+    ...d.whereToStart.slice(0, CHAT_START).map((p) => `- ${p.name}${itemPlace(p)}`)
+  ];
+  if (d.whereToStart.length > CHAT_START) {
+    out.push(`\u2026 ${d.whereToStart.length - CHAT_START} more in the file`);
+  }
+  out.push("");
+  return finish(out, file3.warnings, "Guide", saved);
 }
 
 // src/core/document/render/markdown.ts
 var NO_DEPENDENCIES = "No dependencies outside the code explained.";
 var NO_GOTCHAS = "None found in the code read.";
+var NO_RUN_COMMAND = "No run command found in the files read.";
+var NO_TEST_COMMAND = "No test command found in the files read.";
+var NO_CONVENTIONS = "None found in the guideline files or the code read.";
 function list(items, none) {
   return items.length === 0 ? [none, ""] : [...items.map(itemLine), ""];
 }
-function explanation(file3, d) {
+var mermaid = (d) => fence(renderMermaid(d).trimEnd(), "", "mermaid");
+function head(file3, title, label) {
   return [
-    `# ${d.title}`,
+    `# ${title}`,
     "",
     "| | |",
     "|---|---|",
-    `| Subject | ${cell(file3.subject)} |`,
+    `| ${label} | ${cell(file3.subject)} |`,
     `| Created | ${file3.createdAt} \xB7 TARS ${file3.tool.version} \xB7 schema ${file3.schemaVersion} |`,
-    "",
+    ""
+  ];
+}
+function explanation(file3, d) {
+  return [
+    ...head(file3, d.title, "Subject"),
     "## Purpose",
     "",
     d.purpose,
@@ -16321,7 +16429,7 @@ function explanation(file3, d) {
     "",
     d.flow.text,
     "",
-    fence(renderMermaid(d.flow.diagram).trimEnd(), "", "mermaid"),
+    mermaid(d.flow.diagram),
     "",
     "## Dependencies",
     "",
@@ -16331,33 +16439,50 @@ function explanation(file3, d) {
     ...list(d.gotchas, NO_GOTCHAS)
   ];
 }
-function renderExplanationMarkdown(file3) {
-  const out = explanation(file3, file3.document);
+function onboarding(file3, d) {
+  const { howToRun: run, howToTest: test } = d;
+  const out = [...head(file3, d.title, "Project"), "## What it does", "", d.whatItDoes, ""];
+  out.push("## How to run", "");
+  if (run.text) out.push(run.text, "");
+  if (run.requirements.length > 0)
+    out.push("Requirements:", "", ...run.requirements.map(itemLine), "");
+  if (run.commands.length > 0) out.push("Commands:", "", ...run.commands.map(commandLine), "");
+  else out.push(NO_RUN_COMMAND, "");
+  out.push("## How to test", "");
+  if (test.text) out.push(test.text, "");
+  out.push(
+    ...test.commands.length > 0 ? [...test.commands.map(commandLine), ""] : [NO_TEST_COMMAND, ""]
+  );
+  out.push("## Architecture", "", d.architecture.text, "", mermaid(d.architecture.diagram), "");
+  const parts = sourcesOf(d.architecture.diagram);
+  if (parts.length > 0) {
+    out.push(
+      "Where the parts are:",
+      "",
+      ...parts.map((p) => `- **${escapeText(p.label)}**${itemPlace(p)}`),
+      ""
+    );
+  }
+  out.push("## Conventions", "", ...list(d.conventions, NO_CONVENTIONS));
+  out.push(
+    "## Where to start",
+    "",
+    ...d.whereToStart.map((item, i) => `${i + 1}. ${itemLine(item).slice(2)}`),
+    ""
+  );
+  return out;
+}
+function withWarnings(file3, out) {
   if (file3.warnings.length > 0)
     out.push("## Warnings", "", ...file3.warnings.map((w) => `- ${w}`), "");
   return `${out.join("\n").trimEnd()}
 `;
 }
-
-// src/core/document/sources.ts
-var refs = (name, items) => items.flatMap((item, i) => item.source ? [{ path: `${name}[${i}]`, source: item.source }] : []);
-function documentSourceItems(d) {
-  return [
-    ...refs("entryPoints", d.entryPoints),
-    ...sourcesOf(d.flow.diagram).map((s) => ({ path: `flow.diagram.${s.path}`, source: s.source })),
-    ...refs("dependencies", d.dependencies),
-    ...refs("gotchas", d.gotchas)
-  ];
+function renderExplanationMarkdown(file3) {
+  return withWarnings(file3, explanation(file3, file3.document));
 }
-async function checkDocumentSources(d, root) {
-  const out = [];
-  if (sourcesOf(d.flow.diagram).length === 0) {
-    out.push({
-      path: "flow.diagram",
-      message: "no item says where it is in the code; give at least one a source"
-    });
-  }
-  return [...out, ...await checkSourceRefs(documentSourceItems(d), root)];
+function renderOnboardingMarkdown(file3) {
+  return withWarnings(file3, onboarding(file3, file3.document));
 }
 
 // src/core/document/validate.ts
@@ -16368,9 +16493,9 @@ var document_v1_default = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
   $id: "https://tars.invalid/schemas/document.v1.json",
   title: "TARS document",
-  description: "A fixed-structure document the model fills: an explanation of code (E1). Later kinds add a repository guide (O1). The flow's diagram is validated against diagram.v1.json by code.",
-  "x-schemaVersion": "1.0",
-  oneOf: [{ $ref: "#/$defs/explanation" }],
+  description: "A fixed-structure document the model fills: an explanation of code (E1) or a repository onboarding guide (O1). The flow's or the architecture's diagram is validated against diagram.v1.json by code.",
+  "x-schemaVersion": "1.1",
+  oneOf: [{ $ref: "#/$defs/explanation" }, { $ref: "#/$defs/onboarding" }],
   $defs: {
     line: {
       description: "One line of text, shown as written.",
@@ -16486,6 +16611,142 @@ var document_v1_default = {
           items: { $ref: "#/$defs/sourcedItem" }
         }
       }
+    },
+    command: {
+      description: "A command the project writes down or its build tool runs by convention, with the file that defines or documents it.",
+      type: "object",
+      additionalProperties: false,
+      required: ["command", "text", "source"],
+      properties: {
+        command: {
+          description: "The command as typed in a terminal, one line.",
+          type: "string",
+          minLength: 1,
+          maxLength: 200,
+          pattern: "^[^\\r\\n]+$"
+        },
+        text: {
+          description: "One line about it.",
+          type: "string",
+          minLength: 1,
+          maxLength: 300,
+          pattern: "^[^\\r\\n]+$"
+        },
+        source: {
+          description: "The file that defines or documents the command.",
+          $ref: "#/$defs/source"
+        }
+      }
+    },
+    onboarding: {
+      description: "A guide to a repository: what it does, how to run and test it, the architecture, conventions, where to start (O1).",
+      type: "object",
+      additionalProperties: false,
+      required: [
+        "kind",
+        "title",
+        "whatItDoes",
+        "howToRun",
+        "howToTest",
+        "architecture",
+        "conventions",
+        "whereToStart"
+      ],
+      properties: {
+        kind: {
+          description: "Always onboarding.",
+          const: "onboarding"
+        },
+        title: {
+          description: "One line: the project's name or what it is.",
+          $ref: "#/$defs/line"
+        },
+        whatItDoes: {
+          description: "What the project does and who uses it.",
+          $ref: "#/$defs/text"
+        },
+        howToRun: {
+          description: "How to set up and run it.",
+          type: "object",
+          additionalProperties: false,
+          required: ["requirements", "commands"],
+          properties: {
+            text: {
+              description: "Setup that is not a command; optional.",
+              $ref: "#/$defs/text"
+            },
+            requirements: {
+              description: "A runtime, a tool or a service, with the version the project states; may be empty.",
+              type: "array",
+              maxItems: 10,
+              items: {
+                $ref: "#/$defs/item"
+              }
+            },
+            commands: {
+              description: "Commands that install, build or run it; may be empty.",
+              type: "array",
+              maxItems: 10,
+              items: {
+                $ref: "#/$defs/command"
+              }
+            }
+          }
+        },
+        howToTest: {
+          description: "How to run the tests.",
+          type: "object",
+          additionalProperties: false,
+          required: ["commands"],
+          properties: {
+            text: {
+              description: "What to know before testing; optional.",
+              $ref: "#/$defs/text"
+            },
+            commands: {
+              description: "Commands that run the tests; may be empty.",
+              type: "array",
+              maxItems: 10,
+              items: {
+                $ref: "#/$defs/command"
+              }
+            }
+          }
+        },
+        architecture: {
+          description: "The main parts and how they connect.",
+          type: "object",
+          additionalProperties: false,
+          required: ["text", "diagram"],
+          properties: {
+            text: {
+              description: "The architecture in prose.",
+              $ref: "#/$defs/text"
+            },
+            diagram: {
+              description: "A component diagram of the parts. The diagram definition of diagram.v1.json; code validates it against that schema.",
+              type: "object"
+            }
+          }
+        },
+        conventions: {
+          description: "A rule from a project guideline file, or a pattern the code keeps, each pointing at where it is written or seen; may be empty.",
+          type: "array",
+          maxItems: 15,
+          items: {
+            $ref: "#/$defs/sourcedItem"
+          }
+        },
+        whereToStart: {
+          description: "Files a newcomer reads first, in reading order.",
+          type: "array",
+          minItems: 1,
+          maxItems: 10,
+          items: {
+            $ref: "#/$defs/sourcedItem"
+          }
+        }
+      }
     }
   }
 };
@@ -16495,14 +16756,14 @@ var document_draft_v1_default = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
   $id: "https://tars.invalid/schemas/document-draft.v1.json",
   title: "TARS document draft",
-  description: "What the model writes to .tars/drafts/explain.json; the document script validates and saves it.",
-  "x-schemaVersion": "1.0",
+  description: "What the model writes to .tars/drafts/explain.json (an explanation) or .tars/drafts/onboarding.json (a guide); the document script validates and saves it.",
+  "x-schemaVersion": "1.1",
   type: "object",
   additionalProperties: false,
   required: ["subject", "document"],
   properties: {
     subject: {
-      description: "What the user asked to explain, in their words: a path or a topic. One line.",
+      description: "For an explanation, what the user asked to explain, in their words: a path or a topic. For a guide, the project folder's name. One line.",
       type: "string",
       minLength: 1,
       maxLength: 200,
@@ -16520,8 +16781,8 @@ var document_file_v1_default = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
   $id: "https://tars.invalid/schemas/document-file.v1.json",
   title: "TARS saved document",
-  description: "A document saved by the document script as .tars/explain/<timestamp>-<slug>.json.",
-  "x-schemaVersion": "1.0",
+  description: "A document saved by the document script as .tars/explain/<timestamp>-<slug>.json or .tars/onboarding/<timestamp>-<slug>.json.",
+  "x-schemaVersion": "1.1",
   type: "object",
   additionalProperties: false,
   required: ["schemaVersion", "tool", "createdAt", "subject", "document", "sources", "warnings"],
@@ -16554,7 +16815,7 @@ var document_file_v1_default = {
       pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
     },
     subject: {
-      description: "What the user asked to explain, in their words: a path or a topic. One line.",
+      description: "For an explanation, what the user asked to explain, in their words: a path or a topic. For a guide, the project folder's name. One line.",
       type: "string",
       minLength: 1,
       maxLength: 200,
@@ -17419,9 +17680,6 @@ function validateDiagram(value) {
 var draft = ajv3.compile(diagram_draft_v1_default);
 var file = ajv3.compile(diagram_file_v1_default);
 
-// src/core/document/types.ts
-var DOCUMENT_KINDS = ["explanation"];
-
 // src/core/document/validate.ts
 var ajv4 = new import__4.Ajv2020({ strict: true, allErrors: true, verbose: true });
 ajv4.addKeyword({ keyword: "x-schemaVersion", schemaType: "string" });
@@ -17436,11 +17694,13 @@ function validateDocument(value) {
   const validate = typeof kind === "string" && DOCUMENT_KINDS.includes(kind) ? variants2[kind] : whole2;
   if (!validate) throw new Error("document schema did not compile");
   const own = validate(value) ? [] : schemaProblems(validate.errors ?? []);
-  const flow = isObject(value) ? value.flow : void 0;
-  const diagram = isObject(flow) ? flow.diagram : void 0;
+  const known = typeof kind === "string" && DOCUMENT_KINDS.includes(kind);
+  const key = known ? DIAGRAM_KEY[kind] : "flow";
+  const holder = isObject(value) ? value[key] : void 0;
+  const diagram = isObject(holder) ? holder.diagram : void 0;
   if (!isObject(diagram)) return own;
   const inner2 = validateDiagram(diagram).map((p) => ({
-    path: p.path === "" ? "flow.diagram" : `flow.diagram.${p.path}`,
+    path: p.path === "" ? `${key}.diagram` : `${key}.diagram.${p.path}`,
     message: p.message
   }));
   return [...own, ...inner2];
@@ -17494,7 +17754,14 @@ function timestamp(now) {
 }
 
 // src/core/output/store.ts
-var OUTPUT_TYPES = ["reviews", "mr", "test-gaps", "diagrams", "explain"];
+var OUTPUT_TYPES = [
+  "reviews",
+  "mr",
+  "test-gaps",
+  "diagrams",
+  "explain",
+  "onboarding"
+];
 var OutputError = class extends Error {
 };
 var GITIGNORE = `# Written by TARS. Generated output stays local; config.yml and guidelines/ are committed.
@@ -17592,7 +17859,10 @@ async function writeOutput(opts) {
 
 // src/bin/document.ts
 var OPTIONS = { project: { type: "string" }, draft: { type: "string" } };
-var OUTPUT = { explanation: "explain" };
+var OUTPUT = {
+  explanation: "explain",
+  onboarding: "onboarding"
+};
 function fail(message2, code3) {
   process.stderr.write(`document: ${message2}
 `);
@@ -17609,12 +17879,16 @@ function chat(file3, saved) {
   switch (file3.document.kind) {
     case "explanation":
       return renderExplanationChat(file3, saved);
+    case "onboarding":
+      return renderOnboardingChat(file3, saved);
   }
 }
 function markdown(file3) {
   switch (file3.document.kind) {
     case "explanation":
       return renderExplanationMarkdown(file3);
+    case "onboarding":
+      return renderOnboardingMarkdown(file3);
   }
 }
 async function main() {

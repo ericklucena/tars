@@ -10,7 +10,14 @@ import { validateDocument, validateDocumentDraft, validateDocumentFile } from ".
 type Json = Record<string, any>;
 
 const read = (path: string): Json => JSON.parse(readFileSync(path, "utf8"));
-const VECTORS = ["explanation", "explanation-empty", "explanation-long"];
+const VECTORS = [
+  "explanation",
+  "explanation-empty",
+  "explanation-long",
+  "onboarding",
+  "onboarding-empty",
+  "onboarding-long",
+];
 const file = (name: string): Json => read(`src/core/document/vectors/${name}.json`);
 const doc = (name = "explanation"): Json => file(name).document;
 const messages = (value: unknown) => validateDocument(value).map((p) => `${p.path}: ${p.message}`);
@@ -34,7 +41,7 @@ test("the three schemas compile under strict Ajv", () => {
 test("the versions and kinds in the schemas and the code agree", () => {
   const schema = read("schemas/document.v1.json");
   assert.equal(schema["x-schemaVersion"], DOCUMENT_SCHEMA_VERSION);
-  assert.equal(read("schemas/document-draft.v1.json")["x-schemaVersion"], "1.0");
+  assert.equal(read("schemas/document-draft.v1.json")["x-schemaVersion"], DOCUMENT_SCHEMA_VERSION);
   assert.equal(
     read("schemas/document-file.v1.json")["x-schemaVersion"],
     DOCUMENT_FILE_SCHEMA_VERSION,
@@ -221,4 +228,116 @@ refuses(
 test("a dependency may have no source and the lists may be empty", () => {
   assert.deepEqual(messages(doc("explanation-empty")), []);
   assert.equal(doc().dependencies[1].source, undefined);
+});
+
+test("the three document schemas and the code are at 1.1", () => {
+  assert.equal(DOCUMENT_SCHEMA_VERSION, "1.1");
+  assert.equal(DOCUMENT_FILE_SCHEMA_VERSION, "1.1");
+  for (const name of ["document", "document-draft", "document-file"]) {
+    assert.equal(read(`schemas/${name}.v1.json`)["x-schemaVersion"], "1.1", name);
+  }
+});
+
+function refusesGuide(name: string, edit: (d: Json) => void, includes: string): void {
+  test(`refused: a guide with ${name}`, () => {
+    const d = clone(doc("onboarding"));
+    edit(d);
+    const found = messages(d);
+    assert.ok(
+      found.some((m) => m.includes(includes)),
+      `${includes} not in ${JSON.stringify(found)}`,
+    );
+  });
+}
+
+refusesGuide(
+  "an unknown key in howToRun",
+  (d) => {
+    d.howToRun.extra = 1;
+  },
+  "extra",
+);
+refusesGuide(
+  "no places to start",
+  (d) => {
+    d.whereToStart = [];
+  },
+  "whereToStart",
+);
+refusesGuide(
+  "11 test commands",
+  (d) => {
+    d.howToTest.commands = Array(11).fill(d.howToTest.commands[0]);
+  },
+  "commands",
+);
+refusesGuide(
+  "a command with a line break",
+  (d) => {
+    d.howToTest.commands[0].command = "a\nb";
+  },
+  "command",
+);
+refusesGuide(
+  "a command over 200 characters",
+  (d) => {
+    d.howToTest.commands[0].command = "x".repeat(201);
+  },
+  "command",
+);
+refusesGuide(
+  "a command without a source",
+  (d) => {
+    delete d.howToRun.commands[0].source;
+  },
+  "source",
+);
+refusesGuide(
+  "a convention without a source",
+  (d) => {
+    delete d.conventions[0].source;
+  },
+  "source",
+);
+refusesGuide(
+  "a place to start without a source",
+  (d) => {
+    delete d.whereToStart[0].source;
+  },
+  "source",
+);
+refusesGuide(
+  "16 conventions",
+  (d) => {
+    d.conventions = Array(16).fill(d.conventions[0]);
+  },
+  "conventions",
+);
+refusesGuide(
+  "no architecture diagram",
+  (d) => {
+    delete d.architecture.diagram;
+  },
+  "diagram",
+);
+refusesGuide(
+  "no howToTest",
+  (d) => {
+    delete d.howToTest;
+  },
+  "howToTest",
+);
+refusesGuide(
+  "a whatItDoes over 1500",
+  (d) => {
+    d.whatItDoes = "x".repeat(1501);
+  },
+  "whatItDoes",
+);
+
+test("a guide's optional texts and empty lists are valid; its bad diagram is reported under architecture.diagram", () => {
+  const d = clone(doc("onboarding-empty"));
+  assert.deepEqual(messages(d), []);
+  d.architecture.diagram.nodes[0].shape = "box";
+  assert.ok(messages(d).some((m) => m.startsWith("architecture.diagram.nodes[0].shape")));
 });

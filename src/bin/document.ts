@@ -10,8 +10,11 @@ import {
   type DocumentDraft,
   type DocumentFile,
 } from "../core/document/draft.ts";
-import { renderExplanationChat } from "../core/document/render/chat.ts";
-import { renderExplanationMarkdown } from "../core/document/render/markdown.ts";
+import { renderExplanationChat, renderOnboardingChat } from "../core/document/render/chat.ts";
+import {
+  renderExplanationMarkdown,
+  renderOnboardingMarkdown,
+} from "../core/document/render/markdown.ts";
 import { checkDocumentSources } from "../core/document/sources.ts";
 import type { DocumentKind } from "../core/document/types.ts";
 import { validateDocumentDraft, validateDocumentFile } from "../core/document/validate.ts";
@@ -26,7 +29,10 @@ declare const TARS_VERSION: string;
 const OPTIONS = { project: { type: "string" }, draft: { type: "string" } } as const;
 
 /** The output folder of each kind of document. */
-const OUTPUT: Record<DocumentKind, OutputType> = { explanation: "explain" };
+const OUTPUT: Record<DocumentKind, OutputType> = {
+  explanation: "explain",
+  onboarding: "onboarding",
+};
 
 function fail(message: string, code: number): number {
   process.stderr.write(`document: ${message}\n`);
@@ -47,6 +53,8 @@ function chat(file: DocumentFile, saved: string): string {
   switch (file.document.kind) {
     case "explanation":
       return renderExplanationChat(file, saved);
+    case "onboarding":
+      return renderOnboardingChat(file, saved);
   }
 }
 
@@ -55,6 +63,8 @@ function markdown(file: DocumentFile): string {
   switch (file.document.kind) {
     case "explanation":
       return renderExplanationMarkdown(file);
+    case "onboarding":
+      return renderOnboardingMarkdown(file);
   }
 }
 

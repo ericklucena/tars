@@ -1,7 +1,7 @@
 import { checkDiagram } from "../diagram/check.ts";
-import type { SourceRef } from "../diagram/types.ts";
+import type { Diagram, SourceRef } from "../diagram/types.ts";
 import type { DraftProblem } from "../review/check.ts";
-import type { DocItem, TarsDocument } from "./types.ts";
+import type { DocCommand, DocItem, Explanation, Onboarding, TarsDocument } from "./types.ts";
 
 function lines(source: SourceRef | undefined, path: string, out: DraftProblem[]): void {
   if (
@@ -26,29 +26,64 @@ function section(name: string, items: DocItem[], out: DraftProblem[]): void {
   }
 }
 
-/**
- * The checks the schema cannot make, on a document that passed it: the flow is a sequence diagram
- * (and passes `checkDiagram`), line ranges are in order, a name is listed once per section.
- * Problems come in document order.
- */
-export function checkDocument(d: TarsDocument): DraftProblem[] {
+function commands(name: string, list: DocCommand[], out: DraftProblem[]): void {
+  const seen = new Set<string>();
+  for (const [i, c] of list.entries()) {
+    lines(c.source, `${name}[${i}].source`, out);
+    if (seen.has(c.command))
+      out.push({ path: `${name}[${i}].command`, message: `${c.command} is listed twice` });
+    seen.add(c.command);
+  }
+}
+
+/** The diagram is of the kind the document needs, and passes `checkDiagram` when it is. */
+function diagramChecks(
+  key: string,
+  diagram: Diagram,
+  expected: Diagram["kind"],
+  what: string,
+  out: DraftProblem[],
+): void {
+  if (diagram.kind !== expected) {
+    out.push({
+      path: `${key}.diagram.kind`,
+      message: `the ${what} is a ${expected} diagram, not ${diagram.kind}`,
+    });
+    return;
+  }
+  for (const p of checkDiagram(diagram)) {
+    out.push({
+      path: p.path === "" ? `${key}.diagram` : `${key}.diagram.${p.path}`,
+      message: p.message,
+    });
+  }
+}
+
+function checkExplanation(d: Explanation): DraftProblem[] {
   const out: DraftProblem[] = [];
   section("entryPoints", d.entryPoints, out);
-  const diagram = d.flow.diagram;
-  if (diagram.kind !== "sequence") {
-    out.push({
-      path: "flow.diagram.kind",
-      message: `the flow is a sequence diagram, not ${diagram.kind}`,
-    });
-  } else {
-    for (const p of checkDiagram(diagram)) {
-      out.push({
-        path: p.path === "" ? "flow.diagram" : `flow.diagram.${p.path}`,
-        message: p.message,
-      });
-    }
-  }
+  diagramChecks("flow", d.flow.diagram, "sequence", "flow", out);
   section("dependencies", d.dependencies, out);
   section("gotchas", d.gotchas, out);
   return out;
+}
+
+function checkOnboarding(d: Onboarding): DraftProblem[] {
+  const out: DraftProblem[] = [];
+  section("howToRun.requirements", d.howToRun.requirements, out);
+  commands("howToRun.commands", d.howToRun.commands, out);
+  commands("howToTest.commands", d.howToTest.commands, out);
+  diagramChecks("architecture", d.architecture.diagram, "component", "architecture", out);
+  section("conventions", d.conventions, out);
+  section("whereToStart", d.whereToStart, out);
+  return out;
+}
+
+/**
+ * The checks the schema cannot make, on a document that passed it: the diagram is of the right
+ * kind (and passes `checkDiagram`), line ranges are in order, a name or command is listed once per
+ * list. Problems come in document order.
+ */
+export function checkDocument(d: TarsDocument): DraftProblem[] {
+  return d.kind === "explanation" ? checkExplanation(d) : checkOnboarding(d);
 }

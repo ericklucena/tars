@@ -2,14 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://tars.invalid/schemas/document-draft.v1.json",
   "title": "TARS document draft",
-  "description": "What the model writes to .tars/drafts/explain.json; the document script validates and saves it.",
-  "x-schemaVersion": "1.0",
+  "description": "What the model writes to .tars/drafts/explain.json (an explanation) or .tars/drafts/onboarding.json (a guide); the document script validates and saves it.",
+  "x-schemaVersion": "1.1",
   "type": "object",
   "additionalProperties": false,
   "required": ["subject", "document"],
   "properties": {
     "subject": {
-      "description": "What the user asked to explain, in their words: a path or a topic. One line.",
+      "description": "For an explanation, what the user asked to explain, in their words: a path or a topic. For a guide, the project folder's name. One line.",
       "type": "string",
       "minLength": 1,
       "maxLength": 200,

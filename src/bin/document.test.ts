@@ -13,8 +13,11 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
-import { renderExplanationChat } from "../core/document/render/chat.ts";
-import { renderExplanationMarkdown } from "../core/document/render/markdown.ts";
+import { renderExplanationChat, renderOnboardingChat } from "../core/document/render/chat.ts";
+import {
+  renderExplanationMarkdown,
+  renderOnboardingMarkdown,
+} from "../core/document/render/markdown.ts";
 import { validateDocumentFile } from "../core/document/validate.ts";
 import { commitAll, makeRepo, put } from "../core/target/test-repo.ts";
 
@@ -274,4 +277,93 @@ test("exit 2: an invalid config, nothing written", () => {
   );
   assert.ok(existsSync(join(dir, DRAFT)));
   assert.equal(existsSync(join(dir, ".tars/explain")), false);
+});
+
+const GUIDE_DRAFT = ".tars/drafts/onboarding.json";
+
+function guide(): Json {
+  return {
+    kind: "onboarding",
+    title: "Shop web",
+    whatItDoes: "A storefront.",
+    howToRun: {
+      requirements: [],
+      commands: [
+        {
+          command: "npm start",
+          text: "Starts it.",
+          source: { file: "src/cart.ts", startLine: 1, endLine: 1 },
+        },
+      ],
+    },
+    howToTest: { commands: [] },
+    architecture: {
+      text: "One part.",
+      diagram: {
+        kind: "component",
+        title: "Shop",
+        nodes: [{ id: "cart", label: "Cart", shape: "component", source: { file: "src/cart.ts" } }],
+        edges: [],
+      },
+    },
+    conventions: [],
+    whereToStart: [{ name: "src/cart.ts", text: "The cart.", source: { file: "src/cart.ts" } }],
+  };
+}
+
+test("a valid guide: saved under .tars/onboarding, json and md, the draft removed", () => {
+  const dir = project();
+  write(dir, draft(guide(), "shop-web"), GUIDE_DRAFT);
+  const r = run(["--project", dir, "--draft", GUIDE_DRAFT], dir);
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.kind, "onboarding");
+  assert.match(out.base, /^\.tars\/onboarding\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-shop-web$/);
+  assert.ok(out.chat.startsWith("**Onboarding guide saved:** Shop web\n"));
+  assert.ok(out.chat.includes(`Guide: \`${out.base}.md\``));
+  assert.deepEqual(
+    readdirSync(join(dir, ".tars/onboarding"))
+      .map((f) => f.split(".").pop())
+      .sort(),
+    ["json", "md"],
+  );
+  const saved = JSON.parse(readFileSync(join(dir, `${out.base}.json`), "utf8"));
+  assert.deepEqual(validateDocumentFile(saved), []);
+  assert.equal(saved.schemaVersion, "1.1");
+  assert.deepEqual(saved.sources, ["src/cart.ts"]);
+  assert.equal(existsSync(join(dir, GUIDE_DRAFT)), false);
+  assert.equal(out.chat, renderOnboardingChat(saved, `${out.base}.md`));
+  assert.equal(readFileSync(join(dir, `${out.base}.md`), "utf8"), renderOnboardingMarkdown(saved));
+});
+
+test("a guide whose architecture is a sequence diagram is refused and kept; nothing is saved", () => {
+  const dir = project();
+  const g = guide();
+  g.architecture.diagram = document().flow.diagram;
+  write(dir, draft(g, "shop-web"), GUIDE_DRAFT);
+  const r = run(["--project", dir, "--draft", GUIDE_DRAFT], dir);
+  assert.equal(r.status, 1);
+  assert.ok(
+    r.stderr.includes(
+      "draft: document.architecture.diagram.kind: the architecture is a component diagram, not sequence\n",
+    ),
+  );
+  assert.ok(
+    r.stderr.endsWith("document: 1 problem; fix .tars/drafts/onboarding.json and run again\n"),
+  );
+  assert.equal(existsSync(join(dir, GUIDE_DRAFT)), true);
+  assert.equal(existsSync(join(dir, ".tars/onboarding")), false);
+});
+
+test("a guide that cites a folder is refused", () => {
+  const dir = project();
+  mkdirSync(join(dir, "src/sub"));
+  const g = guide();
+  g.whereToStart[0].source = { file: "src/sub" };
+  write(dir, draft(g, "shop-web"), GUIDE_DRAFT);
+  const r = run(["--project", dir, "--draft", GUIDE_DRAFT], dir);
+  assert.equal(r.status, 1);
+  assert.ok(
+    r.stderr.includes("draft: document.whereToStart[0].source.file: src/sub is not a file\n"),
+  );
 });

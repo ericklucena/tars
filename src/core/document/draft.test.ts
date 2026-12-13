@@ -61,7 +61,30 @@ test("tool, createdAt and warnings equal the diagram file's for the same input",
     now: NOW,
   });
   assert.deepEqual(
-    [doc.schemaVersion, doc.tool, doc.createdAt, doc.warnings],
-    [dia.schemaVersion, dia.tool, dia.createdAt, dia.warnings],
+    [doc.tool, doc.createdAt, doc.warnings],
+    [dia.tool, dia.createdAt, dia.warnings],
   );
+});
+
+test("a guide's sources come from every list and the diagram, once each, sorted", () => {
+  const g = JSON.parse(readFileSync("src/core/document/vectors/onboarding.json", "utf8"));
+  assert.deepEqual(documentSources(g.document), [
+    "README.md",
+    "package.json",
+    "src/cart/page.ts",
+    "src/cart/service.ts",
+  ]);
+});
+
+test("a built guide passes its schema and says 1.1", () => {
+  const g = JSON.parse(readFileSync("src/core/document/vectors/onboarding.json", "utf8"));
+  const file = buildDocumentFile({
+    draft: { subject: "shop-web", document: g.document },
+    warnings: [],
+    version: "0.3.0",
+    now: NOW,
+  });
+  assert.deepEqual(validateDocumentFile(file), []);
+  assert.equal(file.schemaVersion, "1.1");
+  assert.deepEqual(file.sources, g.sources);
 });

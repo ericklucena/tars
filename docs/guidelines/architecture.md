@@ -324,16 +324,16 @@ The `scope` script prints the result as `ticket` (below) and `/tars` shows it
   test-gaps/      test-gap reports
   diagrams/       Mermaid diagrams: .json, .md and .mmd
   explain/        explanations: .json and .md
+  onboarding/     repository guides: .json and .md
 ```
 
-3.11 adds `onboarding/`. `<target>` is the slug
-described below.
+`<target>` is the slug described below.
 
 **Writing output** (`writeOutput` in `src/core/output/store.ts`; scripts call it, there is no
 script of its own). It writes `<root>/.tars/<type>/<timestamp>-<slug>.<ext>`, where `<root>` is
 the [project root](#configuration).
 
-- **Type** comes from a fixed list in code (`reviews`, `mr`, `test-gaps`, `diagrams`, `explain` so far); another value is an error.
+- **Type** comes from a fixed list in code (`reviews`, `mr`, `test-gaps`, `diagrams`, `explain`, `onboarding` so far); another value is an error.
 - **Timestamp** is the machine's local time to the second, with no zone:
   `2026-12-10T14-30-05`. It has no `:`, which not every system allows in a file name. Names sort
   by time except where daylight saving repeats an hour; a name clash is handled as below.
@@ -1578,16 +1578,17 @@ kind and level words equal to the schema's and its fixed replies equal to this s
 
 ## Documents
 
-What `/tars-explain` produces (E1), and, from 3.11, `/tars-onboard` (O1). One family: both are a
+What `/tars-explain` (E1) and `/tars-onboard` (O1) produce. One family: both are a
 title, fixed sections of prose and short cited items, and one embedded diagram; they differ only
 in which sections there are. This section is the schema, the checks and the renderers (3.10a),
-then the source checks, the `document` script, the command and the skill (3.10b). Code:
+then the source checks, the `document` script, the command and the skill (3.10b), then the guide's
+own parts (3.11). Code:
 `src/core/document/` (`types.ts`, `validate.ts`, `check.ts`, `sources.ts`, `draft.ts`,
 `render/words.ts`, `render/markdown.ts`, `render/chat.ts`), `src/bin/document.ts`; vectors in `src/core/document/vectors/`, snapshots in
 `src/core/document/render/expected/`.
 
-**Schema.** [schemas/document.v1.json](../../schemas/document.v1.json) (1.0) is a `oneOf` of kinds,
-each with `kind` as a constant: `explanation` now; 3.11 adds `onboarding`, a minor bump to 1.1. A
+**Schema.** [schemas/document.v1.json](../../schemas/document.v1.json) (1.1) is a `oneOf` of kinds,
+each with `kind` as a constant: `explanation` and, from 1.1 (3.11), `onboarding`. A
 section is a typed key of its kind, not an entry of a generic list, so the schema enforces the
 fixed structure. Every object refuses unknown keys. No `schemaVersion` key in a document: the saved
 file carries it.
@@ -1606,15 +1607,15 @@ alone); `item` `{ name, text, source? }` (`name` as the code names it; `text` on
 | `dependencies` | 0–20 `item`; one in the project has a `source`, a library or an outside service none |
 | `gotchas` | 0–10 `sourcedItem`: what surprises a reader or breaks easily |
 
-**The draft** ([document-draft.v1.json](../../schemas/document-draft.v1.json), 1.0) is `{ subject,
+**The draft** ([document-draft.v1.json](../../schemas/document-draft.v1.json), 1.1) is `{ subject,
 document }`, written to `.tars/drafts/explain.json`; `subject` is the user's words, one line, 1–200,
 kept out of the command line as for diagrams. **The saved file**
-([document-file.v1.json](../../schemas/document-file.v1.json), 1.0) is
+([document-file.v1.json](../../schemas/document-file.v1.json), 1.1) is
 `.tars/explain/<timestamp>-<slug>.json`, the slug from `subject`: `schemaVersion`, `tool`,
 `createdAt`, `subject`, `document`, `sources` (every `source.file` of the items and of the flow's
 diagram, once, sorted), `warnings`. An explanation reads no guideline layer, so there is no source
 list; a project document that explains a gotcha is cited as an item's `source.file`. A test keeps
-`tool`, `createdAt` and `warnings` equal to the diagram file's.
+`tool`, `createdAt` and `warnings` equal to the diagram file's (not `schemaVersion`: the document file is at 1.1).
 
 **Validation** (`validateDocument`, `validateDocumentDraft`, `validateDocumentFile`): a value with a
 known `kind` is validated against that kind only; then `flow.diagram`, when it is an object, with
@@ -1645,7 +1646,7 @@ job).
 (`src/bin/document.ts`), the `diagram` script's pattern and order: options, `--project`, the
 config, `ensureTars`, the draft's place, read, parse, `validateDocumentDraft`, then, only when it
 passes, `checkDocument` and `checkDocumentSources`, their paths written `document.<path>`. One
-script for every kind of document; the kind picks the output type (`explanation`: `explain`), the
+script for every kind of document; the kind picks the output type (`explanation`: `explain`, `onboarding`: `onboarding`), the
 Markdown renderer and the chat renderer.
 
 - **Exit 0:** saved with the output store as `.tars/explain/<timestamp>-<slug>.json` and `.md`
@@ -1696,6 +1697,97 @@ gotchas · subject: <subject>` (singular for one, nested steps counted); the fir
 <place>` and `… <n> more in the file`, only when there are gotchas; the first 3 warnings as
 `Warning: <text>` and `… <n> more warnings in the file`; ``Explanation: `<saved Markdown>` `` last.
 
+### The guide (O1, 3.11)
+
+What `/tars-onboard` produces: a guide to the whole repository. The `onboarding` kind of
+`document.v1.json` (1.1; the draft and file schemas move to 1.1 with only their descriptions
+changed, and a file written before says `1.0` and stays valid), the same script, validation,
+checks and renderers as the explanation, with these differences.
+
+**Schema.** New shared definition `command` `{ command, text, source }`, all required:
+`command` one line, 1–200, as typed in a terminal; `text` one line, 1–300; `source` the file that
+defines or documents it.
+
+| `onboarding` key | Rule |
+|---|---|
+| `kind`, `title` | `onboarding`; a `line` |
+| `whatItDoes` | `text`: what the project does and who uses it |
+| `howToRun` | `{ text?, requirements, commands }`: `text` setup that is not a command; `requirements` 0–10 `item` (a runtime, a tool or a service, with the version the project states, and a `source` where it says so); `commands` 0–10 `command` |
+| `howToTest` | `{ text?, commands }`, `commands` 0–10 `command` |
+| `architecture` | `{ text, diagram }`: prose, and a diagram object that code validates against `diagram.v1.json` |
+| `conventions` | 0–15 `sourcedItem`: a rule from a project guideline file, or a pattern the code keeps, cited where it is written or seen |
+| `whereToStart` | 1–10 `sourcedItem`, in reading order |
+
+**Draft and file.** The draft is written to `.tars/drafts/onboarding.json`; its `subject` is the
+base name of the project folder, written by the skill, so the saved file is
+`.tars/onboarding/2026-12-12T10-00-00-shop-web.json` and `.md`. `sources` is every `source.file`
+of the document, once, sorted. There is no guideline source list: a guide uses the project's
+guideline files as facts and cites each one it took a convention from as that item's `source`;
+`warnings` carries the guideline warnings as for every document.
+
+**Validation** reads the diagram at `architecture.diagram` (paths `architecture.diagram.…`,
+`document.architecture.diagram.…` in a draft), as the explanation's is read at `flow.diagram`.
+
+**Checks** (`checkDocument`), in document order: `howToRun.requirements`, `howToRun.commands`,
+`howToTest.commands`, the architecture's diagram, `conventions`, `whereToStart`.
+
+| Check | Problem |
+|---|---|
+| `startLine` not after `endLine`, in every list | `howToTest.commands[0].source: startLine 50 is after endLine 42` |
+| a name once per list (`howToRun.requirements`, `conventions`, `whereToStart`) | `conventions[3].name: <name> is listed twice` |
+| a command once per list (`howToRun.commands`, `howToTest.commands`) | `howToRun.commands[2].command: <command> is listed twice` |
+| the architecture is a component diagram | `architecture.diagram.kind: the architecture is a component diagram, not <kind>` |
+| `checkDiagram` on it, only when it is a component diagram | its problems, paths prefixed `architecture.diagram.` |
+
+**Source checks** (`checkDocumentSources`): the shared file checks, the places in the same order
+(`howToRun.requirements[i]`, `howToRun.commands[i]`, `howToTest.commands[i]`,
+`architecture.diagram.<path>`, `conventions[i]`, `whereToStart[i]`), and
+`architecture.diagram: no item says where it is in the code; give at least one a source`. A source
+is a file, never a folder (`<file> is not a file`): a part cites the file that defines it, such as
+its index, its main class or its build file. A group may have no source. Folders as sources wait
+for the hand runs to show a need.
+
+**Markdown file** (`renderOnboardingMarkdown`, no humor): `# <title>`, a table (Project, Created),
+then always the six sections of O1: `## What it does`, `## How to run` (the `text`, then
+`Requirements:` and `Commands:` lists when they have items), `## How to test` (the `text`, then
+the commands), `## Architecture` (the prose, the Mermaid fenced as `mermaid`, then `Where the
+parts are:` with one `- **label** · `file:10-40`` line for each diagram item that has a source, in
+diagram order), `## Conventions`, `## Where to start` (numbered, in reading order), then
+`## Warnings` when there are any. A command is ``- `npm test` · `package.json:9`: text`` (a code
+span that survives a backtick in the command); other items are the explanation's. An empty section
+says so in a fixed sentence: `No run command found in the files read.`, `No test command found in
+the files read.` and `None found in the guideline files or the code read.` (conventions).
+
+**Chat block** (`renderOnboardingChat(file, saved)`), at most 24 lines (N9), no Mermaid: the bold
+lead `**Onboarding guide saved:** <title>`; `2 run commands · 1 test command · 7 parts · 4
+conventions · 3 places to start` (parts are the diagram's nodes, singular for one); the first
+paragraph of `whatItDoes`, cut at a word with `…` over 400 characters; `Start with:` and up to 5
+places as `- <name> · <place>`, then `… <n> more in the file`; the first 3 warnings as `Warning:
+<text>` and `… <n> more warnings in the file`; ``Guide: `<saved Markdown>` `` last.
+
+**The skill** (`tars-onboarding-guide`, run by the `/tars-onboard` command). Code: none, it is
+extension content (`extensions/tars/commands/tars-onboard.md`,
+`extensions/tars/skills/tars-onboarding-guide/SKILL.md`); a test keeps its draft example valid and
+passing the checks, its fixed replies equal to this section's and its node limit equal to the
+diagram skill's.
+
+- **The typed text** is ignored: the guide is of the whole project, and the command does its job
+  whatever follows it (Junie CLI needs some text after a command; `/tars-onboard go` works).
+- **Config and guidelines first:** `config` for the humor level, then `guidelines`; exit 1 of
+  either replies `TARS can't use its config:` and the script's lines, exit 2 `TARS: <first stderr
+  line>`. The skill reads the `project` layer only: the stack and baseline files are TARS's rules,
+  not the project's conventions.
+- **Grounding:** the project's guideline files, the build files the stacks matched, the README, CI
+  configuration and scripts at the root, the folders two levels down, and what the architecture
+  needs, two levels at most. A project with no file outside `.git/` and `.tars/` gets the whole
+  reply `TARS: this project has no files to describe.` and nothing is written. A command is one
+  the project writes down or its build tool runs by its own convention, cited at the build file;
+  never one recalled from outside the project. The component diagram has at most 15 nodes, every
+  node in the project has a file as its source, an outside service or a database server none.
+  Conventions are what the project's files state or the code keeps; an empty list is correct.
+- **Save and reply:** as the explanation's, with `TARS could not save the guide:` and
+  `The draft is in .tars/drafts/onboarding.json.`
+
 ## Repository layout
 
 Confirmed by the format spike (step 0.4); the formats and what was tested are in
@@ -1739,6 +1831,6 @@ match `DEFAULT_CONFIG`.
 | `diagram.v1.json` | 1.0 | 3.8 |
 | `diagram-draft.v1.json` | 1.0 | 3.9 |
 | `diagram-file.v1.json` | 1.0 | 3.9 |
-| `document.v1.json` | 1.0 | 3.10a |
-| `document-draft.v1.json` | 1.0 | 3.10a |
-| `document-file.v1.json` | 1.0 | 3.10a |
+| `document.v1.json` | 1.1 | 3.10a, 3.11 |
+| `document-draft.v1.json` | 1.1 | 3.10a, 3.11 |
+| `document-file.v1.json` | 1.1 | 3.10a, 3.11 |

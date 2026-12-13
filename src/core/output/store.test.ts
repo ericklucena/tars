@@ -94,6 +94,17 @@ test("a clash on a later extension moves the whole set and leaves no stray file"
   assert.equal(readFileSync(join(root, `.tars/reviews/${STAMP}-feature-x.md`), "utf8"), "old");
 });
 
+test("the onboarding type is accepted", async () => {
+  const root = mkdtempSync(join(tmpdir(), "tars-store-onboarding-"));
+  const r = await writeOutput({
+    root,
+    type: "onboarding",
+    label: "shop web",
+    files: [{ ext: "md", content: "x" }],
+  });
+  assert.ok(r.base.startsWith(".tars/onboarding/"));
+});
+
 test("the explain type is accepted", async () => {
   const root = temp();
   const r = await writeOutput({

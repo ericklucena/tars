@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.3.0"
+  },
+  "createdAt": "2026-12-12T10:00:00+00:00",
+  "subject": "tiny-tool",
+  "document": {
+    "kind": "onboarding",
+    "title": "Tiny tool",
+    "whatItDoes": "Prints the date.",
+    "howToRun": {
+      "requirements": [],
+      "commands": []
+    },
+    "howToTest": {
+      "commands": []
+    },
+    "architecture": {
+      "text": "One file.",
+      "diagram": {
+        "kind": "component",
+        "title": "Tiny tool",
+        "nodes": [
+          {
+            "id": "main",
+            "label": "main",
+            "shape": "component",
+            "source": {
+              "file": "main.go",
+              "startLine": 1,
+              "endLine": 9
+            }
+          }
+        ],
+        "edges": []
+      }
+    },
+    "conventions": [],
+    "whereToStart": [
+      {
+        "name": "main.go",
+        "text": "The only file.",
+        "source": {
+          "file": "main.go"
+        }
+      }
+    ]
+  },
+  "sources": ["main.go"],
+  "warnings": []
+}

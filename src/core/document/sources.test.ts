@@ -125,3 +125,75 @@ test("problems come in document order, the flow's first problem before the files
     ["flow.diagram", "entryPoints[0].source.file", "gotchas[0].source.file"],
   );
 });
+
+/** A guide whose every place is `src/a.ts`. */
+function guide(): Json {
+  return {
+    kind: "onboarding",
+    title: "t",
+    whatItDoes: "w",
+    howToRun: {
+      requirements: [{ name: "r0", text: "t", source: src("src/a.ts", 1, 1) }],
+      commands: [
+        { command: "c0", text: "t", source: src("src/a.ts") },
+        { command: "c1", text: "t", source: src("src/a.ts") },
+      ],
+    },
+    howToTest: { commands: [{ command: "t0", text: "t", source: src("src/a.ts") }] },
+    architecture: {
+      text: "a",
+      diagram: {
+        kind: "component",
+        title: "d",
+        nodes: [
+          { id: "a", label: "A", shape: "component", source: src("src/a.ts", 1, 2) },
+          { id: "b", label: "B", shape: "external" },
+        ],
+        edges: [],
+      },
+    },
+    conventions: [{ name: "k0", text: "t", source: src("src/a.ts", 2, 3) }],
+    whereToStart: [{ name: "w0", text: "t", source: src("src/a.ts") }],
+  };
+}
+
+test("a guide whose places exist has no problems", async () => {
+  assert.deepEqual(await check(guide(), project()), []);
+});
+
+test("a guide's items are listed in document order with their paths", () => {
+  assert.deepEqual(
+    documentSourceItems(guide() as TarsDocument).map((i) => i.path),
+    [
+      "howToRun.requirements[0]",
+      "howToRun.commands[0]",
+      "howToRun.commands[1]",
+      "howToTest.commands[0]",
+      "architecture.diagram.nodes[0]",
+      "conventions[0]",
+      "whereToStart[0]",
+    ],
+  );
+});
+
+test("a guide: a missing file in a command, a folder, endLine past the end", async () => {
+  const g = guide();
+  g.howToRun.commands[1].source = src("src/gone.ts");
+  g.architecture.diagram.nodes[0].source = src("src/sub");
+  g.whereToStart[0].source = src("src/a.ts", 2, 9);
+  assert.deepEqual(await check(g, project()), [
+    "howToRun.commands[1].source.file: src/gone.ts does not exist",
+    "architecture.diagram.nodes[0].source.file: src/sub is not a file",
+    "whereToStart[0].source: endLine 9 is past the end of src/a.ts (3 lines)",
+  ]);
+});
+
+test("a guide's architecture with no sourced part is a problem first", async () => {
+  const g = guide();
+  delete g.architecture.diagram.nodes[0].source;
+  g.conventions[0].source = src("src/gone.ts");
+  assert.deepEqual(await check(g, project()), [
+    "architecture.diagram: no item says where it is in the code; give at least one a source",
+    "conventions[0].source.file: src/gone.ts does not exist",
+  ]);
+});

@@ -1,8 +1,8 @@
-import { sourcesOf } from "../diagram/sources.ts";
 import { localIso } from "../review/draft.ts";
+import { documentSourceItems } from "./sources.ts";
 import type { TarsDocument } from "./types.ts";
 
-export const DOCUMENT_FILE_SCHEMA_VERSION = "1.0";
+export const DOCUMENT_FILE_SCHEMA_VERSION = "1.1";
 
 /** What the model writes: the user's words and the document. */
 export interface DocumentDraft {
@@ -10,7 +10,7 @@ export interface DocumentDraft {
   document: TarsDocument;
 }
 
-/** The saved file: `.tars/explain/<timestamp>-<slug>.json`. */
+/** The saved file: `.tars/<explain or onboarding>/<timestamp>-<slug>.json`. */
 export interface DocumentFile {
   schemaVersion: string;
   tool: { name: "tars"; version: string };
@@ -22,12 +22,9 @@ export interface DocumentFile {
   warnings: string[];
 }
 
-/** The files the items and the flow's diagram cite, each once, sorted. */
+/** The files a document cites, each once, sorted. */
 export function documentSources(d: TarsDocument): string[] {
-  const files = [...d.entryPoints, ...d.dependencies, ...d.gotchas].flatMap((i) =>
-    i.source ? [i.source.file] : [],
-  );
-  files.push(...sourcesOf(d.flow.diagram).map((s) => s.source.file));
+  const files = documentSourceItems(d).map((r) => r.source.file);
   return [...new Set(files)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 

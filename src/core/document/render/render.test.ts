@@ -3,6 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 import { renderMermaid } from "../../diagram/render/mermaid.ts";
 import type { DocumentFile } from "../draft.ts";
+import { documentDiagram } from "../types.ts";
 import { CHAT_GOTCHAS, CHAT_PURPOSE_CHARS, renderExplanationChat } from "./chat.ts";
 import { NO_DEPENDENCIES, NO_GOTCHAS, renderExplanationMarkdown } from "./markdown.ts";
 import { firstParagraph } from "./words.ts";
@@ -35,7 +36,9 @@ for (const name of VECTORS) {
     assert.ok(!chat.includes("```"));
     const md = renderExplanationMarkdown(vector(name));
     assert.ok(
-      md.includes(`\`\`\`mermaid\n${renderMermaid(vector(name).document.flow.diagram)}\`\`\`\n`),
+      md.includes(
+        `\`\`\`mermaid\n${renderMermaid(documentDiagram(vector(name).document))}\`\`\`\n`,
+      ),
     );
     assert.ok(!/N\/A/.test(md) && md.endsWith("\n") && !md.endsWith("\n\n"));
     for (const h of ["Purpose", "Entry points", "Flow", "Dependencies", "Gotchas"]) {

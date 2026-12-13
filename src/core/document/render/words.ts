@@ -1,7 +1,8 @@
 import { countSteps } from "../../diagram/render/words.ts";
-import { escapeText } from "../../markdown.ts";
+import type { SourceRef } from "../../diagram/types.ts";
+import { code, escapeText } from "../../markdown.ts";
 import { locationText, plural } from "../../review/render/words.ts";
-import type { DocItem, Explanation } from "../types.ts";
+import type { DocCommand, DocItem, Explanation, Onboarding } from "../types.ts";
 
 /** `2 entry points · flow of 11 steps · 3 dependencies · 4 gotchas`. */
 export function explanationCounts(d: Explanation): string {
@@ -14,8 +15,26 @@ export function explanationCounts(d: Explanation): string {
   ].join(" · ");
 }
 
+/** `2 run commands · 1 test command · 7 parts · 4 conventions · 3 places to start`; parts are the diagram's nodes. */
+export function onboardingCounts(d: Onboarding): string {
+  const parts =
+    d.architecture.diagram.kind === "component" ? d.architecture.diagram.nodes.length : 0;
+  return [
+    plural(d.howToRun.commands.length, "run command"),
+    plural(d.howToTest.commands.length, "test command"),
+    plural(parts, "part"),
+    plural(d.conventions.length, "convention"),
+    plural(d.whereToStart.length, "place to start", "places to start"),
+  ].join(" · ");
+}
+
+/** A list line of a guide: `- `npm test` · `package.json:9`: text`. */
+export function commandLine(c: DocCommand): string {
+  return `- ${code(c.command)}${itemPlace(c)}: ${c.text}`;
+}
+
 /** ` · `file:10-40``, where the item is in the code, or empty when it has no source. */
-export function itemPlace(item: DocItem): string {
+export function itemPlace(item: { source?: SourceRef }): string {
   return item.source ? ` · ${locationText({ ...item.source, side: "new" })}` : "";
 }
 

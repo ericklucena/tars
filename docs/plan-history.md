@@ -166,6 +166,62 @@ so both are measured as they are built.
 - [x] **2.14 HTML renderer (S).** The `html` renderer, written to `.tars/reviews/`; the reply
   names the file and how to open it, the script opens nothing. Snapshot test.
 
+## Slice 3: Local commands
+
+When this slice is done, `/tars-mr-describe`, `/tars-test-gaps`, `/tars-diagram`,
+`/tars-explain` and `/tars-onboard` work on a local repository without `glab`. Each follows the
+review's pattern: the model writes JSON, a script validates it, and scripts render it to chat and
+Markdown under `.tars/`. GitLab moved to slice 4 so these are usable first; an MR description is
+saved as a draft to paste by hand until then. Diagrams come before explanations and guides, which
+embed them.
+
+- [x] **3.1 Ticket key and link (S, spec).** T1 and T2 in core: the key from the start of the
+  branch name, then from commit messages, with `tracker.keyPattern`; the link from
+  `tracker.baseUrl`. Reported by the `scope` script and by `/tars status`. Cases: no key, a key
+  only in commits, several keys, no `baseUrl`, a detached `HEAD`.
+- [x] **3.2 MR description schema and renderers (M, spec).** `schemas/mr.v1.json`, its types,
+  test vectors, and `md` and `chat` renderers with snapshots. The sections of M1, the title of
+  M2 from `mr.titleFormat`, and test evidence of M4, including the "no evidence" case.
+- [x] **3.3 `/tars-mr-describe` (M, spec).** Command, skill and script: target, commits, ticket
+  key (3.1), the latest saved review for the same target if any (M3), the draft validated and
+  saved to `.tars/mr/` (M5, draft half). Without `glab` nothing is missing: posting is slice 4.
+- [x] **3.4 MR description cases and checker (M, spec).** Five cases on `evals/repos/` (branch,
+  commits, config, an earlier review) and a checker for the fixed parts (sections present, no
+  "N/A", title format, ticket, test evidence matches the diff, a review's use).
+- [x] **3.5 MR description runs (S, spec).** The runner learns to run `tars-mr-description`
+  (`--skill mr`) and a Claude Code mode; three runs per case in Junie and one in Claude Code,
+  recorded under `evals/results/` and checked. Sets the baseline.
+- [x] **3.6 Test-gaps schema and renderers (M, spec).** `schemas/test-gaps.v1.json` (TG1):
+  changed or risky code without tests, ranked by risk, each with suggested test cases. Decides
+  how it relates to the review's `tests` specialist (2.12), which looks at the same code.
+- [x] **3.7a Test-gaps draft and script (M, spec).** `schemas/test-gaps-draft.v1.json`, the
+  checks (a gap may be in any file; evidence and lines read in the new version), the build, the
+  `test-gaps` script and `.tars/test-gaps/`. Split from 3.7 (about 450 lines of main code).
+- [x] **3.7b `/tars-test-gaps` (M, spec).** Command and skill over a target, suggested tests in
+  the stack's test style (the `tests` rule files of the stacks in effect, the project guidelines,
+  one existing test as the model), the risk table quoted, saved to `.tars/test-gaps/`.
+- [x] **3.7c The answer after the chat block (S, spec).** The runner keeps each run's final
+  answer (`run-<k>.answer.txt`, paths scrubbed), the MR checker gets an `answer` check, and
+  `eval-answers` backfills the committed MR baselines. Split from 3.7c (about 600 lines of main
+  code with 3.7d).
+- [x] **3.7d Test-gap cases and checker (M, spec).** Cases on `evals/repos/` with seeded gaps and
+  tested code that must not be reported, a checker for the fixed parts (with the `answer` check),
+  the runner learning `--skill test-gaps`; runs and a baseline.
+- [x] **3.8 Diagram schema and renderer (S, spec).** Mermaid source only (D1): sequence,
+  component, C4 and ER. A schema the model fills, a script that writes the Mermaid text and
+  checks it is well formed, snapshots per diagram kind.
+- [x] **3.9 `/tars-diagram` (M, spec).** Command and skill: a subject (path, flow or topic) to a
+  diagram grounded in the code, saved to `.tars/diagrams/`.
+- [x] **3.10a Document schema and renderers (M, spec).** One document family for explanations
+  and guides: `schemas/document.v1.json` (kind `explanation`), its draft and saved file, the
+  checks, and the Markdown and chat renderers with snapshots. Split from 3.10 (about 690 lines of
+  main code).
+- [x] **3.10b `/tars-explain` (M, spec).** E1's fixed structure, with a sequence diagram for the
+  flow from 3.8: the source checks shared with diagrams, the `document` script, `.tars/explain/`,
+  command and skill, hand runs.
+- [x] **3.11 `/tars-onboard` (M, spec).** O1's fixed structure, with a component diagram for the
+  architecture overview. Adds the `onboarding` kind to `document.v1.json` (1.1).
+
 ## Housekeeping
 
 Closed items, newest first.

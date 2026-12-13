@@ -1,0 +1,176 @@
+{
+  "schemaVersion": "1.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.3.0"
+  },
+  "createdAt": "2026-12-12T10:00:00+00:00",
+  "subject": "shop-web",
+  "document": {
+    "kind": "onboarding",
+    "title": "Shop web",
+    "whatItDoes": "A storefront for browsing products and paying for a cart. Shoppers use it in the browser.\n\nStaff use the admin pages to edit prices.",
+    "howToRun": {
+      "text": "Copy `.env.example` to `.env` before the first start.",
+      "requirements": [
+        {
+          "name": "Node 24",
+          "text": "The version `engines` asks for.",
+          "source": {
+            "file": "package.json",
+            "startLine": 5,
+            "endLine": 7
+          }
+        },
+        {
+          "name": "stripe_*",
+          "text": "Test keys are needed for payments.",
+          "source": {
+            "file": "README.md",
+            "startLine": 12,
+            "endLine": 14
+          }
+        }
+      ],
+      "commands": [
+        {
+          "command": "npm install",
+          "text": "Installs the packages.",
+          "source": {
+            "file": "package.json",
+            "startLine": 8,
+            "endLine": 8
+          }
+        },
+        {
+          "command": "npm run dev -- --port=`$PORT`",
+          "text": "Starts the dev server.",
+          "source": {
+            "file": "package.json",
+            "startLine": 9,
+            "endLine": 9
+          }
+        }
+      ]
+    },
+    "howToTest": {
+      "text": "The tests need no network.",
+      "commands": [
+        {
+          "command": "npm test",
+          "text": "Runs the unit tests once.",
+          "source": {
+            "file": "package.json",
+            "startLine": 10,
+            "endLine": 10
+          }
+        }
+      ]
+    },
+    "architecture": {
+      "text": "The pages call the cart service; the service stores carts and asks the payment gateway to charge.",
+      "diagram": {
+        "kind": "component",
+        "title": "Shop web",
+        "direction": "LR",
+        "groups": [
+          {
+            "id": "cart",
+            "label": "Cart"
+          }
+        ],
+        "nodes": [
+          {
+            "id": "page",
+            "label": "CartPage",
+            "shape": "component",
+            "group": "cart",
+            "source": {
+              "file": "src/cart/page.ts"
+            }
+          },
+          {
+            "id": "svc",
+            "label": "CartService",
+            "shape": "component",
+            "group": "cart",
+            "source": {
+              "file": "src/cart/service.ts",
+              "startLine": 10,
+              "endLine": 40
+            }
+          },
+          {
+            "id": "db",
+            "label": "carts table",
+            "shape": "store"
+          },
+          {
+            "id": "pay",
+            "label": "Payment gateway",
+            "shape": "external"
+          }
+        ],
+        "edges": [
+          {
+            "from": "page",
+            "to": "svc",
+            "label": "add(item)",
+            "style": "solid"
+          },
+          {
+            "from": "svc",
+            "to": "db",
+            "style": "solid"
+          },
+          {
+            "from": "svc",
+            "to": "pay",
+            "label": "charge",
+            "style": "dotted"
+          }
+        ]
+      }
+    },
+    "conventions": [
+      {
+        "name": "qty | max",
+        "text": "Quantities are capped in the service, not the page.",
+        "source": {
+          "file": "src/cart/service.ts",
+          "startLine": 22,
+          "endLine": 24
+        }
+      },
+      {
+        "name": "named exports",
+        "text": "Modules export by name; there are no default exports.",
+        "source": {
+          "file": "src/cart/page.ts",
+          "startLine": 1,
+          "endLine": 3
+        }
+      }
+    ],
+    "whereToStart": [
+      {
+        "name": "src/cart/service.ts",
+        "text": "The core rules of the cart.",
+        "source": {
+          "file": "src/cart/service.ts",
+          "startLine": 10,
+          "endLine": 40
+        }
+      },
+      {
+        "name": "src/cart/page.ts",
+        "text": "How the page calls the service.",
+        "source": {
+          "file": "src/cart/page.ts"
+        }
+      }
+    ]
+  },
+  "sources": ["README.md", "package.json", "src/cart/page.ts", "src/cart/service.ts"],
+  "warnings": []
+}

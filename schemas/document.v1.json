@@ -2,9 +2,9 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://tars.invalid/schemas/document.v1.json",
   "title": "TARS document",
-  "description": "A fixed-structure document the model fills: an explanation of code (E1). Later kinds add a repository guide (O1). The flow's diagram is validated against diagram.v1.json by code.",
-  "x-schemaVersion": "1.0",
-  "oneOf": [{ "$ref": "#/$defs/explanation" }],
+  "description": "A fixed-structure document the model fills: an explanation of code (E1) or a repository onboarding guide (O1). The flow's or the architecture's diagram is validated against diagram.v1.json by code.",
+  "x-schemaVersion": "1.1",
+  "oneOf": [{ "$ref": "#/$defs/explanation" }, { "$ref": "#/$defs/onboarding" }],
   "$defs": {
     "line": {
       "description": "One line of text, shown as written.",
@@ -118,6 +118,142 @@
           "type": "array",
           "maxItems": 10,
           "items": { "$ref": "#/$defs/sourcedItem" }
+        }
+      }
+    },
+    "command": {
+      "description": "A command the project writes down or its build tool runs by convention, with the file that defines or documents it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["command", "text", "source"],
+      "properties": {
+        "command": {
+          "description": "The command as typed in a terminal, one line.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^\\r\\n]+$"
+        },
+        "text": {
+          "description": "One line about it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "pattern": "^[^\\r\\n]+$"
+        },
+        "source": {
+          "description": "The file that defines or documents the command.",
+          "$ref": "#/$defs/source"
+        }
+      }
+    },
+    "onboarding": {
+      "description": "A guide to a repository: what it does, how to run and test it, the architecture, conventions, where to start (O1).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "title",
+        "whatItDoes",
+        "howToRun",
+        "howToTest",
+        "architecture",
+        "conventions",
+        "whereToStart"
+      ],
+      "properties": {
+        "kind": {
+          "description": "Always onboarding.",
+          "const": "onboarding"
+        },
+        "title": {
+          "description": "One line: the project's name or what it is.",
+          "$ref": "#/$defs/line"
+        },
+        "whatItDoes": {
+          "description": "What the project does and who uses it.",
+          "$ref": "#/$defs/text"
+        },
+        "howToRun": {
+          "description": "How to set up and run it.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["requirements", "commands"],
+          "properties": {
+            "text": {
+              "description": "Setup that is not a command; optional.",
+              "$ref": "#/$defs/text"
+            },
+            "requirements": {
+              "description": "A runtime, a tool or a service, with the version the project states; may be empty.",
+              "type": "array",
+              "maxItems": 10,
+              "items": {
+                "$ref": "#/$defs/item"
+              }
+            },
+            "commands": {
+              "description": "Commands that install, build or run it; may be empty.",
+              "type": "array",
+              "maxItems": 10,
+              "items": {
+                "$ref": "#/$defs/command"
+              }
+            }
+          }
+        },
+        "howToTest": {
+          "description": "How to run the tests.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["commands"],
+          "properties": {
+            "text": {
+              "description": "What to know before testing; optional.",
+              "$ref": "#/$defs/text"
+            },
+            "commands": {
+              "description": "Commands that run the tests; may be empty.",
+              "type": "array",
+              "maxItems": 10,
+              "items": {
+                "$ref": "#/$defs/command"
+              }
+            }
+          }
+        },
+        "architecture": {
+          "description": "The main parts and how they connect.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text", "diagram"],
+          "properties": {
+            "text": {
+              "description": "The architecture in prose.",
+              "$ref": "#/$defs/text"
+            },
+            "diagram": {
+              "description": "A component diagram of the parts. The diagram definition of diagram.v1.json; code validates it against that schema.",
+              "type": "object"
+            }
+          }
+        },
+        "conventions": {
+          "description": "A rule from a project guideline file, or a pattern the code keeps, each pointing at where it is written or seen; may be empty.",
+          "type": "array",
+          "maxItems": 15,
+          "items": {
+            "$ref": "#/$defs/sourcedItem"
+          }
+        },
+        "whereToStart": {
+          "description": "Files a newcomer reads first, in reading order.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/sourcedItem"
+          }
         }
       }
     }
