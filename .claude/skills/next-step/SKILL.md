@@ -4,7 +4,7 @@ description: Plan the next unchecked step of docs/plan.md, or a given step id. S
 disable-model-invocation: true
 argument-hint: "[step-id]"
 allowed-tools: Bash(grep *) Bash(head *) Bash(git status *) Bash(ls *)
-model: opus
+model: sonnet
 ---
 
 Follow the instructions in `docs/workflow/next-step.md`. Step id: $ARGUMENTS

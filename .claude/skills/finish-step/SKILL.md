@@ -4,7 +4,7 @@ description: Run all checks, review the diff, update the docs, tick the plan, dr
 disable-model-invocation: true
 argument-hint: "[step-id]"
 allowed-tools: Bash(git status *) Bash(git diff *) Bash(cat *)
-model: opus
+model: sonnet
 ---
 
 Follow the instructions in `docs/workflow/finish-step.md`. Step id: $ARGUMENTS
