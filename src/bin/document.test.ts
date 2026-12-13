@@ -13,8 +13,13 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
-import { renderExplanationChat, renderOnboardingChat } from "../core/document/render/chat.ts";
 import {
+  renderBrainstormChat,
+  renderExplanationChat,
+  renderOnboardingChat,
+} from "../core/document/render/chat.ts";
+import {
+  renderBrainstormMarkdown,
   renderExplanationMarkdown,
   renderOnboardingMarkdown,
 } from "../core/document/render/markdown.ts";
@@ -91,7 +96,14 @@ test("a valid draft: two files with one name, the draft removed, one JSON line",
   assert.equal(r.stderr, "");
   assert.equal(r.stdout.trim().split("\n").length, 1);
   const out = JSON.parse(r.stdout);
-  assert.deepEqual(Object.keys(out), ["base", "files", "kind", "gitignoreCreated", "chat"]);
+  assert.deepEqual(Object.keys(out), [
+    "base",
+    "files",
+    "kind",
+    "saved",
+    "gitignoreCreated",
+    "chat",
+  ]);
   assert.match(out.base, /^\.tars\/explain\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-how-adding-works$/);
   assert.deepEqual(out.files, [join(dir, `${out.base}.json`), join(dir, `${out.base}.md`)]);
   assert.equal(out.kind, "explanation");
@@ -329,7 +341,7 @@ test("a valid guide: saved under .tars/onboarding, json and md, the draft remove
   );
   const saved = JSON.parse(readFileSync(join(dir, `${out.base}.json`), "utf8"));
   assert.deepEqual(validateDocumentFile(saved), []);
-  assert.equal(saved.schemaVersion, "1.1");
+  assert.equal(saved.schemaVersion, "1.2");
   assert.deepEqual(saved.sources, ["src/cart.ts"]);
   assert.equal(existsSync(join(dir, GUIDE_DRAFT)), false);
   assert.equal(out.chat, renderOnboardingChat(saved, `${out.base}.md`));
@@ -366,4 +378,108 @@ test("a guide that cites a folder is refused", () => {
   assert.ok(
     r.stderr.includes("draft: document.whereToStart[0].source.file: src/sub is not a file\n"),
   );
+});
+
+const GRILL_DRAFT = ".tars/drafts/grill.json";
+
+function brainstorm(extra = 0): Json {
+  return {
+    kind: "brainstorm",
+    title: "Coupon codes",
+    goal: "Let shoppers use a coupon.",
+    decisions: [
+      {
+        name: "one code",
+        text: "One per order.",
+        source: { file: "src/cart.ts", startLine: 1, endLine: 2 },
+      },
+      ...Array.from({ length: extra }, (_, i) => ({ name: `d${i}`, text: "t" })),
+    ],
+    rejected: [],
+    openQuestions: [{ name: "expiry", text: "Recommended: a date." }],
+    risks: [],
+    nextSteps: [{ name: "write the rules", text: "Start with expiry." }],
+  };
+}
+
+test("a short brainstorm is shown and not saved: saved false, no base, nothing under .tars/brainstorm, draft gone", () => {
+  const dir = project();
+  write(dir, draft(brainstorm(), "add coupons"), GRILL_DRAFT);
+  const r = run(["--project", dir, "--draft", GRILL_DRAFT], dir);
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.kind, "brainstorm");
+  assert.equal(out.saved, false);
+  assert.equal(out.base, null);
+  assert.deepEqual(out.files, []);
+  assert.ok(out.chat.startsWith("**Brainstorm:** Coupon codes\n"));
+  assert.ok(!out.chat.includes("Brainstorm saved"));
+  assert.equal(existsSync(join(dir, ".tars/brainstorm")), false);
+  assert.equal(existsSync(join(dir, GRILL_DRAFT)), false);
+});
+
+test("--save keeps a short brainstorm: json and md, the short form with the path", () => {
+  const dir = project();
+  write(dir, draft(brainstorm(), "add coupons"), GRILL_DRAFT);
+  const r = run(["--project", dir, "--draft", GRILL_DRAFT, "--save"], dir);
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.saved, true);
+  assert.match(out.base, /^\.tars\/brainstorm\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-add-coupons$/);
+  assert.deepEqual(
+    readdirSync(join(dir, ".tars/brainstorm"))
+      .map((f) => f.split(".").pop())
+      .sort(),
+    ["json", "md"],
+  );
+  assert.ok(out.chat.startsWith("**Brainstorm saved:** Coupon codes\n"));
+  assert.ok(out.chat.includes(`Brainstorm: \`${out.base}.md\``));
+  const saved = JSON.parse(readFileSync(join(dir, `${out.base}.json`), "utf8"));
+  assert.deepEqual(validateDocumentFile(saved), []);
+  assert.equal(saved.schemaVersion, "1.2");
+  assert.deepEqual(saved.sources, ["src/cart.ts"]);
+  assert.equal(readFileSync(join(dir, `${out.base}.md`), "utf8"), renderBrainstormMarkdown(saved));
+  assert.equal(out.chat, renderBrainstormChat(saved, `${out.base}.md`));
+});
+
+test("a long brainstorm is saved without --save", () => {
+  const dir = project();
+  write(dir, draft(brainstorm(18), "big plan"), GRILL_DRAFT);
+  const r = run(["--project", dir, "--draft", GRILL_DRAFT], dir);
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.equal(out.saved, true);
+  assert.ok(out.chat.startsWith("**Brainstorm saved:**"));
+  assert.ok(out.chat.trimEnd().split("\n").length <= 24);
+  assert.equal(readdirSync(join(dir, ".tars/brainstorm")).length, 2);
+});
+
+test("a refused brainstorm names grill.json and keeps the draft; --save does not change that", () => {
+  const dir = project();
+  const b = brainstorm();
+  b.decisions[0].source = { file: "src/gone.ts" };
+  write(dir, draft(b, "add coupons"), GRILL_DRAFT);
+  const r = run(["--project", dir, "--draft", GRILL_DRAFT, "--save"], dir);
+  assert.equal(r.status, 1);
+  assert.ok(
+    r.stderr.includes("draft: document.decisions[0].source.file: src/gone.ts does not exist\n"),
+  );
+  assert.ok(r.stderr.endsWith("document: 1 problem; fix .tars/drafts/grill.json and run again\n"));
+  assert.equal(existsSync(join(dir, GRILL_DRAFT)), true);
+  assert.equal(existsSync(join(dir, ".tars/brainstorm")), false);
+});
+
+test("the other kinds report saved true", () => {
+  const dir = project();
+  write(dir, draft());
+  const out = JSON.parse(run(["--project", dir, "--draft", DRAFT], dir).stdout);
+  assert.equal(out.saved, true);
+});
+
+test("--save takes no value", () => {
+  const dir = project();
+  write(dir, draft(brainstorm()), GRILL_DRAFT);
+  const r = run(["--project", dir, "--draft", GRILL_DRAFT, "--save=yes"], dir);
+  assert.equal(r.status, 2);
+  assert.ok(r.stderr.startsWith("document: "));
 });

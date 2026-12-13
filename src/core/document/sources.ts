@@ -20,7 +20,9 @@ const refs = (name: string, items: (DocItem | DocCommand)[]): Ref[] =>
 /** The diagram's cited parts, with the path of the diagram in the document. */
 function diagramRefs(d: TarsDocument): Ref[] {
   const key = DIAGRAM_KEY[d.kind];
-  return sourcesOf(documentDiagram(d)).map((s) => ({
+  const diagram = documentDiagram(d);
+  if (key === undefined || diagram === undefined) return [];
+  return sourcesOf(diagram).map((s) => ({
     path: `${key}.diagram.${s.path}`,
     source: s.source,
   }));
@@ -40,6 +42,15 @@ export function documentSourceItems(d: TarsDocument): Ref[] {
       ...refs("gotchas", d.gotchas),
     ];
   }
+  if (d.kind === "brainstorm") {
+    return [
+      ...refs("decisions", d.decisions),
+      ...refs("rejected", d.rejected),
+      ...refs("openQuestions", d.openQuestions),
+      ...refs("risks", d.risks),
+      ...refs("nextSteps", d.nextSteps),
+    ];
+  }
   return [
     ...refs("howToRun.requirements", d.howToRun.requirements),
     ...refs("howToRun.commands", d.howToRun.commands),
@@ -57,7 +68,8 @@ export function documentSourceItems(d: TarsDocument): Ref[] {
  */
 export async function checkDocumentSources(d: TarsDocument, root: string): Promise<DraftProblem[]> {
   const out: DraftProblem[] = [];
-  if (sourcesOf(documentDiagram(d)).length === 0) {
+  const diagram = documentDiagram(d);
+  if (diagram !== undefined && sourcesOf(diagram).length === 0) {
     out.push({
       path: `${DIAGRAM_KEY[d.kind]}.diagram`,
       message: "no item says where it is in the code; give at least one a source",

@@ -1,7 +1,14 @@
 import { checkDiagram } from "../diagram/check.ts";
 import type { Diagram, SourceRef } from "../diagram/types.ts";
 import type { DraftProblem } from "../review/check.ts";
-import type { DocCommand, DocItem, Explanation, Onboarding, TarsDocument } from "./types.ts";
+import type {
+  Brainstorm,
+  DocCommand,
+  DocItem,
+  Explanation,
+  Onboarding,
+  TarsDocument,
+} from "./types.ts";
 
 function lines(source: SourceRef | undefined, path: string, out: DraftProblem[]): void {
   if (
@@ -79,11 +86,22 @@ function checkOnboarding(d: Onboarding): DraftProblem[] {
   return out;
 }
 
+function checkBrainstorm(d: Brainstorm): DraftProblem[] {
+  const out: DraftProblem[] = [];
+  section("decisions", d.decisions, out);
+  section("rejected", d.rejected, out);
+  section("openQuestions", d.openQuestions, out);
+  section("risks", d.risks, out);
+  section("nextSteps", d.nextSteps, out);
+  return out;
+}
+
 /**
  * The checks the schema cannot make, on a document that passed it: the diagram is of the right
  * kind (and passes `checkDiagram`), line ranges are in order, a name or command is listed once per
  * list. Problems come in document order.
  */
 export function checkDocument(d: TarsDocument): DraftProblem[] {
-  return d.kind === "explanation" ? checkExplanation(d) : checkOnboarding(d);
+  if (d.kind === "explanation") return checkExplanation(d);
+  return d.kind === "onboarding" ? checkOnboarding(d) : checkBrainstorm(d);
 }

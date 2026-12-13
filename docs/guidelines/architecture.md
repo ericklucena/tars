@@ -325,6 +325,7 @@ The `scope` script prints the result as `ticket` (below) and `/tars` shows it
   diagrams/       Mermaid diagrams: .json, .md and .mmd
   explain/        explanations: .json and .md
   onboarding/     repository guides: .json and .md
+  brainstorm/     brainstorm summaries that were long or asked for: .json and .md
 ```
 
 `<target>` is the slug described below.
@@ -333,7 +334,7 @@ The `scope` script prints the result as `ticket` (below) and `/tars` shows it
 script of its own). It writes `<root>/.tars/<type>/<timestamp>-<slug>.<ext>`, where `<root>` is
 the [project root](#configuration).
 
-- **Type** comes from a fixed list in code (`reviews`, `mr`, `test-gaps`, `diagrams`, `explain`, `onboarding` so far); another value is an error.
+- **Type** comes from a fixed list in code (`reviews`, `mr`, `test-gaps`, `diagrams`, `explain`, `onboarding`, `brainstorm` so far); another value is an error.
 - **Timestamp** is the machine's local time to the second, with no zone:
   `2026-12-10T14-30-05`. It has no `:`, which not every system allows in a file name. Names sort
   by time except where daylight saving repeats an hour; a name clash is handled as below.
@@ -1578,17 +1579,17 @@ kind and level words equal to the schema's and its fixed replies equal to this s
 
 ## Documents
 
-What `/tars-explain` (E1) and `/tars-onboard` (O1) produce. One family: both are a
+What `/tars-explain` (E1), `/tars-onboard` (O1) and `/tars-grill` (B1) produce. One family: both are a
 title, fixed sections of prose and short cited items, and one embedded diagram; they differ only
 in which sections there are. This section is the schema, the checks and the renderers (3.10a),
 then the source checks, the `document` script, the command and the skill (3.10b), then the guide's
-own parts (3.11). Code:
+own parts (3.11) and the brainstorm's (3.12). Code:
 `src/core/document/` (`types.ts`, `validate.ts`, `check.ts`, `sources.ts`, `draft.ts`,
 `render/words.ts`, `render/markdown.ts`, `render/chat.ts`), `src/bin/document.ts`; vectors in `src/core/document/vectors/`, snapshots in
 `src/core/document/render/expected/`.
 
-**Schema.** [schemas/document.v1.json](../../schemas/document.v1.json) (1.1) is a `oneOf` of kinds,
-each with `kind` as a constant: `explanation` and, from 1.1 (3.11), `onboarding`. A
+**Schema.** [schemas/document.v1.json](../../schemas/document.v1.json) (1.2) is a `oneOf` of kinds,
+each with `kind` as a constant: `explanation`, `onboarding` (from 1.1, 3.11) and `brainstorm` (from 1.2, 3.12). A
 section is a typed key of its kind, not an entry of a generic list, so the schema enforces the
 fixed structure. Every object refuses unknown keys. No `schemaVersion` key in a document: the saved
 file carries it.
@@ -1607,15 +1608,15 @@ alone); `item` `{ name, text, source? }` (`name` as the code names it; `text` on
 | `dependencies` | 0–20 `item`; one in the project has a `source`, a library or an outside service none |
 | `gotchas` | 0–10 `sourcedItem`: what surprises a reader or breaks easily |
 
-**The draft** ([document-draft.v1.json](../../schemas/document-draft.v1.json), 1.1) is `{ subject,
+**The draft** ([document-draft.v1.json](../../schemas/document-draft.v1.json), 1.2) is `{ subject,
 document }`, written to `.tars/drafts/explain.json`; `subject` is the user's words, one line, 1–200,
 kept out of the command line as for diagrams. **The saved file**
-([document-file.v1.json](../../schemas/document-file.v1.json), 1.1) is
+([document-file.v1.json](../../schemas/document-file.v1.json), 1.2) is
 `.tars/explain/<timestamp>-<slug>.json`, the slug from `subject`: `schemaVersion`, `tool`,
 `createdAt`, `subject`, `document`, `sources` (every `source.file` of the items and of the flow's
 diagram, once, sorted), `warnings`. An explanation reads no guideline layer, so there is no source
 list; a project document that explains a gotcha is cited as an item's `source.file`. A test keeps
-`tool`, `createdAt` and `warnings` equal to the diagram file's (not `schemaVersion`: the document file is at 1.1).
+`tool`, `createdAt` and `warnings` equal to the diagram file's (not `schemaVersion`: the document file is at 1.2).
 
 **Validation** (`validateDocument`, `validateDocumentDraft`, `validateDocumentFile`): a value with a
 known `kind` is validated against that kind only; then `flow.diagram`, when it is an object, with
@@ -1646,7 +1647,7 @@ job).
 (`src/bin/document.ts`), the `diagram` script's pattern and order: options, `--project`, the
 config, `ensureTars`, the draft's place, read, parse, `validateDocumentDraft`, then, only when it
 passes, `checkDocument` and `checkDocumentSources`, their paths written `document.<path>`. One
-script for every kind of document; the kind picks the output type (`explanation`: `explain`, `onboarding`: `onboarding`), the
+script for every kind of document; the kind picks the output type (`explanation`: `explain`, `onboarding`: `onboarding`, `brainstorm`: `brainstorm`), the
 Markdown renderer and the chat renderer.
 
 - **Exit 0:** saved with the output store as `.tars/explain/<timestamp>-<slug>.json` and `.md`
@@ -1788,6 +1789,101 @@ diagram skill's.
 - **Save and reply:** as the explanation's, with `TARS could not save the guide:` and
   `The draft is in .tars/drafts/onboarding.json.`
 
+### The brainstorm (B1, 3.12)
+
+What `/tars-grill` produces: the summary of an interview. The `brainstorm` kind of
+`document.v1.json` (1.2; the draft and file schemas move to 1.2 with only their descriptions
+changed, and a file written before says `1.0` or `1.1` and stays valid). It has no diagram, and it
+differs from the other kinds in one more way: **it is saved only when it is long or the user asks.**
+
+**Schema.**
+
+| `brainstorm` key | Rule |
+|---|---|
+| `kind`, `title` | `brainstorm`; a `line`: what is being planned |
+| `goal` | `text`: what it is for and who it is for, in the user's words where they gave them |
+| `decisions` | 0–20 `item`: `name` the question as a short label, `text` the decision, a `source` when the code shows the fact it rests on |
+| `rejected` | 0–15 `item`: an option set aside, `text` says why |
+| `openQuestions` | 0–15 `item`: `name` the question, `text` the recommended answer or default |
+| `risks` | 0–10 `item`: what could go wrong, a `source` where the code shows it |
+| `nextSteps` | 1–10 `item`, in order |
+
+The draft is written to `.tars/drafts/grill.json`; its `subject` is the topic as typed, cut at a
+word to 200 characters by the skill. The saved file is `.tars/brainstorm/<timestamp>-<slug>.json`
+and `.md`, the slug from `subject`. `sources` is every `source.file` of the items, once, sorted.
+
+**Checks** (`checkDocument`): `startLine` not after `endLine`, and a name listed once per list
+(`risks[2].name: <name> is listed twice`), in the order decisions, rejected, open questions, risks,
+next steps. **Source checks:** the shared file checks on every cited place, in that order; there is
+no "at least one source" rule, since a brainstorm of a new feature may cite none.
+
+**The output rule** (the `document` script, option `--save`, a boolean). The script renders the
+whole summary as a chat block (`renderBrainstormChat(file, null)`, below). If it is at most 24
+lines (N9) and `--save` is absent, **nothing is saved**: the draft is deleted, and the printed JSON
+line has `saved: false`, `base: null`, `files: []`, `kind` and `chat`. Otherwise (longer, or
+`--save`) the summary is saved as `.json` and `.md` and `chat` is the short form with the path
+(`saved: true`). Every kind prints `saved`; explanations and guides always print `true`. The skill
+passes `--save` only when the user asked, in the session, to keep the summary. A refused draft is
+refused either way, with the other kinds' exit codes and lines (`document: <n> problems; fix
+.tars/drafts/grill.json and run again`).
+
+**Markdown file** (`renderBrainstormMarkdown`, no humor): `# <title>`, a table (Topic, Created),
+then always `## Goal`, `## Decisions`, `## Rejected`, `## Open questions`, `## Risks` and `## Next
+steps` (numbered), then `## Warnings` when there are any. An item is the explanation's line
+(`- **name** · `file:10-40`: text`). An empty list is a fixed sentence: `No decisions yet.`,
+`Nothing was set aside.`, `No open questions.`, `No risks found in the code read.`
+
+**Chat block**, at most 24 lines (N9), no humor.
+
+- *Whole summary* (`saved` null): `**Brainstorm:** <title>`; `**Goal:**` and the first paragraph of
+  `goal`, cut at a word with `…` over 300 characters; `**Decided:**` and one `- name: text` line per
+  decision (the fixed sentence when none); `**Set aside:**` only when there are some; `**Open:**`
+  as `Decided` (the fixed sentence when none); `**Risks:**` only when there are some; `**Next:**`
+  numbered; then the first 3 warnings and `… <n> more warnings in the file`. `fitsInChat` is true
+  when this is at most 24 lines.
+- *Short form* (`saved` is the path): `**Brainstorm saved:** <title>`; `6 decisions · 2 set aside · 3
+  open questions · 2 risks · 4 next steps · topic: <subject>` (singular for one); the goal as above;
+  `Open:` with up to 5 questions as `- <name>` and `… <n> more in the file`, only when there are
+  some; `Next:` with up to 3 as `1. <name>` and `… <n> more in the file`; the warnings as above;
+  ``Brainstorm: `<saved Markdown>` `` last.
+
+**The skill** (`tars-brainstorm-interview`, run by the `/tars-grill` command). Code: none, it is
+extension content (`extensions/tars/commands/tars-grill.md`,
+`extensions/tars/skills/tars-brainstorm-interview/SKILL.md`); a test keeps its draft example valid,
+its fixed replies equal to this section's and its question limit equal to this section's.
+
+- **The typed text** is the topic. With none, nothing is written and the whole reply is
+  `TARS: say what to brainstorm, such as /tars-grill add coupon codes to checkout.` A ticket key is
+  text; the ticket is not fetched.
+- **Config first** (`config` only; the project's own `README`, `AGENTS.md` and docs are read as
+  files when the topic touches them): exit 1 replies `TARS can't use its config:` and the script's
+  lines, exit 2 `TARS: <first stderr line>`.
+- **Read before asking:** the path or a search for the names, then what calls it and what it calls,
+  two levels at most. When nothing matches it says so in one line and interviews anyway; a new
+  feature has no code yet.
+- **The interview:** one question at a time, with the host's question tool (`AskUserQuestion`: two
+  to four options, the recommended one first and marked `(Recommended)`, the user's own answer
+  through `Other`); with no such tool it asks in plain chat and ends the turn, so in a one-shot run
+  the run ends at the first question. It never asks what the code answers (it states the fact with file and lines and asks
+  whether it holds). Branches, in order and skipping a settled one: goal and who it is for; scope
+  and what is left out; what the code touches and what must not break; data and interfaces;
+  failures and edge cases; testing; rollout and risk; the choice between the options that came up.
+  A vague answer, or one that contradicts the code, gets one follow-up; a second vague one becomes
+  an open question with the recommended answer as its default. The interview has at most 12 questions; `enough`,
+  `done` or `summarize` ends it early and every branch not reached becomes an open question.
+- **An unanswered question is not a failure.** When the user's text says to skip the questions
+  (`no questions`, `just summarize`), or a call to the question tool fails or returns nothing, each
+  question it would have asked becomes an open question with its recommended answer, `decisions`
+  holds only what the user's own text states, nothing is invented, and the one line after the summary is
+  `No answers came back, so the questions are listed as open.` (E41: in a one-shot run of either tool there is no question tool, so the skill
+  asks in plain chat and the run ends there; the text `just summarize` is the one-shot way to get
+  the summary.)
+- **Save and reply:** one repair after exit 1 (an item that cannot be fixed is removed); a second
+  exit 1 replies `TARS could not save the brainstorm:`, the stderr lines and
+  `The draft is in .tars/drafts/grill.json.`; exit 2 replies `TARS: <first stderr line>`. The reply is the script's
+  `chat` copied exactly, the humor warning line before it when it applies, and at most one line
+  after it.
+
 ## Repository layout
 
 Confirmed by the format spike (step 0.4); the formats and what was tested are in
@@ -1831,6 +1927,6 @@ match `DEFAULT_CONFIG`.
 | `diagram.v1.json` | 1.0 | 3.8 |
 | `diagram-draft.v1.json` | 1.0 | 3.9 |
 | `diagram-file.v1.json` | 1.0 | 3.9 |
-| `document.v1.json` | 1.1 | 3.10a, 3.11 |
-| `document-draft.v1.json` | 1.1 | 3.10a, 3.11 |
-| `document-file.v1.json` | 1.1 | 3.10a, 3.11 |
+| `document.v1.json` | 1.2 | 3.10a, 3.11, 3.12 |
+| `document-draft.v1.json` | 1.2 | 3.10a, 3.11, 3.12 |
+| `document-file.v1.json` | 1.2 | 3.10a, 3.11, 3.12 |

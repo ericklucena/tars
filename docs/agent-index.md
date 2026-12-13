@@ -109,15 +109,15 @@ the steps in [plan.md](plan.md) create them.
 | Test vectors and expected output | `src/core/diagram/vectors/`, `src/core/diagram/file-vectors/`, `src/core/diagram/render/expected/` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Diagrams, [product.md](guidelines/product.md) D1 |
 
-### Explanations and guides
+### Explanations, guides and brainstorms
 
 | | |
 |---|---|
 | Schemas | `schemas/document.v1.json`, `schemas/document-draft.v1.json`, `schemas/document-file.v1.json` |
 | Code | `src/core/document/types.ts`, `src/core/document/validate.ts`, `src/core/document/check.ts`, `src/core/document/sources.ts`, `src/core/document/draft.ts`, `src/core/document/render/words.ts`, `src/core/document/render/markdown.ts`, `src/core/document/render/chat.ts`, `src/bin/document.ts` |
-| Command and skill | `extensions/tars/commands/tars-explain.md`, `extensions/tars/skills/tars-code-explanation/SKILL.md`, `src/dev/docs/explain-skill.test.ts`; the guide: `extensions/tars/commands/tars-onboard.md`, `extensions/tars/skills/tars-onboarding-guide/SKILL.md`, `src/dev/docs/onboard-skill.test.ts` |
+| Command and skill | `extensions/tars/commands/tars-explain.md`, `extensions/tars/skills/tars-code-explanation/SKILL.md`, `src/dev/docs/explain-skill.test.ts`; the guide: `extensions/tars/commands/tars-onboard.md`, `extensions/tars/skills/tars-onboarding-guide/SKILL.md`, `src/dev/docs/onboard-skill.test.ts`; the brainstorm: `extensions/tars/commands/tars-grill.md`, `extensions/tars/skills/tars-brainstorm-interview/SKILL.md`, `src/dev/docs/grill-skill.test.ts` |
 | Test vectors and expected output | `src/core/document/vectors/`, `src/core/document/render/expected/` |
-| Guidelines | [architecture.md](guidelines/architecture.md) § Documents (§ The guide for O1), [product.md](guidelines/product.md) E1, O1 |
+| Guidelines | [architecture.md](guidelines/architecture.md) § Documents (§ The guide for O1, § The brainstorm for B1), [product.md](guidelines/product.md) E1, O1, B1 |
 
 ### Evaluation
 

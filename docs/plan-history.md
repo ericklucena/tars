@@ -221,6 +221,21 @@ embed them.
   command and skill, hand runs.
 - [x] **3.11 `/tars-onboard` (M, spec).** O1's fixed structure, with a component diagram for the
   architecture overview. Adds the `onboarding` kind to `document.v1.json` (1.1).
+- [x] **3.12 `/tars-grill` (M, spec).** A command and skill that interview the user, one question
+  at a time, to brainstorm or plan a feature, a change or a design. It reads the code first and
+  asks only what the code does not answer, pushes on a weak or vague answer, and ends with a
+  summary of decisions, open questions and next steps. The spec settles, before any build: whether
+  Junie CLI can ask a follow-up question and wait for the answer in the middle of a run (read
+  Junie's documentation; if it cannot, the command's Junie form is agreed with the user); the
+  inputs (the typed topic, a path or a ticket key); how a session ends; and the saving rule below.
+  Adds a requirement id to `product.md`.
+  - **Saving depends on size.** The summary is shown in chat when it fits the chat block limit
+    (N9, 24 lines). A longer one is saved under `.tars/` and the chat shows its head and the path.
+    The spec decides the output folder, whether it is a new `brainstorm` kind of
+    `document.v1.json` (a schema minor bump, renderers and snapshots, as 3.11) or plain Markdown the
+    skill writes, and whether saving asks first (a write inside `.tars/` needs no confirmation).
+    If this makes the step go over about 400 lines of main code, split saving into 3.13.
+  - Hand runs in Claude Code and Junie, recorded in `extension-format.md`.
 
 ## Housekeeping
 

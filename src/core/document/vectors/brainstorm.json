@@ -1,0 +1,81 @@
+{
+  "schemaVersion": "1.2",
+  "tool": {
+    "name": "tars",
+    "version": "0.3.0"
+  },
+  "createdAt": "2026-12-12T10:00:00+00:00",
+  "subject": "add coupon codes to checkout",
+  "document": {
+    "kind": "brainstorm",
+    "title": "Coupon codes at checkout",
+    "goal": "Let shoppers enter a coupon code at checkout and see the discount before paying. Marketing creates the codes.\n\nSecond paragraph the chat leaves out.",
+    "decisions": [
+      {
+        "name": "who creates codes",
+        "text": "Marketing, through an admin page; shoppers only redeem."
+      },
+      {
+        "name": "stacking | limit",
+        "text": "One code per order; codes do not stack.",
+        "source": {
+          "file": "src/cart/service.ts",
+          "startLine": 22,
+          "endLine": 24
+        }
+      },
+      {
+        "name": "*where it applies",
+        "text": "On the cart total, before tax.",
+        "source": {
+          "file": "src/cart/total.ts",
+          "startLine": 5,
+          "endLine": 18
+        }
+      }
+    ],
+    "rejected": [
+      {
+        "name": "per-item discounts",
+        "text": "Too many rules for a first version."
+      }
+    ],
+    "openQuestions": [
+      {
+        "name": "expiry",
+        "text": "Recommended: a date and a use count on every code."
+      },
+      {
+        "name": "refunds",
+        "text": "Recommended: a refund returns the discount to the order, not a new code."
+      }
+    ],
+    "risks": [
+      {
+        "name": "total is rounded twice",
+        "text": "A discount could be off by a cent.",
+        "source": {
+          "file": "src/cart/total.ts",
+          "startLine": 5,
+          "endLine": 18
+        }
+      }
+    ],
+    "nextSteps": [
+      {
+        "name": "write the redeem rules",
+        "text": "Decide expiry and use counts first."
+      },
+      {
+        "name": "add a coupon table",
+        "text": "One row per code."
+      },
+      {
+        "name": "change the total",
+        "text": "Apply the discount in total.ts."
+      }
+    ]
+  },
+  "sources": ["src/cart/service.ts", "src/cart/total.ts"],
+  "warnings": []
+}

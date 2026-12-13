@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.2",
+  "tool": {
+    "name": "tars",
+    "version": "0.3.0"
+  },
+  "createdAt": "2026-12-12T10:00:00+00:00",
+  "subject": "dark mode",
+  "document": {
+    "kind": "brainstorm",
+    "title": "Dark mode",
+    "goal": "Offer a dark colour scheme.",
+    "decisions": [],
+    "rejected": [],
+    "openQuestions": [],
+    "risks": [],
+    "nextSteps": [
+      {
+        "name": "ask the first question",
+        "text": "Who is the dark mode for?"
+      }
+    ]
+  },
+  "sources": [],
+  "warnings": []
+}

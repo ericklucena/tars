@@ -76,7 +76,7 @@ test("a guide's sources come from every list and the diagram, once each, sorted"
   ]);
 });
 
-test("a built guide passes its schema and says 1.1", () => {
+test("a built guide passes its schema and says 1.2", () => {
   const g = JSON.parse(readFileSync("src/core/document/vectors/onboarding.json", "utf8"));
   const file = buildDocumentFile({
     draft: { subject: "shop-web", document: g.document },
@@ -85,6 +85,19 @@ test("a built guide passes its schema and says 1.1", () => {
     now: NOW,
   });
   assert.deepEqual(validateDocumentFile(file), []);
-  assert.equal(file.schemaVersion, "1.1");
+  assert.equal(file.schemaVersion, "1.2");
   assert.deepEqual(file.sources, g.sources);
+});
+
+test("a brainstorm's sources are the files of its cited items, once each, sorted; version 1.2", () => {
+  const g = JSON.parse(readFileSync("src/core/document/vectors/brainstorm.json", "utf8"));
+  assert.deepEqual(documentSources(g.document), ["src/cart/service.ts", "src/cart/total.ts"]);
+  const file = buildDocumentFile({
+    draft: { subject: "coupons", document: g.document },
+    warnings: [],
+    version: "0.3.0",
+    now: NOW,
+  });
+  assert.deepEqual(validateDocumentFile(file), []);
+  assert.equal(file.schemaVersion, "1.2");
 });

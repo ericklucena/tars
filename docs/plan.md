@@ -77,6 +77,13 @@ Wanted but not planned into steps yet. Each says what it is and what it waits fo
 Work on the codebase itself that no step owns. Each item says what was seen, what is known, what
 is not, and the options, so it can be picked up cold.
 
+- **A short brainstorm that Junie does not show (seen in 3.12).** A summary of at most 24 lines is
+  shown in chat and not saved. In both Junie runs (extension-format.md E43) the final answer was
+  Junie's own summary, not the chat block, so the content of an unsaved summary never reached the
+  user. This is the reply-after-block rate of the entry below, but here it loses content, not only
+  tidiness. Options: save every summary and keep the 24-line rule only for what chat shows; save
+  by default in Junie only; or wait for the rate fix. Decide after the user's own interactive run.
+
 - **Onboarding runs: two skill gaps (seen in 3.11).** E39 and E40 (extension-format.md) ran
   `/tars-onboard go` on `react-vite`, `java-spring`, `mixed` and an empty folder in both tools:
   all saved. Seen: (1) Claude Code added a paragraph after the block or the fixed line in 2 of 5

@@ -33,6 +33,7 @@ export function validateDocument(value: unknown): DraftProblem[] {
   const own = validate(value) ? [] : schemaProblems(validate.errors ?? []);
   const known = typeof kind === "string" && (DOCUMENT_KINDS as readonly string[]).includes(kind);
   const key = known ? DIAGRAM_KEY[kind as DocumentKind] : "flow";
+  if (key === undefined) return own;
   const holder = isObject(value) ? value[key] : undefined;
   const diagram = isObject(holder) ? holder.diagram : undefined;
   if (!isObject(diagram)) return own;

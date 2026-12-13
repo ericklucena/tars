@@ -1,8 +1,8 @@
 import type { Diagram, SourceRef } from "../diagram/types.ts";
 
-export const DOCUMENT_SCHEMA_VERSION = "1.1";
+export const DOCUMENT_SCHEMA_VERSION = "1.2";
 
-export const DOCUMENT_KINDS = ["explanation", "onboarding"] as const;
+export const DOCUMENT_KINDS = ["explanation", "onboarding", "brainstorm"] as const;
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
 /** A named thing with one line about it; `source` is where it is in the code. */
@@ -42,12 +42,29 @@ export interface Onboarding {
   whereToStart: DocItem[];
 }
 
-export type TarsDocument = Explanation | Onboarding;
+/** B1: the summary of a brainstorming interview. */
+export interface Brainstorm {
+  kind: "brainstorm";
+  title: string;
+  goal: string;
+  decisions: DocItem[];
+  rejected: DocItem[];
+  openQuestions: DocItem[];
+  risks: DocItem[];
+  nextSteps: DocItem[];
+}
 
-/** The key that holds each kind's diagram: `flow.diagram` or `architecture.diagram`. */
-export const DIAGRAM_KEY = { explanation: "flow", onboarding: "architecture" } as const;
+export type TarsDocument = Explanation | Onboarding | Brainstorm;
 
-/** The diagram a document embeds. */
-export function documentDiagram(d: TarsDocument): Diagram {
-  return d.kind === "explanation" ? d.flow.diagram : d.architecture.diagram;
+/** The key that holds each kind's diagram: `flow.diagram` or `architecture.diagram`; none for a brainstorm. */
+export const DIAGRAM_KEY: Record<DocumentKind, "flow" | "architecture" | undefined> = {
+  explanation: "flow",
+  onboarding: "architecture",
+  brainstorm: undefined,
+};
+
+/** The diagram a document embeds, if its kind has one. */
+export function documentDiagram(d: TarsDocument): Diagram | undefined {
+  if (d.kind === "explanation") return d.flow.diagram;
+  return d.kind === "onboarding" ? d.architecture.diagram : undefined;
 }

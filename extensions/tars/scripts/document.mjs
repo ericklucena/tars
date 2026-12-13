@@ -15994,8 +15994,18 @@ function checkOnboarding(d) {
   section("whereToStart", d.whereToStart, out);
   return out;
 }
+function checkBrainstorm(d) {
+  const out = [];
+  section("decisions", d.decisions, out);
+  section("rejected", d.rejected, out);
+  section("openQuestions", d.openQuestions, out);
+  section("risks", d.risks, out);
+  section("nextSteps", d.nextSteps, out);
+  return out;
+}
 function checkDocument(d) {
-  return d.kind === "explanation" ? checkExplanation(d) : checkOnboarding(d);
+  if (d.kind === "explanation") return checkExplanation(d);
+  return d.kind === "onboarding" ? checkOnboarding(d) : checkBrainstorm(d);
 }
 
 // src/core/review/draft.ts
@@ -16080,17 +16090,24 @@ async function checkSourceRefs(items, root) {
 }
 
 // src/core/document/types.ts
-var DOCUMENT_KINDS = ["explanation", "onboarding"];
-var DIAGRAM_KEY = { explanation: "flow", onboarding: "architecture" };
+var DOCUMENT_KINDS = ["explanation", "onboarding", "brainstorm"];
+var DIAGRAM_KEY = {
+  explanation: "flow",
+  onboarding: "architecture",
+  brainstorm: void 0
+};
 function documentDiagram(d) {
-  return d.kind === "explanation" ? d.flow.diagram : d.architecture.diagram;
+  if (d.kind === "explanation") return d.flow.diagram;
+  return d.kind === "onboarding" ? d.architecture.diagram : void 0;
 }
 
 // src/core/document/sources.ts
 var refs = (name, items) => items.flatMap((item, i) => item.source ? [{ path: `${name}[${i}]`, source: item.source }] : []);
 function diagramRefs(d) {
   const key = DIAGRAM_KEY[d.kind];
-  return sourcesOf(documentDiagram(d)).map((s) => ({
+  const diagram = documentDiagram(d);
+  if (key === void 0 || diagram === void 0) return [];
+  return sourcesOf(diagram).map((s) => ({
     path: `${key}.diagram.${s.path}`,
     source: s.source
   }));
@@ -16104,6 +16121,15 @@ function documentSourceItems(d) {
       ...refs("gotchas", d.gotchas)
     ];
   }
+  if (d.kind === "brainstorm") {
+    return [
+      ...refs("decisions", d.decisions),
+      ...refs("rejected", d.rejected),
+      ...refs("openQuestions", d.openQuestions),
+      ...refs("risks", d.risks),
+      ...refs("nextSteps", d.nextSteps)
+    ];
+  }
   return [
     ...refs("howToRun.requirements", d.howToRun.requirements),
     ...refs("howToRun.commands", d.howToRun.commands),
@@ -16115,7 +16141,8 @@ function documentSourceItems(d) {
 }
 async function checkDocumentSources(d, root) {
   const out = [];
-  if (sourcesOf(documentDiagram(d)).length === 0) {
+  const diagram = documentDiagram(d);
+  if (diagram !== void 0 && sourcesOf(diagram).length === 0) {
     out.push({
       path: `${DIAGRAM_KEY[d.kind]}.diagram`,
       message: "no item says where it is in the code; give at least one a source"
@@ -16125,7 +16152,7 @@ async function checkDocumentSources(d, root) {
 }
 
 // src/core/document/draft.ts
-var DOCUMENT_FILE_SCHEMA_VERSION = "1.1";
+var DOCUMENT_FILE_SCHEMA_VERSION = "1.2";
 function documentSources(d) {
   const files = documentSourceItems(d).map((r) => r.source.file);
   return [...new Set(files)].sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
@@ -16325,6 +16352,15 @@ function onboardingCounts(d) {
     plural(d.whereToStart.length, "place to start", "places to start")
   ].join(" \xB7 ");
 }
+function brainstormCounts(d) {
+  return [
+    plural(d.decisions.length, "decision"),
+    `${d.rejected.length} set aside`,
+    plural(d.openQuestions.length, "open question"),
+    plural(d.risks.length, "risk"),
+    plural(d.nextSteps.length, "next step")
+  ].join(" \xB7 ");
+}
 function commandLine(c) {
   return `- ${code(c.command)}${itemPlace(c)}: ${c.text}`;
 }
@@ -16343,61 +16379,15 @@ function firstParagraph(text, max) {
   return `${(whole3 ? cut : cut.slice(0, space)).trimEnd()}\u2026`;
 }
 
-// src/core/document/render/chat.ts
-var CHAT_GOTCHAS = 5;
-var CHAT_START = 5;
-var CHAT_PURPOSE_CHARS = 400;
-function renderExplanationChat(file3, saved) {
-  const d = file3.document;
-  const out = [
-    `**Explanation saved:** ${d.title}`,
-    `${explanationCounts(d)} \xB7 subject: ${file3.subject}`,
-    "",
-    firstParagraph(d.purpose, CHAT_PURPOSE_CHARS),
-    ""
-  ];
-  if (d.gotchas.length > 0) {
-    out.push("Gotchas:");
-    for (const g of d.gotchas.slice(0, CHAT_GOTCHAS)) out.push(`- ${g.name}${itemPlace(g)}`);
-    if (d.gotchas.length > CHAT_GOTCHAS) {
-      out.push(`\u2026 ${d.gotchas.length - CHAT_GOTCHAS} more in the file`);
-    }
-    out.push("");
-  }
-  return finish(out, file3.warnings, "Explanation", saved);
-}
-function finish(out, warnings, label, saved) {
-  for (const w of warnings.slice(0, CHAT_WARNINGS)) out.push(`Warning: ${w}`);
-  if (warnings.length > CHAT_WARNINGS) {
-    out.push(`\u2026 ${plural(warnings.length - CHAT_WARNINGS, "more warning")} in the file`);
-  }
-  out.push(`${label}: ${code(saved)}`);
-  return `${out.join("\n")}
-`;
-}
-function renderOnboardingChat(file3, saved) {
-  const d = file3.document;
-  const out = [
-    `**Onboarding guide saved:** ${d.title}`,
-    onboardingCounts(d),
-    "",
-    firstParagraph(d.whatItDoes, CHAT_PURPOSE_CHARS),
-    "",
-    "Start with:",
-    ...d.whereToStart.slice(0, CHAT_START).map((p) => `- ${p.name}${itemPlace(p)}`)
-  ];
-  if (d.whereToStart.length > CHAT_START) {
-    out.push(`\u2026 ${d.whereToStart.length - CHAT_START} more in the file`);
-  }
-  out.push("");
-  return finish(out, file3.warnings, "Guide", saved);
-}
-
 // src/core/document/render/markdown.ts
 var NO_DEPENDENCIES = "No dependencies outside the code explained.";
 var NO_GOTCHAS = "None found in the code read.";
 var NO_RUN_COMMAND = "No run command found in the files read.";
 var NO_TEST_COMMAND = "No test command found in the files read.";
+var NO_DECISIONS = "No decisions yet.";
+var NO_REJECTED = "Nothing was set aside.";
+var NO_OPEN = "No open questions.";
+var NO_RISKS = "No risks found in the code read.";
 var NO_CONVENTIONS = "None found in the guideline files or the code read.";
 function list(items, none) {
   return items.length === 0 ? [none, ""] : [...items.map(itemLine), ""];
@@ -16472,6 +16462,31 @@ function onboarding(file3, d) {
   );
   return out;
 }
+function brainstorm(file3, d) {
+  return [
+    ...head(file3, d.title, "Topic"),
+    "## Goal",
+    "",
+    d.goal,
+    "",
+    "## Decisions",
+    "",
+    ...list(d.decisions, NO_DECISIONS),
+    "## Rejected",
+    "",
+    ...list(d.rejected, NO_REJECTED),
+    "## Open questions",
+    "",
+    ...list(d.openQuestions, NO_OPEN),
+    "## Risks",
+    "",
+    ...list(d.risks, NO_RISKS),
+    "## Next steps",
+    "",
+    ...d.nextSteps.map((item, i) => `${i + 1}. ${itemLine(item).slice(2)}`),
+    ""
+  ];
+}
 function withWarnings(file3, out) {
   if (file3.warnings.length > 0)
     out.push("## Warnings", "", ...file3.warnings.map((w) => `- ${w}`), "");
@@ -16484,6 +16499,107 @@ function renderExplanationMarkdown(file3) {
 function renderOnboardingMarkdown(file3) {
   return withWarnings(file3, onboarding(file3, file3.document));
 }
+function renderBrainstormMarkdown(file3) {
+  return withWarnings(file3, brainstorm(file3, file3.document));
+}
+
+// src/core/document/render/chat.ts
+var CHAT_GOTCHAS = 5;
+var CHAT_START = 5;
+var CHAT_NEXT = 3;
+var CHAT_OPEN = 5;
+var CHAT_GOAL_CHARS = 300;
+var CHAT_LINES = 24;
+var CHAT_PURPOSE_CHARS = 400;
+function renderExplanationChat(file3, saved) {
+  const d = file3.document;
+  const out = [
+    `**Explanation saved:** ${d.title}`,
+    `${explanationCounts(d)} \xB7 subject: ${file3.subject}`,
+    "",
+    firstParagraph(d.purpose, CHAT_PURPOSE_CHARS),
+    ""
+  ];
+  if (d.gotchas.length > 0) {
+    out.push("Gotchas:");
+    for (const g of d.gotchas.slice(0, CHAT_GOTCHAS)) out.push(`- ${g.name}${itemPlace(g)}`);
+    if (d.gotchas.length > CHAT_GOTCHAS) {
+      out.push(`\u2026 ${d.gotchas.length - CHAT_GOTCHAS} more in the file`);
+    }
+    out.push("");
+  }
+  return finish(out, file3.warnings, "Explanation", saved);
+}
+function finish(out, warnings, label, saved) {
+  out.push(...warningLines(warnings), `${label}: ${code(saved)}`);
+  return `${out.join("\n")}
+`;
+}
+function warningLines(warnings) {
+  const out = warnings.slice(0, CHAT_WARNINGS).map((w) => `Warning: ${w}`);
+  if (warnings.length > CHAT_WARNINGS) {
+    out.push(`\u2026 ${plural(warnings.length - CHAT_WARNINGS, "more warning")} in the file`);
+  }
+  return out;
+}
+function renderOnboardingChat(file3, saved) {
+  const d = file3.document;
+  const out = [
+    `**Onboarding guide saved:** ${d.title}`,
+    onboardingCounts(d),
+    "",
+    firstParagraph(d.whatItDoes, CHAT_PURPOSE_CHARS),
+    "",
+    "Start with:",
+    ...d.whereToStart.slice(0, CHAT_START).map((p) => `- ${p.name}${itemPlace(p)}`)
+  ];
+  if (d.whereToStart.length > CHAT_START) {
+    out.push(`\u2026 ${d.whereToStart.length - CHAT_START} more in the file`);
+  }
+  out.push("");
+  return finish(out, file3.warnings, "Guide", saved);
+}
+var bullets = (items, none) => items.length === 0 ? [none] : items.map((i) => `- ${i.name}: ${i.text}`);
+function brainstormFull(file3) {
+  const d = file3.document;
+  const out = [
+    `**Brainstorm:** ${d.title}`,
+    `**Goal:** ${firstParagraph(d.goal, CHAT_GOAL_CHARS)}`,
+    "**Decided:**",
+    ...bullets(d.decisions, NO_DECISIONS)
+  ];
+  if (d.rejected.length > 0) out.push("**Set aside:**", ...bullets(d.rejected, ""));
+  out.push("**Open:**", ...bullets(d.openQuestions, NO_OPEN));
+  if (d.risks.length > 0) out.push("**Risks:**", ...bullets(d.risks, ""));
+  out.push("**Next:**", ...d.nextSteps.map((n, i) => `${i + 1}. ${n.name}: ${n.text}`));
+  out.push(...warningLines(file3.warnings));
+  return out;
+}
+function fitsInChat(file3) {
+  return brainstormFull(file3).length <= CHAT_LINES;
+}
+function renderBrainstormChat(file3, saved) {
+  if (saved === null) return `${brainstormFull(file3).join("\n")}
+`;
+  const d = file3.document;
+  const out = [
+    `**Brainstorm saved:** ${d.title}`,
+    `${brainstormCounts(d)} \xB7 topic: ${file3.subject}`,
+    "",
+    firstParagraph(d.goal, CHAT_GOAL_CHARS),
+    ""
+  ];
+  if (d.openQuestions.length > 0) {
+    out.push("Open:", ...d.openQuestions.slice(0, CHAT_OPEN).map((q) => `- ${q.name}`));
+    if (d.openQuestions.length > CHAT_OPEN) {
+      out.push(`\u2026 ${d.openQuestions.length - CHAT_OPEN} more in the file`);
+    }
+  }
+  out.push("Next:", ...d.nextSteps.slice(0, CHAT_NEXT).map((n, i) => `${i + 1}. ${n.name}`));
+  if (d.nextSteps.length > CHAT_NEXT)
+    out.push(`\u2026 ${d.nextSteps.length - CHAT_NEXT} more in the file`);
+  return finish(out, file3.warnings, "Brainstorm", saved);
+}
 
 // src/core/document/validate.ts
 var import__4 = __toESM(require__(), 1);
@@ -16493,9 +16609,13 @@ var document_v1_default = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
   $id: "https://tars.invalid/schemas/document.v1.json",
   title: "TARS document",
-  description: "A fixed-structure document the model fills: an explanation of code (E1) or a repository onboarding guide (O1). The flow's or the architecture's diagram is validated against diagram.v1.json by code.",
-  "x-schemaVersion": "1.1",
-  oneOf: [{ $ref: "#/$defs/explanation" }, { $ref: "#/$defs/onboarding" }],
+  description: "A fixed-structure document the model fills: an explanation of code (E1) a repository onboarding guide (O1) or the summary of a brainstorming session (B1). The flow's or the architecture's diagram is validated against diagram.v1.json by code.",
+  "x-schemaVersion": "1.2",
+  oneOf: [
+    { $ref: "#/$defs/explanation" },
+    { $ref: "#/$defs/onboarding" },
+    { $ref: "#/$defs/brainstorm" }
+  ],
   $defs: {
     line: {
       description: "One line of text, shown as written.",
@@ -16747,6 +16867,76 @@ var document_v1_default = {
           }
         }
       }
+    },
+    brainstorm: {
+      description: "The summary of a brainstorming interview: goal, decisions, options set aside, open questions, risks and next steps (B1).",
+      type: "object",
+      additionalProperties: false,
+      required: [
+        "kind",
+        "title",
+        "goal",
+        "decisions",
+        "rejected",
+        "openQuestions",
+        "risks",
+        "nextSteps"
+      ],
+      properties: {
+        kind: {
+          description: "Always brainstorm.",
+          const: "brainstorm"
+        },
+        title: {
+          description: "One line: what is being planned.",
+          $ref: "#/$defs/line"
+        },
+        goal: {
+          description: "What it is for and who it is for, in the user's words where they gave them.",
+          $ref: "#/$defs/text"
+        },
+        decisions: {
+          description: "What was decided: name is the question as a short label, text the decision; a source when the code shows the fact it rests on. May be empty.",
+          type: "array",
+          maxItems: 20,
+          items: {
+            $ref: "#/$defs/item"
+          }
+        },
+        rejected: {
+          description: "Options considered and set aside; text says why. May be empty.",
+          type: "array",
+          maxItems: 15,
+          items: {
+            $ref: "#/$defs/item"
+          }
+        },
+        openQuestions: {
+          description: "Questions still open: name is the question, text the recommended answer or default. May be empty.",
+          type: "array",
+          maxItems: 15,
+          items: {
+            $ref: "#/$defs/item"
+          }
+        },
+        risks: {
+          description: "What could go wrong, with a source where the code shows it. May be empty.",
+          type: "array",
+          maxItems: 10,
+          items: {
+            $ref: "#/$defs/item"
+          }
+        },
+        nextSteps: {
+          description: "What to do first, in order.",
+          type: "array",
+          minItems: 1,
+          maxItems: 10,
+          items: {
+            $ref: "#/$defs/item"
+          }
+        }
+      }
     }
   }
 };
@@ -16756,14 +16946,14 @@ var document_draft_v1_default = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
   $id: "https://tars.invalid/schemas/document-draft.v1.json",
   title: "TARS document draft",
-  description: "What the model writes to .tars/drafts/explain.json (an explanation) or .tars/drafts/onboarding.json (a guide); the document script validates and saves it.",
-  "x-schemaVersion": "1.1",
+  description: "What the model writes to .tars/drafts/explain.json (an explanation) or .tars/drafts/onboarding.json (a guide) or .tars/drafts/grill.json (a brainstorm); the document script validates and saves it.",
+  "x-schemaVersion": "1.2",
   type: "object",
   additionalProperties: false,
   required: ["subject", "document"],
   properties: {
     subject: {
-      description: "For an explanation, what the user asked to explain, in their words: a path or a topic. For a guide, the project folder's name. One line.",
+      description: "For an explanation, what the user asked to explain, in their words: a path or a topic. For a guide, the project folder's name. For a brainstorm, the topic as typed. One line.",
       type: "string",
       minLength: 1,
       maxLength: 200,
@@ -16781,8 +16971,8 @@ var document_file_v1_default = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
   $id: "https://tars.invalid/schemas/document-file.v1.json",
   title: "TARS saved document",
-  description: "A document saved by the document script as .tars/explain/<timestamp>-<slug>.json or .tars/onboarding/<timestamp>-<slug>.json.",
-  "x-schemaVersion": "1.1",
+  description: "A document saved by the document script as .tars/explain/<timestamp>-<slug>.json or .tars/onboarding/<timestamp>-<slug>.json or .tars/brainstorm/<timestamp>-<slug>.json.",
+  "x-schemaVersion": "1.2",
   type: "object",
   additionalProperties: false,
   required: ["schemaVersion", "tool", "createdAt", "subject", "document", "sources", "warnings"],
@@ -16815,7 +17005,7 @@ var document_file_v1_default = {
       pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
     },
     subject: {
-      description: "For an explanation, what the user asked to explain, in their words: a path or a topic. For a guide, the project folder's name. One line.",
+      description: "For an explanation, what the user asked to explain, in their words: a path or a topic. For a guide, the project folder's name. For a brainstorm, the topic as typed. One line.",
       type: "string",
       minLength: 1,
       maxLength: 200,
@@ -17696,6 +17886,7 @@ function validateDocument(value) {
   const own = validate(value) ? [] : schemaProblems(validate.errors ?? []);
   const known = typeof kind === "string" && DOCUMENT_KINDS.includes(kind);
   const key = known ? DIAGRAM_KEY[kind] : "flow";
+  if (key === void 0) return own;
   const holder = isObject(value) ? value[key] : void 0;
   const diagram = isObject(holder) ? holder.diagram : void 0;
   if (!isObject(diagram)) return own;
@@ -17760,7 +17951,8 @@ var OUTPUT_TYPES = [
   "test-gaps",
   "diagrams",
   "explain",
-  "onboarding"
+  "onboarding",
+  "brainstorm"
 ];
 var OutputError = class extends Error {
 };
@@ -17858,10 +18050,15 @@ async function writeOutput(opts) {
 }
 
 // src/bin/document.ts
-var OPTIONS = { project: { type: "string" }, draft: { type: "string" } };
+var OPTIONS = {
+  project: { type: "string" },
+  draft: { type: "string" },
+  save: { type: "boolean" }
+};
 var OUTPUT = {
   explanation: "explain",
-  onboarding: "onboarding"
+  onboarding: "onboarding",
+  brainstorm: "brainstorm"
 };
 function fail(message2, code3) {
   process.stderr.write(`document: ${message2}
@@ -17881,6 +18078,8 @@ function chat(file3, saved) {
       return renderExplanationChat(file3, saved);
     case "onboarding":
       return renderOnboardingChat(file3, saved);
+    case "brainstorm":
+      return renderBrainstormChat(file3, saved);
   }
 }
 function markdown(file3) {
@@ -17889,6 +18088,8 @@ function markdown(file3) {
       return renderExplanationMarkdown(file3);
     case "onboarding":
       return renderOnboardingMarkdown(file3);
+    case "brainstorm":
+      return renderBrainstormMarkdown(file3);
   }
 }
 async function main() {
@@ -17942,7 +18143,8 @@ async function main() {
     });
     const bug = validateDocumentFile(file3)[0];
     if (bug) return fail(`internal error: ${bug.path}: ${bug.message}`, 2);
-    const written = await writeOutput({
+    const keep = values.save === true || file3.document.kind !== "brainstorm" || !fitsInChat(file3);
+    const written = keep ? await writeOutput({
       root,
       type: OUTPUT[file3.document.kind],
       label: file3.subject,
@@ -17951,14 +18153,15 @@ async function main() {
 ` },
         { ext: "md", content: markdown(file3) }
       ]
-    });
+    }) : null;
     await unlink2(real);
     const out = {
-      base: written.base,
-      files: written.files,
+      base: written?.base ?? null,
+      files: written?.files ?? [],
       kind: file3.document.kind,
+      saved: written !== null,
       gitignoreCreated,
-      chat: chat(file3, `${written.base}.md`)
+      chat: chat(file3, written === null ? null : `${written.base}.md`)
     };
     process.stdout.write(`${JSON.stringify(out)}
 `);

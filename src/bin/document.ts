@@ -10,8 +10,14 @@ import {
   type DocumentDraft,
   type DocumentFile,
 } from "../core/document/draft.ts";
-import { renderExplanationChat, renderOnboardingChat } from "../core/document/render/chat.ts";
 import {
+  fitsInChat,
+  renderBrainstormChat,
+  renderExplanationChat,
+  renderOnboardingChat,
+} from "../core/document/render/chat.ts";
+import {
+  renderBrainstormMarkdown,
   renderExplanationMarkdown,
   renderOnboardingMarkdown,
 } from "../core/document/render/markdown.ts";
@@ -26,12 +32,17 @@ import { ProfileError } from "../core/stacks/profiles.ts";
 
 declare const TARS_VERSION: string;
 
-const OPTIONS = { project: { type: "string" }, draft: { type: "string" } } as const;
+const OPTIONS = {
+  project: { type: "string" },
+  draft: { type: "string" },
+  save: { type: "boolean" },
+} as const;
 
 /** The output folder of each kind of document. */
 const OUTPUT: Record<DocumentKind, OutputType> = {
   explanation: "explain",
   onboarding: "onboarding",
+  brainstorm: "brainstorm",
 };
 
 function fail(message: string, code: number): number {
@@ -48,13 +59,15 @@ async function checks(draft: DocumentDraft, root: string): Promise<DraftProblem[
   return found.map((p) => ({ path: `document.${p.path}`, message: p.message }));
 }
 
-/** The chat block of a saved document. */
-function chat(file: DocumentFile, saved: string): string {
+/** The chat block of a document; `saved` is null only for a brainstorm that was not saved. */
+function chat(file: DocumentFile, saved: string | null): string {
   switch (file.document.kind) {
     case "explanation":
-      return renderExplanationChat(file, saved);
+      return renderExplanationChat(file, saved as string);
     case "onboarding":
-      return renderOnboardingChat(file, saved);
+      return renderOnboardingChat(file, saved as string);
+    case "brainstorm":
+      return renderBrainstormChat(file, saved);
   }
 }
 
@@ -65,6 +78,8 @@ function markdown(file: DocumentFile): string {
       return renderExplanationMarkdown(file);
     case "onboarding":
       return renderOnboardingMarkdown(file);
+    case "brainstorm":
+      return renderBrainstormMarkdown(file);
   }
 }
 
@@ -127,22 +142,27 @@ async function main(): Promise<number> {
     const bug = validateDocumentFile(file)[0];
     if (bug) return fail(`internal error: ${bug.path}: ${bug.message}`, 2);
 
-    const written = await writeOutput({
-      root,
-      type: OUTPUT[file.document.kind],
-      label: file.subject,
-      files: [
-        { ext: "json", content: `${JSON.stringify(file, null, 2)}\n` },
-        { ext: "md", content: markdown(file) },
-      ],
-    });
+    // A brainstorm short enough for chat is shown and not saved, unless the user asked to keep it.
+    const keep = values.save === true || file.document.kind !== "brainstorm" || !fitsInChat(file);
+    const written = keep
+      ? await writeOutput({
+          root,
+          type: OUTPUT[file.document.kind],
+          label: file.subject,
+          files: [
+            { ext: "json", content: `${JSON.stringify(file, null, 2)}\n` },
+            { ext: "md", content: markdown(file) },
+          ],
+        })
+      : null;
     await unlink(real);
     const out = {
-      base: written.base,
-      files: written.files,
+      base: written?.base ?? null,
+      files: written?.files ?? [],
       kind: file.document.kind,
+      saved: written !== null,
       gitignoreCreated,
-      chat: chat(file, `${written.base}.md`),
+      chat: chat(file, written === null ? null : `${written.base}.md`),
     };
     process.stdout.write(`${JSON.stringify(out)}\n`);
     return 0;

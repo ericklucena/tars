@@ -197,3 +197,43 @@ test("a guide's architecture with no sourced part is a problem first", async () 
     "conventions[0].source.file: src/gone.ts does not exist",
   ]);
 });
+
+/** A brainstorm whose cited places are `src/a.ts`. */
+function brainstorm(): Json {
+  return {
+    kind: "brainstorm",
+    title: "t",
+    goal: "g",
+    decisions: [
+      { name: "d0", text: "t", source: src("src/a.ts", 1, 2) },
+      { name: "d1", text: "t" },
+    ],
+    rejected: [],
+    openQuestions: [{ name: "q0", text: "t", source: src("src/a.ts") }],
+    risks: [{ name: "r0", text: "t", source: src("src/a.ts", 2, 3) }],
+    nextSteps: [{ name: "n0", text: "t" }],
+  };
+}
+
+test("a brainstorm with no source at all passes; its items are listed in list order", async () => {
+  const b = brainstorm();
+  for (const l of ["decisions", "openQuestions", "risks"]) for (const i of b[l]) delete i.source;
+  assert.deepEqual(await check(b, project()), []);
+  assert.deepEqual(documentSourceItems(b as TarsDocument), []);
+  assert.deepEqual(
+    documentSourceItems(brainstorm() as TarsDocument).map((i) => i.path),
+    ["decisions[0]", "openQuestions[0]", "risks[0]"],
+  );
+});
+
+test("a brainstorm: a missing file, a folder and an endLine past the end", async () => {
+  const b = brainstorm();
+  b.decisions[0].source = src("src/gone.ts");
+  b.openQuestions[0].source = src("src/sub");
+  b.risks[0].source = src("src/a.ts", 2, 9);
+  assert.deepEqual(await check(b, project()), [
+    "decisions[0].source.file: src/gone.ts does not exist",
+    "openQuestions[0].source.file: src/sub is not a file",
+    "risks[0].source: endLine 9 is past the end of src/a.ts (3 lines)",
+  ]);
+});

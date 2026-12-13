@@ -17,6 +17,9 @@ const VECTORS = [
   "onboarding",
   "onboarding-empty",
   "onboarding-long",
+  "brainstorm",
+  "brainstorm-empty",
+  "brainstorm-long",
 ];
 const file = (name: string): Json => read(`src/core/document/vectors/${name}.json`);
 const doc = (name = "explanation"): Json => file(name).document;
@@ -230,11 +233,11 @@ test("a dependency may have no source and the lists may be empty", () => {
   assert.equal(doc().dependencies[1].source, undefined);
 });
 
-test("the three document schemas and the code are at 1.1", () => {
-  assert.equal(DOCUMENT_SCHEMA_VERSION, "1.1");
-  assert.equal(DOCUMENT_FILE_SCHEMA_VERSION, "1.1");
+test("the three document schemas and the code are at 1.2", () => {
+  assert.equal(DOCUMENT_SCHEMA_VERSION, "1.2");
+  assert.equal(DOCUMENT_FILE_SCHEMA_VERSION, "1.2");
   for (const name of ["document", "document-draft", "document-file"]) {
-    assert.equal(read(`schemas/${name}.v1.json`)["x-schemaVersion"], "1.1", name);
+    assert.equal(read(`schemas/${name}.v1.json`)["x-schemaVersion"], "1.2", name);
   }
 });
 
@@ -340,4 +343,91 @@ test("a guide's optional texts and empty lists are valid; its bad diagram is rep
   assert.deepEqual(messages(d), []);
   d.architecture.diagram.nodes[0].shape = "box";
   assert.ok(messages(d).some((m) => m.startsWith("architecture.diagram.nodes[0].shape")));
+});
+
+function refusesBrainstorm(name: string, edit: (d: Json) => void, includes: string): void {
+  test(`refused: a brainstorm with ${name}`, () => {
+    const d = clone(doc("brainstorm"));
+    edit(d);
+    const found = messages(d);
+    assert.ok(
+      found.some((m) => m.includes(includes)),
+      `${includes} not in ${JSON.stringify(found)}`,
+    );
+  });
+}
+
+refusesBrainstorm(
+  "an unknown key",
+  (d) => {
+    d.extra = 1;
+  },
+  "extra",
+);
+refusesBrainstorm(
+  "no next steps",
+  (d) => {
+    d.nextSteps = [];
+  },
+  "nextSteps",
+);
+refusesBrainstorm(
+  "21 decisions",
+  (d) => {
+    d.decisions = Array(21).fill(d.decisions[0]);
+  },
+  "decisions",
+);
+refusesBrainstorm(
+  "16 open questions",
+  (d) => {
+    d.openQuestions = Array(16).fill(d.openQuestions[0]);
+  },
+  "openQuestions",
+);
+refusesBrainstorm(
+  "11 risks",
+  (d) => {
+    d.risks = Array(11).fill(d.risks[0]);
+  },
+  "risks",
+);
+refusesBrainstorm(
+  "an item name with a line break",
+  (d) => {
+    d.decisions[0].name = "a\nb";
+  },
+  "name",
+);
+refusesBrainstorm(
+  "an empty goal",
+  (d) => {
+    d.goal = "";
+  },
+  "goal",
+);
+refusesBrainstorm(
+  "no goal",
+  (d) => {
+    delete d.goal;
+  },
+  "goal",
+);
+refusesBrainstorm(
+  "a diagram key",
+  (d) => {
+    d.flow = {};
+  },
+  "flow",
+);
+
+test("a brainstorm may have empty lists except next steps, and cited items may have no source", () => {
+  assert.deepEqual(messages(doc("brainstorm-empty")), []);
+  assert.equal(doc("brainstorm").decisions[0].source, undefined);
+});
+
+test("a next step may carry a source (the item definition allows it; the skill says not to)", () => {
+  const d = clone(doc("brainstorm"));
+  d.nextSteps[0].source = { file: "src/cart/total.ts" };
+  assert.deepEqual(messages(d), []);
 });

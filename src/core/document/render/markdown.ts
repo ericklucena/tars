@@ -3,13 +3,17 @@ import { sourcesOf } from "../../diagram/sources.ts";
 import type { Diagram } from "../../diagram/types.ts";
 import { cell, escapeText, fence } from "../../markdown.ts";
 import type { DocumentFile } from "../draft.ts";
-import type { DocItem, Explanation, Onboarding } from "../types.ts";
+import type { Brainstorm, DocItem, Explanation, Onboarding } from "../types.ts";
 import { commandLine, itemLine, itemPlace } from "./words.ts";
 
 export const NO_DEPENDENCIES = "No dependencies outside the code explained.";
 export const NO_GOTCHAS = "None found in the code read.";
 export const NO_RUN_COMMAND = "No run command found in the files read.";
 export const NO_TEST_COMMAND = "No test command found in the files read.";
+export const NO_DECISIONS = "No decisions yet.";
+export const NO_REJECTED = "Nothing was set aside.";
+export const NO_OPEN = "No open questions.";
+export const NO_RISKS = "No risks found in the code read.";
 export const NO_CONVENTIONS = "None found in the guideline files or the code read.";
 
 function list(items: DocItem[], none: string): string[] {
@@ -90,6 +94,32 @@ function onboarding(file: DocumentFile, d: Onboarding): string[] {
   return out;
 }
 
+function brainstorm(file: DocumentFile, d: Brainstorm): string[] {
+  return [
+    ...head(file, d.title, "Topic"),
+    "## Goal",
+    "",
+    d.goal,
+    "",
+    "## Decisions",
+    "",
+    ...list(d.decisions, NO_DECISIONS),
+    "## Rejected",
+    "",
+    ...list(d.rejected, NO_REJECTED),
+    "## Open questions",
+    "",
+    ...list(d.openQuestions, NO_OPEN),
+    "## Risks",
+    "",
+    ...list(d.risks, NO_RISKS),
+    "## Next steps",
+    "",
+    ...d.nextSteps.map((item, i) => `${i + 1}. ${itemLine(item).slice(2)}`),
+    "",
+  ];
+}
+
 function withWarnings(file: DocumentFile, out: string[]): string {
   if (file.warnings.length > 0)
     out.push("## Warnings", "", ...file.warnings.map((w) => `- ${w}`), "");
@@ -104,4 +134,9 @@ export function renderExplanationMarkdown(file: DocumentFile): string {
 /** The saved guide as a Markdown file: the six sections of O1, no humor. */
 export function renderOnboardingMarkdown(file: DocumentFile): string {
   return withWarnings(file, onboarding(file, file.document as Onboarding));
+}
+
+/** The saved brainstorm as a Markdown file: the six sections of B1, no humor. */
+export function renderBrainstormMarkdown(file: DocumentFile): string {
+  return withWarnings(file, brainstorm(file, file.document as Brainstorm));
 }

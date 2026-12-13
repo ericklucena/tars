@@ -17146,7 +17146,8 @@ var OUTPUT_TYPES = [
   "test-gaps",
   "diagrams",
   "explain",
-  "onboarding"
+  "onboarding",
+  "brainstorm"
 ];
 var OutputError = class extends Error {
 };

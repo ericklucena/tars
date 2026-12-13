@@ -37,7 +37,7 @@ for (const name of VECTORS) {
     const md = renderExplanationMarkdown(vector(name));
     assert.ok(
       md.includes(
-        `\`\`\`mermaid\n${renderMermaid(documentDiagram(vector(name).document))}\`\`\`\n`,
+        `\`\`\`mermaid\n${renderMermaid(documentDiagram(vector(name).document) as never)}\`\`\`\n`,
       ),
     );
     assert.ok(!/N\/A/.test(md) && md.endsWith("\n") && !md.endsWith("\n\n"));

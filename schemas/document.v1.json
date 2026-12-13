@@ -2,9 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://tars.invalid/schemas/document.v1.json",
   "title": "TARS document",
-  "description": "A fixed-structure document the model fills: an explanation of code (E1) or a repository onboarding guide (O1). The flow's or the architecture's diagram is validated against diagram.v1.json by code.",
-  "x-schemaVersion": "1.1",
-  "oneOf": [{ "$ref": "#/$defs/explanation" }, { "$ref": "#/$defs/onboarding" }],
+  "description": "A fixed-structure document the model fills: an explanation of code (E1) a repository onboarding guide (O1) or the summary of a brainstorming session (B1). The flow's or the architecture's diagram is validated against diagram.v1.json by code.",
+  "x-schemaVersion": "1.2",
+  "oneOf": [
+    { "$ref": "#/$defs/explanation" },
+    { "$ref": "#/$defs/onboarding" },
+    { "$ref": "#/$defs/brainstorm" }
+  ],
   "$defs": {
     "line": {
       "description": "One line of text, shown as written.",
@@ -253,6 +257,76 @@
           "maxItems": 10,
           "items": {
             "$ref": "#/$defs/sourcedItem"
+          }
+        }
+      }
+    },
+    "brainstorm": {
+      "description": "The summary of a brainstorming interview: goal, decisions, options set aside, open questions, risks and next steps (B1).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "title",
+        "goal",
+        "decisions",
+        "rejected",
+        "openQuestions",
+        "risks",
+        "nextSteps"
+      ],
+      "properties": {
+        "kind": {
+          "description": "Always brainstorm.",
+          "const": "brainstorm"
+        },
+        "title": {
+          "description": "One line: what is being planned.",
+          "$ref": "#/$defs/line"
+        },
+        "goal": {
+          "description": "What it is for and who it is for, in the user's words where they gave them.",
+          "$ref": "#/$defs/text"
+        },
+        "decisions": {
+          "description": "What was decided: name is the question as a short label, text the decision; a source when the code shows the fact it rests on. May be empty.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/item"
+          }
+        },
+        "rejected": {
+          "description": "Options considered and set aside; text says why. May be empty.",
+          "type": "array",
+          "maxItems": 15,
+          "items": {
+            "$ref": "#/$defs/item"
+          }
+        },
+        "openQuestions": {
+          "description": "Questions still open: name is the question, text the recommended answer or default. May be empty.",
+          "type": "array",
+          "maxItems": 15,
+          "items": {
+            "$ref": "#/$defs/item"
+          }
+        },
+        "risks": {
+          "description": "What could go wrong, with a source where the code shows it. May be empty.",
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/item"
+          }
+        },
+        "nextSteps": {
+          "description": "What to do first, in order.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/item"
           }
         }
       }

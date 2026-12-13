@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://tars.invalid/schemas/document-file.v1.json",
   "title": "TARS saved document",
-  "description": "A document saved by the document script as .tars/explain/<timestamp>-<slug>.json or .tars/onboarding/<timestamp>-<slug>.json.",
-  "x-schemaVersion": "1.1",
+  "description": "A document saved by the document script as .tars/explain/<timestamp>-<slug>.json or .tars/onboarding/<timestamp>-<slug>.json or .tars/brainstorm/<timestamp>-<slug>.json.",
+  "x-schemaVersion": "1.2",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "tool", "createdAt", "subject", "document", "sources", "warnings"],
@@ -36,7 +36,7 @@
       "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
     },
     "subject": {
-      "description": "For an explanation, what the user asked to explain, in their words: a path or a topic. For a guide, the project folder's name. One line.",
+      "description": "For an explanation, what the user asked to explain, in their words: a path or a topic. For a guide, the project folder's name. For a brainstorm, the topic as typed. One line.",
       "type": "string",
       "minLength": 1,
       "maxLength": 200,

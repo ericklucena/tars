@@ -2,7 +2,7 @@ import { localIso } from "../review/draft.ts";
 import { documentSourceItems } from "./sources.ts";
 import type { TarsDocument } from "./types.ts";
 
-export const DOCUMENT_FILE_SCHEMA_VERSION = "1.1";
+export const DOCUMENT_FILE_SCHEMA_VERSION = "1.2";
 
 /** What the model writes: the user's words and the document. */
 export interface DocumentDraft {
@@ -10,7 +10,7 @@ export interface DocumentDraft {
   document: TarsDocument;
 }
 
-/** The saved file: `.tars/<explain or onboarding>/<timestamp>-<slug>.json`. */
+/** The saved file: `.tars/<explain, onboarding or brainstorm>/<timestamp>-<slug>.json`. */
 export interface DocumentFile {
   schemaVersion: string;
   tool: { name: "tars"; version: string };

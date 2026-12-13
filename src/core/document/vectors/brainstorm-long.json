@@ -1,0 +1,143 @@
+{
+  "schemaVersion": "1.2",
+  "tool": {
+    "name": "tars",
+    "version": "0.3.0"
+  },
+  "createdAt": "2026-12-12T10:00:00+00:00",
+  "subject": "move billing to a queue",
+  "document": {
+    "kind": "brainstorm",
+    "title": "Move billing to a queue",
+    "goal": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ends here.\n\nSecond paragraph.",
+    "decisions": [
+      {
+        "name": "decision 1",
+        "text": "Decision number 1.",
+        "source": {
+          "file": "src/billing.ts",
+          "startLine": 1,
+          "endLine": 5
+        }
+      },
+      {
+        "name": "decision 2",
+        "text": "Decision number 2."
+      },
+      {
+        "name": "decision 3",
+        "text": "Decision number 3.",
+        "source": {
+          "file": "src/billing.ts",
+          "startLine": 1,
+          "endLine": 5
+        }
+      },
+      {
+        "name": "decision 4",
+        "text": "Decision number 4."
+      },
+      {
+        "name": "decision 5",
+        "text": "Decision number 5.",
+        "source": {
+          "file": "src/billing.ts",
+          "startLine": 1,
+          "endLine": 5
+        }
+      },
+      {
+        "name": "decision 6",
+        "text": "Decision number 6."
+      },
+      {
+        "name": "decision 7",
+        "text": "Decision number 7.",
+        "source": {
+          "file": "src/billing.ts",
+          "startLine": 1,
+          "endLine": 5
+        }
+      },
+      {
+        "name": "decision 8",
+        "text": "Decision number 8."
+      }
+    ],
+    "rejected": [
+      {
+        "name": "cron job",
+        "text": "Too slow."
+      },
+      {
+        "name": "manual retry",
+        "text": "Too error prone."
+      }
+    ],
+    "openQuestions": [
+      {
+        "name": "question 1",
+        "text": "Recommended answer 1."
+      },
+      {
+        "name": "question 2",
+        "text": "Recommended answer 2."
+      },
+      {
+        "name": "question 3",
+        "text": "Recommended answer 3."
+      },
+      {
+        "name": "question 4",
+        "text": "Recommended answer 4."
+      },
+      {
+        "name": "question 5",
+        "text": "Recommended answer 5."
+      },
+      {
+        "name": "question 6",
+        "text": "Recommended answer 6."
+      },
+      {
+        "name": "question 7",
+        "text": "Recommended answer 7."
+      }
+    ],
+    "risks": [
+      {
+        "name": "duplicate charges",
+        "text": "A retry could charge twice.",
+        "source": {
+          "file": "src/billing.ts",
+          "startLine": 10,
+          "endLine": 20
+        }
+      }
+    ],
+    "nextSteps": [
+      {
+        "name": "step 1",
+        "text": "Do thing 1."
+      },
+      {
+        "name": "step 2",
+        "text": "Do thing 2."
+      },
+      {
+        "name": "step 3",
+        "text": "Do thing 3."
+      },
+      {
+        "name": "step 4",
+        "text": "Do thing 4."
+      },
+      {
+        "name": "step 5",
+        "text": "Do thing 5."
+      }
+    ]
+  },
+  "sources": ["src/billing.ts"],
+  "warnings": ["warning 1", "warning 2", "warning 3", "warning 4", "warning 5"]
+}

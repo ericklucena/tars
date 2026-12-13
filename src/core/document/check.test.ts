@@ -17,6 +17,9 @@ test("the vectors give no problems", () => {
     "onboarding",
     "onboarding-empty",
     "onboarding-long",
+    "brainstorm",
+    "brainstorm-empty",
+    "brainstorm-long",
   ]) {
     assert.deepEqual(found(doc(name)), [], name);
   }
@@ -133,4 +136,26 @@ test("a guide's problems come in document order", () => {
     checkDocument(d as never).map((p) => p.path.split(/[.[]/)[0]),
     ["howToRun", "architecture", "whereToStart"],
   );
+});
+
+test("a brainstorm: startLine after endLine in each list, a name twice in one list", () => {
+  const d = doc("brainstorm");
+  d.decisions[1].source = { file: "a", startLine: 50, endLine: 42 };
+  d.rejected[0].source = { file: "a", startLine: 3, endLine: 2 };
+  d.openQuestions[1].source = { file: "a", startLine: 9, endLine: 1 };
+  d.risks[0].source = { file: "a", startLine: 4, endLine: 3 };
+  d.nextSteps[2].name = d.nextSteps[0].name;
+  assert.deepEqual(found(d), [
+    "decisions[1].source: startLine 50 is after endLine 42",
+    "rejected[0].source: startLine 3 is after endLine 2",
+    "openQuestions[1].source: startLine 9 is after endLine 1",
+    "risks[0].source: startLine 4 is after endLine 3",
+    `nextSteps[2].name: ${d.nextSteps[0].name} is listed twice`,
+  ]);
+});
+
+test("a brainstorm: the same name in two lists is not a problem", () => {
+  const d = doc("brainstorm");
+  d.risks[0].name = d.decisions[0].name;
+  assert.deepEqual(found(d), []);
 });

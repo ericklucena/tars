@@ -80,3 +80,15 @@ test("a guide with an architecture that is not an object gives no crash", () => 
   const found = text(validateDocument(d));
   assert.ok(found.length > 0 && found.every((m) => !m.startsWith("architecture.diagram")));
 });
+
+test("a brainstorm gives its own problems and no diagram problems", () => {
+  const d = clone(
+    JSON.parse(readFileSync("src/core/document/vectors/brainstorm.json", "utf8")).document,
+  );
+  d.nextSteps = [];
+  d.goal = 3;
+  const found = text(validateDocument(d));
+  assert.ok(found.length > 0 && found.every((m) => /^(nextSteps|goal)/.test(m)), found.join("; "));
+  const draft = text(validateDocumentDraft({ subject: "s", document: d }));
+  assert.ok(draft.every((m) => m.startsWith("document.")));
+});

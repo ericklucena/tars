@@ -2,7 +2,7 @@ import { countSteps } from "../../diagram/render/words.ts";
 import type { SourceRef } from "../../diagram/types.ts";
 import { code, escapeText } from "../../markdown.ts";
 import { locationText, plural } from "../../review/render/words.ts";
-import type { DocCommand, DocItem, Explanation, Onboarding } from "../types.ts";
+import type { Brainstorm, DocCommand, DocItem, Explanation, Onboarding } from "../types.ts";
 
 /** `2 entry points · flow of 11 steps · 3 dependencies · 4 gotchas`. */
 export function explanationCounts(d: Explanation): string {
@@ -25,6 +25,17 @@ export function onboardingCounts(d: Onboarding): string {
     plural(parts, "part"),
     plural(d.conventions.length, "convention"),
     plural(d.whereToStart.length, "place to start", "places to start"),
+  ].join(" · ");
+}
+
+/** `6 decisions · 2 set aside · 3 open questions · 2 risks · 4 next steps`. */
+export function brainstormCounts(d: Brainstorm): string {
+  return [
+    plural(d.decisions.length, "decision"),
+    `${d.rejected.length} set aside`,
+    plural(d.openQuestions.length, "open question"),
+    plural(d.risks.length, "risk"),
+    plural(d.nextSteps.length, "next step"),
   ].join(" · ");
 }
 
