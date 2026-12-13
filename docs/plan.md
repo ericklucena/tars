@@ -77,13 +77,15 @@ Wanted but not planned into steps yet. Each says what it is and what it waits fo
 Work on the codebase itself that no step owns. Each item says what was seen, what is known, what
 is not, and the options, so it can be picked up cold.
 
-- **Onboarding hand runs not finished (seen in 3.11).** E39 ran `/tars-onboard go` in Claude Code
-  on a copy of `evals/repos/react-vite` and on an empty folder (extension-format.md). Not yet run:
-  Junie (E40), and the `java-spring` and `mixed` copies, which test the conventions read from
-  `AGENTS.md` and `CLAUDE.md` and a repository that matches several stacks. Also seen: on the empty
-  folder Haiku added a paragraph after the fixed reply, which the skill forbids. Options: run the
-  missing cases and record them; tighten the skill's wording for the fixed reply if it repeats;
-  decide on folders as sources (3.11, option C) from what the runs show.
+- **Onboarding runs: two skill gaps (seen in 3.11).** E39 and E40 (extension-format.md) ran
+  `/tars-onboard go` on `react-vite`, `java-spring`, `mixed` and an empty folder in both tools:
+  all saved. Seen: (1) Claude Code added a paragraph after the block or the fixed line in 2 of 5
+  runs, and Junie ended in its own summary for `mixed` and with a `### Changes` trailer for
+  `java-spring`, the same rate as the other skills (see the entry above on the reply after the
+  block). (2) The skill counts `.junie/` as a project file, so a Junie run cannot test the "no
+  files to describe" reply; the check is Claude Code only. Options: leave out `.junie/` and
+  `.claude/` TARS-install files from "no file to describe"; decide on folders as sources (3.11,
+  option C) from what the guides cite; wait for the reply-after-block fix.
 
 - **Claude Code prefers skills to commands (seen in 3.3).** Its plugin reference says commands
   "have been merged into skills" and to prefer `skills/` for new plugins; `commands/` still works.
