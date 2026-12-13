@@ -52,7 +52,8 @@ TARS is named after the robot in *Interstellar*, and talks like it.
 | C4 | Apply the voice rules above. |
 | C5 | Write generated output to `.tars/<type>/<timestamp>-<slug>.<ext>`. On first write, create `.tars/.gitignore` that ignores output folders, leaving the project's own `.gitignore` untouched. |
 | C6 | Resolve a target from: working tree (staged and unstaged), current branch against its base, an MR by number or URL, or a commit range. Detect the default base branch. |
-| C7 | `/tars` shows the config in effect, detected stacks and guideline layers, and changes a setting (`/tars humor 60`). |
+| C7 | `/tars status` shows the config in effect, detected stacks and guideline layers, and `/tars humor 60` changes a setting. |
+| C8 | `/tars` is the entry point. With no text or `help` it lists the commands; a setting or `status` goes to the config; text that fits one command runs it, after the line `Routing to <command>.`; text that fits two asks which one; text that fits none is answered in TARS's voice. It writes nothing itself. |
 
 ### Git host (V)
 

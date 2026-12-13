@@ -1,6 +1,6 @@
 ---
 name: tars-config
-description: "Shows and changes TARS settings for this project: the config in effect, detected stacks and guideline layers. Use for /tars."
+description: "Shows and changes TARS settings for this project: the config in effect, detected stacks and guideline layers. Use for /tars status and /tars <setting> <value>, called by tars-router."
 ---
 
 # TARS config

@@ -236,6 +236,31 @@ embed them.
     skill writes, and whether saving asks first (a write inside `.tars/` needs no confirmation).
     If this makes the step go over about 400 lines of main code, split saving into 3.13.
   - Hand runs in Claude Code and Junie, recorded in `extension-format.md`.
+- [x] **3.13 `/tars` as the entry point (S, spec).** `/tars <text>` routes a free-text request to
+  the TARS skill that does it, so a user need not know the command names. Today `/tars` is the
+  config command only (C7); that stays.
+  - **Agreed so far.**
+    - `/tars` with no text, or `help`, shows the options: each command with its one-line job and
+      an example. C7's default job (the status block) moves to `/tars status`, so C7 and the docs
+      change in this step.
+    - A text that names a setting, `status` or `reset` goes to `tars-config`, as now
+      (`/tars humor 60`).
+    - A text that fits a command (review, MR description, test gaps, diagram, explain, onboard,
+      grill) goes to that skill with the text, and the reply says which one in one line
+      (`Routing to <skill>.`). The routed skill keeps its own confirmations and writes.
+    - A text that fits none is answered by the model in the `tars-voice` tone, with no routing
+      line and nothing saved.
+  - **The spec settles, before any build.**
+    - Where the routing table lives (a `tars-router` skill, or inside `tars-config`), and whether
+      a script handles the exact cases (a leading verb, a config key) so only free text reaches
+      the model.
+    - The exact wording of the options list and the routing line.
+    - What happens on a tie between two skills (one question, or the closest).
+    - A check that fails when a skill is missing from the table, so a new skill cannot be
+      unreachable through `/tars`.
+    - The requirement id in `product.md`, and the Junie CLI form (a command needs text, so `help`
+      is the Junie way to see the options).
+  - Hand runs in Claude Code and Junie, recorded in `extension-format.md`.
 
 ## Housekeeping
 

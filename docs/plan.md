@@ -77,6 +77,18 @@ Wanted but not planned into steps yet. Each says what it is and what it waits fo
 Work on the codebase itself that no step owns. Each item says what was seen, what is known, what
 is not, and the options, so it can be picked up cold.
 
+- **`/tars` entry point in Junie (seen in 3.13, extension-format.md E44, E45).** Not known: whether
+  the Junie IDE plugin differs from the CLI. Seen with `gpt-6-luna` at low effort: (1) `/tars humor
+  60` wrote the personal config without the confirmation `tars-config` requires (N2) and kept
+  repeating dry runs; E17 had it asking, so check `Use the tars-config skill: humor 60` alone to
+  tell a router effect from a config-skill one; (2) a routed skill's reply is replaced by Junie's
+  `### Changes` summary, so the `Routing to` line is lost (the same cause as the housekeeping item
+  below on short brainstorms); (3) the tie question (rule 5) was never reached in either tool,
+  so it is unchecked; a request that really fits two commands is needed. Options: a no-write
+  rule in `tars-config` when it cannot ask (it would reply `Not changed: I can't ask here.`), or
+  accept it in headless runs. Also, the scripts' error `invalid config; /tars shows the problems`
+  (`src/bin/*.ts`, their tests and `architecture.md`) should now say `/tars status`.
+
 - **A short brainstorm that Junie does not show (seen in 3.12).** A summary of at most 24 lines is
   shown in chat and not saved. In both Junie runs (extension-format.md E43) the final answer was
   Junie's own summary, not the chat block, so the content of an unsaved summary never reached the

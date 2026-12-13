@@ -63,7 +63,7 @@ the steps in [plan.md](plan.md) create them.
 |---|---|
 | Marketplace | `.claude-plugin/marketplace.json` |
 | Plugin | `extensions/tars/.claude-plugin/plugin.json`, `extensions/tars/commands/`, `extensions/tars/skills/`, `extensions/tars/agents/` |
-| `/tars` command | `extensions/tars/commands/tars.md`, `extensions/tars/skills/tars-config/SKILL.md` |
+| `/tars` command | `extensions/tars/commands/tars.md`, `extensions/tars/skills/tars-router/SKILL.md`, `extensions/tars/skills/tars-config/SKILL.md`, `src/dev/docs/router-skill.test.ts` |
 | Shared skills (voice, project context) | `extensions/tars/skills/tars-voice/SKILL.md`, `extensions/tars/skills/tars-project-context/SKILL.md` |
 | Check | `src/dev/docs/extension.ts`, `src/dev/docs/frontmatter.ts` |
 | Guidelines | [extension-format.md](guidelines/extension-format.md) |

@@ -468,12 +468,49 @@ mr:
 
 ### The `/tars` command
 
-`/tars` (Junie CLI: `/tars status`, since it needs text after the command) hands the user's text
-to the `tars-config` skill, which reads it as one of three things:
+`/tars` is the entry point (C8). It hands the user's text to the `tars-router` skill, which writes
+nothing and runs no script. It takes the first of these that matches:
+
+1. **No text, or `help` alone:** the options block below, unchanged, with no humor and no warning
+   line. Junie CLI runs nothing with no text, so there it is `/tars help`.
+2. **A setting, `status` or a reset:** the `tars-config` skill gets the text unchanged, with no
+   routing line.
+3. **A leading command word** (`review`, `describe` or `mr`, `test-gaps`, `diagram`, `explain`,
+   `onboard`, `grill`, or a full command name): that command's skill, with the rest of the text.
+4. **Free text that fits one command by meaning:** that command's skill, with the whole text.
+5. **Free text that fits two commands equally:** one question, `Do you want <a> or <b>?`, and
+   nothing runs.
+6. **Free text that fits none:** a short reply in the `tars-voice` tone; nothing is saved. A
+   question about what TARS can do gets the options block.
+
+When rule 3 or 4 picks a command, the first line of the reply is `Routing to <command>.`, for
+example `Routing to /tars-review.`, and the routed skill's reply follows unchanged: its
+confirmations, writes and fixed replies stay its own. A new command needs a row in the router's
+table (a test fails without one).
+
+Options block:
+
+```
+TARS commands. Run /tars <what you want>, or the command itself.
+
+/tars status                 settings, stacks and guidelines in effect
+/tars humor 60               change a setting
+/tars-review [quick|standard|deep] [branch]   review a change
+/tars-mr-describe [branch]   draft a merge request description
+/tars-test-gaps [branch]     code that no test reaches
+/tars-diagram <what>         a Mermaid diagram of the code
+/tars-explain <path|topic>   explain part of the code
+/tars-onboard                a guide to this repository
+/tars-grill <idea>           an interview that sharpens a plan
+
+Examples: /tars review my branch   /tars how does login work   /tars draw the data model
+```
+
+The `tars-config` skill, reached from rule 2, reads the text as one of three things:
 
 - **Change:** a setting and a value, in any wording (`humor 60`, `level deep`).
 - **Reset:** `reset humor`, `unset vcs.url`.
-- **Show:** anything else, including nothing.
+- **Show:** anything else, including nothing (`/tars status`).
 
 *Show* runs the `status` script and replies with its block unchanged; humor and the warning line
 follow the `tars-voice` skill. An invalid config gets the replies of `tars-project-context`, and

@@ -27,8 +27,9 @@ Needs Node 24 or later. Run `npm ci` once.
   `/plugin install tars@tars` (project scope). For one session without installing:
   `claude --plugin-dir extensions/tars`.
 
-Then run `/tars`: it answers `TARS <version>`. In Junie CLI type some text after it
-(`/tars status`); the CLI does not run a command with nothing after it.
+Then run `/tars status`: it answers `TARS <version>` and the settings. `/tars` alone lists the
+commands; in Junie CLI type some text after it (`/tars help`), since the CLI does not run a
+command with nothing after it.
 
 | Script | Does |
 |---|---|

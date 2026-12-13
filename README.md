@@ -12,7 +12,7 @@ You choose how dry ([Voice](#voice)).
 
 | Command | What you get | Saved to |
 |---|---|---|
-| [`/tars`](#tars-settings-and-status) | The settings, detected stacks and guidelines in effect; changes a setting | `.tars/config.yml` or your personal config |
+| [`/tars`](#tars-the-entry-point-settings-and-status) | The list of commands; picks the command for what you ask; shows the settings, stacks and guidelines in effect; changes a setting | `.tars/config.yml` or your personal config |
 | [`/tars-review`](#review-your-changes) | A review of your change against your project's guidelines, each finding backed by code and a rule | `.tars/reviews/` |
 | [`/tars-mr-describe`](#merge-request-description) | A merge request description in one standard structure | `.tars/mr/` |
 | [`/tars-test-gaps`](#test-gaps) | Changed or risky code no test reaches, ranked by risk, with the tests to write | `.tars/test-gaps/` |
@@ -42,14 +42,14 @@ marketplace refreshes when Junie starts.
 `/plugin install tars@tars` (project scope). To try it for one session without installing:
 `claude --plugin-dir <repository folder>/extensions/tars`.
 
-Then run `/tars`. It shows what TARS found in your project.
+Then run `/tars`. It lists the commands; `/tars status` shows what TARS found in your project.
 
 ### Calling a command
 
 | | Junie | Claude Code |
 |---|---|---|
 | Form | `/tars-review quick branch` | `/tars:tars-review quick branch` |
-| With no text | Junie CLI does not run a command typed with nothing after it: add any word (`/tars status`) | Works |
+| With no text | Junie CLI does not run a command typed with nothing after it: add any word (`/tars help`) | Works |
 
 Every command takes free text, so the examples below show what to type after the command's name.
 In Junie you can also ask for a skill in words: `Use the tars-code-review skill: quick branch`.
@@ -57,15 +57,20 @@ In Junie you can also ask for a skill in words: `Use the tars-code-review skill:
 ## Your first five minutes
 
 ```
-/tars                      what TARS sees: settings, stacks, guidelines
+/tars                      the commands; /tars status shows settings, stacks, guidelines
 /tars-review quick         a fast review of your uncommitted work, or your branch
 /tars-mr-describe          a merge request description for your branch
 /tars-onboard              a guide to the repository
 ```
 
-## `/tars`: settings and status
+## `/tars`: the entry point, settings and status
 
-`/tars` (in Junie CLI, `/tars status`) shows the TARS version and project root, every setting with
+`/tars` with no text (in Junie CLI, `/tars help`) lists the commands. `/tars <what you want>` picks the
+command for you and says which one (`Routing to /tars-review.`): `/tars review my branch`,
+`/tars how does login work`, `/tars draw the data model`. A request that fits two commands asks
+which you mean; one that fits none is answered in TARS's voice.
+
+`/tars status` shows the TARS version and project root, every setting with
 where it came from, the stacks detected and why, the guideline files in effect, and the ticket key
 found in your branch name.
 
