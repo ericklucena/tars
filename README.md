@@ -1,0 +1,371 @@
+# TARS
+
+**TARS Ain't Regular Skills.** An extension for [Junie](https://junie.jetbrains.com) and
+[Claude Code](https://code.claude.com) that makes code reviews, merge request descriptions,
+test-gap reports, diagrams, explanations, onboarding guides and brainstorming consistent and
+direct: the same structure every time, grounded in your code, with every claim pointing at a file.
+
+TARS is named after the robot in *Interstellar* and talks like it: short, honest, a little dry.
+You choose how dry ([Voice](#voice)).
+
+## What it does
+
+| Command | What you get | Saved to |
+|---|---|---|
+| [`/tars`](#tars-settings-and-status) | The settings, detected stacks and guidelines in effect; changes a setting | `.tars/config.yml` or your personal config |
+| [`/tars-review`](#review-your-changes) | A review of your change against your project's guidelines, each finding backed by code and a rule | `.tars/reviews/` |
+| [`/tars-mr-describe`](#merge-request-description) | A merge request description in one standard structure | `.tars/mr/` |
+| [`/tars-test-gaps`](#test-gaps) | Changed or risky code no test reaches, ranked by risk, with the tests to write | `.tars/test-gaps/` |
+| [`/tars-diagram`](#diagrams) | A Mermaid diagram (sequence, component, C4 or ER) drawn from the code | `.tars/diagrams/` |
+| [`/tars-explain`](#explain-code) | An explanation of a path or topic: purpose, entry points, flow, dependencies, gotchas | `.tars/explain/` |
+| [`/tars-onboard`](#onboarding-guide) | A guide to the whole repository for someone new | `.tars/onboarding/` |
+| [`/tars-grill`](#brainstorm-with-an-interview) | An interview that sharpens an idea or a plan, ending in decisions, open questions and next steps | chat; `.tars/brainstorm/` when long |
+
+Everything works on a local repository. Nothing is sent to a merge request or a ticket tracker:
+GitLab and Jira features are planned, not available yet ([Limits](#limits)).
+
+## Requirements
+
+- Node 24 or later and `git`.
+- Junie CLI or Claude Code. Tested with Junie CLI 26.12.1 and Claude Code 2.1.346.
+- macOS or Linux. Windows is not supported.
+
+## Install
+
+Clone this repository. The repository folder is the marketplace.
+
+**Junie:** open `/extensions`, go to Marketplaces, add the repository folder as a local
+marketplace, then install `tars` at project scope in the project where you want it. A local
+marketplace refreshes when Junie starts.
+
+**Claude Code:** run `/plugin marketplace add <repository folder>`, then
+`/plugin install tars@tars` (project scope). To try it for one session without installing:
+`claude --plugin-dir <repository folder>/extensions/tars`.
+
+Then run `/tars`. It shows what TARS found in your project.
+
+### Calling a command
+
+| | Junie | Claude Code |
+|---|---|---|
+| Form | `/tars-review quick branch` | `/tars:tars-review quick branch` |
+| With no text | Junie CLI does not run a command typed with nothing after it: add any word (`/tars status`) | Works |
+
+Every command takes free text, so the examples below show what to type after the command's name.
+In Junie you can also ask for a skill in words: `Use the tars-code-review skill: quick branch`.
+
+## Your first five minutes
+
+```
+/tars                      what TARS sees: settings, stacks, guidelines
+/tars-review quick         a fast review of your uncommitted work, or your branch
+/tars-mr-describe          a merge request description for your branch
+/tars-onboard              a guide to the repository
+```
+
+## `/tars`: settings and status
+
+`/tars` (in Junie CLI, `/tars status`) shows the TARS version and project root, every setting with
+where it came from, the stacks detected and why, the guideline files in effect, and the ticket key
+found in your branch name.
+
+Change a setting by saying it:
+
+```
+/tars humor 60
+/tars level deep
+/tars reset humor
+/tars humor 0 for the project
+```
+
+A setting such as `voice.humor` is a taste, so it goes in your personal file. Team settings go in
+the project's `.tars/config.yml`, and say `for the project` to write there. TARS asks before it
+writes your personal file, and says if another file overrides the new value. See
+[Configuration](#configuration).
+
+## Targets: what a command looks at
+
+`/tars-review`, `/tars-mr-describe` and `/tars-test-gaps` work on a change. Say which one:
+
+| You type | The change is |
+|---|---|
+| `worktree` (or `uncommitted`, `staged`) | your working tree, staged and unstaged |
+| `branch` | your current branch against its base |
+| `main..HEAD`, `HEAD~3..`, `abc1234` | that range or revision |
+| `against develop` (or `base`, `vs`) | with `branch`: compare to this base instead of the detected one |
+| nothing | `/tars-review` and `/tars-test-gaps` use your working tree when it has changes, otherwise your branch. `/tars-mr-describe` uses your branch |
+
+TARS detects your default base branch. A merge request number or link (`!482`) is not available
+yet; use the branch.
+
+## Review your changes
+
+```
+/tars-review                       the default level, on what you changed
+/tars-review quick branch          one pass: blockers and majors only
+/tars-review deep branch against develop
+```
+
+| Level | What it does |
+|---|---|
+| `quick` | One pass. Reports blockers and majors. Cheap enough to run on every change |
+| `standard` (default) | The full checklist and a verification pass |
+| `deep` | Five specialists in parallel (correctness, security, performance, maintainability, tests), then a verification pass |
+
+The verification pass drops findings it cannot back up with the code, and the review says how many
+it dropped. A change too large to read in one go is split by file or area, and anything left out is
+listed as not reviewed, never skipped silently.
+
+**What a finding looks like.** Every finding has a severity, a location, evidence from the code, a
+confidence level and the rule it breaks.
+
+| Severity | Meaning |
+|---|---|
+| `blocker` | Must not merge: wrong behaviour on a normal path, data loss, a security hole, a broken build or contract |
+| `major` | Fix before merging: a reachable edge case, a swallowed error, a risky change without tests |
+| `minor` | Worth fixing; fine to merge without it |
+| `nit` | Taste that tooling does not catch. Never the reason a change waits |
+
+A finding cites its rule as `baseline/security#injection` or `project:<id>` with the sentence it
+relied on, and `baseline/general` when no rule applies.
+
+**Output.** A summary in chat, and files in `.tars/reviews/`: a validated `.json`, a `.md` and,
+if you add `html` to `review.renderers`, an `.html` page to open in a browser (TARS opens
+nothing). Files named `<timestamp>-<target>.<ext>`.
+
+Files matching `review.ignore` (by default generated code, lock files and `dist`) are left out.
+
+## Merge request description
+
+```
+/tars-mr-describe
+/tars-mr-describe branch against develop
+/tars-mr-describe the payment retry was added because of incident 4471
+```
+
+Text that is not a target is your note about the change, used as context.
+
+The description always has **Summary, Ticket, Changes, Reviewer guide, How it was tested** and
+**Risk and rollback**. **Migrations and deployment notes** and **Screenshots** appear only when
+they matter; there are no "N/A" sections. The title follows `mr.titleFormat`
+(`{key} {type}: {summary}` by default, with the type one of `feat`, `fix`, `refactor`, `chore`,
+`docs`, `test`, `perf`). "How it was tested" rests on evidence: changed tests and test commands in
+your commits, and it says so when there is none. If you reviewed the same commits with
+`/tars-review`, what the review left open becomes reviewer-guide points.
+
+The ticket key is read from your branch name, then your commit subjects, using
+`tracker.keyPattern`; with `tracker.baseUrl` set it becomes a link.
+
+**Output.** `.tars/mr/`, ready to paste. TARS does not post it anywhere.
+
+## Test gaps
+
+```
+/tars-test-gaps
+/tars-test-gaps branch
+/tars-test-gaps branch the payment flow
+```
+
+Text after the target is a focus: code to look at first.
+
+You get changed or risky code that no test reaches, ranked by risk, each with the tests to write.
+The suggested tests follow your project's own framework, file placement and naming, copied from the
+tests next to the code.
+
+| Risk | Meaning |
+|---|---|
+| `high` | A failure would be wrong behaviour on a normal path, lost data, a security hole or money, and no test reaches it |
+| `medium` | A reachable edge case or error path with no test, or tests that miss the changed branch |
+| `low` | Simple or contained code, or code a test reaches only indirectly |
+
+**Output.** `.tars/test-gaps/`.
+
+## Diagrams
+
+```
+/tars-diagram how login works
+/tars-diagram sequence adding an item to the cart
+/tars-diagram component src/billing
+/tars-diagram c4 context
+/tars-diagram er
+```
+
+| Kind | Draws |
+|---|---|
+| `sequence` | a flow or call chain ("how … works") |
+| `component` | a folder, a module or the project |
+| `c4` (then `context`, `container` or `component`; default `container`) | the system and its neighbours |
+| `er` | the data model: tables, fields, relations |
+
+With no kind, TARS picks one from what you ask. Every part of a diagram is something in the code,
+named as the code names it, with the file and lines where it is. A diagram that would be too big is
+cut to what you asked about, and says what it left out.
+
+**Output.** `.tars/diagrams/`: a `.md` with the diagram and where each part is in the code, a `.mmd`
+with the Mermaid source alone, and a `.json`. A small diagram is also shown in chat. TARS renders no
+images: GitLab displays Mermaid, and the JetBrains IDEs do once the Mermaid plugin is installed (off
+by default).
+
+## Explain code
+
+```
+/tars-explain src/cart
+/tars-explain how adding an item to the cart works
+```
+
+An explanation always has five sections: **Purpose, Entry points, Flow** (with a sequence diagram),
+**Dependencies** and **Gotchas**. When there are no dependencies or no gotchas, a fixed sentence says
+so; TARS lists a gotcha only when the code shows it. It needs a path or a topic; with none it asks
+for one.
+
+**Output.** `.tars/explain/`.
+
+## Onboarding guide
+
+```
+/tars-onboard
+```
+
+A guide to the whole repository, whatever you type after the command, in six fixed sections: **What
+it does, How to run, How to test, Architecture** (with a component diagram), **Conventions** and
+**Where to start**. A command is listed only if your project writes it down or its build tool runs
+it by convention, and is cited at the file; a convention comes from your own guideline files or from
+a pattern the code keeps. When it finds none, a section says so.
+
+**Output.** `.tars/onboarding/`.
+
+## Brainstorm with an interview
+
+```
+/tars-grill add coupon codes to checkout
+/tars-grill we want to move billing to a queue
+```
+
+TARS reads the code first and then interviews you, one question at a time, with a recommended
+answer for each. It never asks what the code already answers: it tells you what it found, with file
+and lines, and asks whether that still holds. It pushes back once on a vague answer, asks at most 12
+questions, and stops when you say `enough`, `done` or `summarize`.
+
+It ends with a summary: **Goal, Decisions, Rejected, Open questions, Risks, Next steps**. A summary
+that fits in chat stays in chat. A longer one is saved to `.tars/brainstorm/`, and so is any summary
+when you say `save it`.
+
+A run that cannot ask questions (a one-shot run, for example) asks the first question in chat and
+stops. Add `just summarize` to the text to get a summary with the questions listed as open, each
+with a recommended answer.
+
+## Where TARS writes
+
+TARS writes only inside `.tars/` in your project, and asks before writing anywhere else.
+
+```
+.tars/
+  config.yml        project settings, committed
+  guidelines/       your own guideline files for TARS, optional, committed
+  reviews/  mr/  test-gaps/  diagrams/  explain/  onboarding/  brainstorm/
+  drafts/           work in progress, removed once a command has saved its output
+  .gitignore        written by TARS; ignores everything above except config.yml and guidelines/
+```
+
+Output files are named `<timestamp>-<what>.<ext>`, for example
+`.tars/reviews/2026-12-12T14-30-05-feature-login.md`. They stay on your machine unless you move
+them. TARS leaves your own `.gitignore` alone.
+
+In Junie, the reply to a command is sometimes Junie's own summary instead of the block TARS
+prepared. The saved file is complete either way; open it from `.tars/`.
+
+## Guidelines: what TARS reviews against
+
+A review, a test-gap report and a few other commands are judged against guidelines, in three layers.
+A higher layer wins over a lower one.
+
+1. **Your project's own files,** in this order: `.tars/guidelines/*.md`, the paths in
+   `guidelines.extra`, `AGENTS.md` and Junie's `.junie/` files, `CLAUDE.md` and `.claude/rules/`
+   (and the files they import with `@path`), `CONTRIBUTING.md`, `README.md`. TARS reads both tools'
+   files whichever one you run, so a team using both gets the same review. A `.claude/rules` file
+   with `paths` applies only to changed files that match.
+2. **The bundled profile of each stack** it detects from marker files such as `pom.xml` and
+   `package.json`: `java`, `java-spring`, `java-jersey` and `react-vite`. A repository can match
+   several. Set `stacks` in the config to list them yourself.
+3. **The baseline:** language-neutral rules for correctness, security, performance,
+   maintainability and tests.
+
+`/tars` shows which files are in effect. To make TARS follow a document of yours, put it in
+`.tars/guidelines/` or list it under `guidelines.extra`.
+
+## Configuration
+
+Two files, merged. The project file wins.
+
+- **Personal:** `~/.config/tars/config.yml` (or `$XDG_CONFIG_HOME/tars/config.yml`).
+- **Project:** `.tars/config.yml`, committed so the team shares it.
+
+Every key is optional. Unknown keys are errors, and there are no secrets in these files. You can
+edit them by hand or with `/tars`.
+
+| Key | Allowed | Default |
+|---|---|---|
+| `voice.humor` | 0–100 | `30` |
+| `review.defaultLevel` | `quick`, `standard`, `deep` | `standard` |
+| `review.renderers` | list of `chat`, `md`, `html` | `[chat, md]` |
+| `review.ignore` | list of globs | `**/generated/**`, `**/*.lock`, `**/dist/**` |
+| `stacks` | `auto`, or a list of profile names | `auto` |
+| `guidelines.extra` | list of paths from the project root | none |
+| `tracker.baseUrl` | URL of your Jira, for ticket links | unset |
+| `tracker.keyPattern` | a regular expression | `[A-Z][A-Z0-9]+-\d+` |
+| `mr.titleFormat` | text with `{key}`, `{type}`, `{summary}` | `{key} {type}: {summary}` |
+
+An invalid file stops a command with a message naming the file, the line and the key.
+
+```yaml
+voice:
+  humor: 30
+review:
+  defaultLevel: standard
+  ignore: ["**/generated/**", "**/*.lock", "**/dist/**"]
+guidelines:
+  extra: [docs/architecture.md]
+tracker:
+  baseUrl: https://example.atlassian.net
+mr:
+  titleFormat: "{key} {type}: {summary}"
+```
+
+## Voice
+
+Humor shows only in chat, never in a file, a merge request description or a comment, never aimed at
+you, and never next to a blocker. Honesty is not configurable.
+
+| `voice.humor` | Behaviour |
+|---|---|
+| 0 | No humor |
+| 1–40 | At most one dry line per reply, in the summary only |
+| 41–75 | TARS-style remarks allowed, still never inside findings |
+| 76–100 | As 75, and the reply opens with `Humor at <n>%. Running at 75.` |
+
+## Limits
+
+- **No GitLab or Jira yet.** Reviews, merge request descriptions and test gaps work on your local
+  change. Posting to a merge request, reading one by number, the `gitlab` renderer and reading
+  ticket details are planned. TARS does not approve or merge anything.
+- **Models vary.** The structure, the checks and the saved files come from scripts, so they are the
+  same every run. What the model finds and how it words it can still differ between runs and
+  between Junie and Claude Code, more so at `quick`.
+- **Junie CLI needs text after a command.** `/tars` alone does nothing there; `/tars status` works.
+- **Your code goes only to the model your agent uses.**
+
+## Troubleshooting
+
+| You see | Do |
+|---|---|
+| `TARS can't use its config:` and some lines | Fix the file at the line named, or reset the key: `/tars reset <key>` |
+| `Nothing to review: … has no changes.` | Name a target: `/tars-review branch`, or commit or stage your change |
+| A warning about a guideline file | `/tars` lists every file TARS read; the warning names the one it could not use |
+| A command does nothing in Junie CLI | Type some text after it |
+
+## Development
+
+Setting up, running the checks, the evaluation suite and how work is planned are in
+[docs/development.md](docs/development.md). What TARS must do and how it is built are in the
+[guidelines](docs/guidelines/product.md); [docs/README.md](docs/README.md) is the index of all the
+documentation, and [AGENTS.md](AGENTS.md) is the guide for coding agents working on this repository.

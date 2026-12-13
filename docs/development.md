@@ -64,9 +64,9 @@ set their own model. In Junie they are custom commands, and you choose the model
 
 | Command | Does | Model |
 |---|---|---|
-| `/next-step [step-id]` | Plans the step, with a spec when needed. No code. Saves the plan, and each revision, to `.workflow/current-step.md` | Strongest (Opus in Claude Code) |
-| `/implement-step` | Builds the agreed plan with tests until checks pass | Faster (Sonnet in Claude Code) |
-| `/finish-step` | Runs all checks, reviews, updates docs, ticks the plan, drafts the commit message | Strongest (Opus in Claude Code) |
+| `/next-step [step-id]` | Plans the step, with a spec when needed. No code. Saves the plan, and each revision, to `.workflow/current-step.md` | Sonnet in Claude Code |
+| `/implement-step` | Builds the agreed plan with tests until checks pass | Sonnet in Claude Code |
+| `/finish-step` | Runs all checks, reviews, updates docs, ticks the plan, drafts the commit message | Sonnet in Claude Code |
 
 In Junie, type the step id after the command (`/next-step 0.2`); Junie passes it to the prompt as
 user input. Confirm this on first use and correct this line if Junie expects another form. Review the diff and commit yourself after

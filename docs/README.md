@@ -4,6 +4,7 @@
 
 | You want to… | Read |
 |---|---|
+| Use TARS: install, commands, configuration | [../README.md](../README.md) |
 | Know what TARS does and must do | [guidelines/product.md](guidelines/product.md) |
 | Understand how it is built | [guidelines/architecture.md](guidelines/architecture.md) |
 | Know which tools are used and why | [guidelines/stack.md](guidelines/stack.md) |
@@ -34,6 +35,7 @@ Above them, the Junie and Claude Code extension formats win. See
 
 | When you… | Update |
 |---|---|
+| Add or change a command, or a setting users see | `../README.md` (the user guide), in the same change |
 | Change behaviour or add a requirement | `guidelines/product.md`, in the same change |
 | Add or move a folder, entry point or area | `agent-index.md` |
 | Change structure or data flow | `guidelines/architecture.md` |
