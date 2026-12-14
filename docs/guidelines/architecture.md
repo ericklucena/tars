@@ -315,9 +315,9 @@ The `scope` script prints the result as `ticket` (below) and `/tars` shows it
 
 ```
 .tars/
-  config.yml      committed
-  guidelines/     committed, optional
-  .gitignore      written by TARS, ignores the folders below
+  config.yml      project settings
+  guidelines/     optional
+  .gitignore      written by TARS, ignores everything in .tars/
   reviews/        <timestamp>-<target>.json and its renderings
   drafts/         the model's review draft; deleted when the review is saved
   mr/             MR description drafts
@@ -353,17 +353,16 @@ the [project root](#configuration).
   link, or exists and is not a folder, nothing is written and the call fails. Writing inside
   `.tars/` needs no confirmation (N2).
 - **`.tars/.gitignore`** is created in the same call as the first write and never changed after
-  that, so a team can edit it. It is an allow-list, so folders added later are ignored without
-  changing the file:
+  that, so a team can edit it. It ignores everything, itself included, so TARS adds nothing to
+  `git status`:
 
   ```gitignore
-  # Written by TARS. Generated output stays local; config.yml and guidelines/ are committed.
-  /*
-  !/.gitignore
-  !/config.yml
-  !/guidelines/
+  # Written by TARS. Everything in .tars/ stays local. Edit this file to commit some of it.
+  *
   ```
 
+  A team that shares `config.yml` or `guidelines/` adds `!` rules for them (the README shows
+  them). A file written by an earlier version is left as it is.
   The project's own `.gitignore` is never read or changed.
 - **Result:** `{ base, files, gitignoreCreated }`: `base` is the project-relative path without
   extension (`.tars/reviews/2026-12-10T14-30-05-feature-x`), `files` the absolute paths in the
@@ -572,7 +571,7 @@ editing in `src/core/config/edit.ts`).
   `stacks`; anything else as text. The value is not read as YAML, so `{key} {type}: {summary}`
   stays text.
 - **File:** `--file`, else the key's default (above). A missing file, and `.tars/`, are created;
-  `.tars/.gitignore` is not touched, since `config.yml` is committed. The text is edited through
+  writing the project file creates `.tars/.gitignore` when missing, as for output. The text is edited through
   the `yaml` Document API: comments, key order and the other keys stay, a key that is removed takes
   its own comment with it, parents it leaves empty go too, and flow collections are written
   without padding (`[a, b]`). The file is written in place, so a symlink stays one.
@@ -709,7 +708,7 @@ script fills in everything else:
 
 - **`--draft`** is relative to the project root or absolute. Its real path, symbolic links
   resolved, must be inside `<root>/.tars/drafts/`, so a saved review can delete it without
-  asking and can never delete `config.yml` or a file under `guidelines/`, which are committed.
+  asking and can never delete `config.yml` or a file under `guidelines/`, which the user wrote.
 - **Order:** options, project root, config and context, `.tars/.gitignore` (so the draft is
   ignored by git and is never part of a `worktree` target), the draft's place, target, the
   draft's content, review, write, delete the draft.

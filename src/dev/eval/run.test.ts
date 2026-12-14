@@ -114,11 +114,7 @@ test("mr through Junie: the task, the description and its Markdown", async () =>
   assert.match(readFileSync(join(mrDir(out), "run-1.md"), "utf8"), /^## Summary/m);
   const call = JSON.parse(readFileSync(f.record, "utf8").trim());
   assert.equal(call.args.at(-1), "Use the tars-mr-description skill: branch");
-  assert.equal(
-    call.status,
-    "?? .tars/.gitignore\n",
-    "only the builder's .tars/.gitignore, no Junie files",
-  );
+  assert.equal(call.status, "", "the builder's .tars/ ignores itself, no Junie files");
 });
 
 test("mr through Claude Code", async () => {

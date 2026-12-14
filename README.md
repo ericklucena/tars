@@ -265,16 +265,28 @@ TARS writes only inside `.tars/` in your project, and asks before writing anywhe
 
 ```
 .tars/
-  config.yml        project settings, committed
-  guidelines/       your own guideline files for TARS, optional, committed
+  config.yml        project settings
+  guidelines/       your own guideline files for TARS, optional
   reviews/  mr/  test-gaps/  diagrams/  explain/  onboarding/  brainstorm/
   drafts/           work in progress, removed once a command has saved its output
-  .gitignore        written by TARS; ignores everything above except config.yml and guidelines/
+  .gitignore        written by TARS; ignores everything in .tars/, itself included
 ```
 
 Output files are named `<timestamp>-<what>.<ext>`, for example
 `.tars/reviews/2026-12-12T14-30-05-feature-login.md`. They stay on your machine unless you move
 them. TARS leaves your own `.gitignore` alone.
+
+Nothing in `.tars/` shows up in `git status`. To share the settings and your guidelines with your
+team, replace the contents of `.tars/.gitignore` with this and commit the files. TARS never
+rewrites it.
+
+```gitignore
+*
+!/.gitignore
+!/config.yml
+!/guidelines/
+!/guidelines/**
+```
 
 In Junie, the reply to a command is sometimes Junie's own summary instead of the block TARS
 prepared. The saved file is complete either way; open it from `.tars/`.
@@ -303,7 +315,7 @@ A higher layer wins over a lower one.
 Two files, merged. The project file wins.
 
 - **Personal:** `~/.config/tars/config.yml` (or `$XDG_CONFIG_HOME/tars/config.yml`).
-- **Project:** `.tars/config.yml`, committed so the team shares it.
+- **Project:** `.tars/config.yml`, local unless you [commit it](#where-tars-writes).
 
 Every key is optional. Unknown keys are errors, and there are no secrets in these files. You can
 edit them by hand or with `/tars`.

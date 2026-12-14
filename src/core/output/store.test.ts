@@ -201,11 +201,7 @@ test("git ignores the output and keeps config and guidelines", async (t) => {
     .split("\n")
     .filter(Boolean)
     .sort();
-  assert.deepEqual(status, [
-    "?? .tars/.gitignore",
-    "?? .tars/config.yml",
-    "?? .tars/guidelines/a.md",
-  ]);
+  assert.deepEqual(status, []);
 });
 
 test("two writes at once into a new project both succeed under different names", async () => {

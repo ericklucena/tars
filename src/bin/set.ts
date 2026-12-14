@@ -23,6 +23,7 @@ import type { ConfigProblem } from "../core/config/types.ts";
 import { validateConfig } from "../core/config/validate.ts";
 import { readYaml } from "../core/config/yaml.ts";
 import { projectRoot } from "../core/context.ts";
+import { ensureTars } from "../core/output/store.ts";
 import { loadProfiles, ProfileError } from "../core/stacks/profiles.ts";
 
 const USAGE =
@@ -171,7 +172,9 @@ async function run(): Promise<object> {
   const written = edit.changed && !dryRun;
   if (written) {
     try {
-      await mkdir(dirname(paths[scope]), { recursive: true });
+      // The project file is inside .tars/, which must ignore itself from its first write.
+      if (scope === "project") await ensureTars(root);
+      else await mkdir(dirname(paths[scope]), { recursive: true });
       await writeFile(paths[scope], edit.text);
     } catch (e) {
       throw new Exit(2, [`set: cannot write ${shown[scope]}: ${(e as Error).message}`]);

@@ -16,11 +16,8 @@ export type OutputType = (typeof OUTPUT_TYPES)[number];
 
 export class OutputError extends Error {}
 
-export const GITIGNORE = `# Written by TARS. Generated output stays local; config.yml and guidelines/ are committed.
-/*
-!/.gitignore
-!/config.yml
-!/guidelines/
+export const GITIGNORE = `# Written by TARS. Everything in .tars/ stays local. Edit this file to commit some of it.
+*
 `;
 
 export interface OutputFile {

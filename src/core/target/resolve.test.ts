@@ -109,11 +109,17 @@ test("worktree: staged, unstaged, untracked, deleted and renamed; ignored files 
   assert.deepEqual(t.stats, { files: 6, additions: 4, deletions: 1 });
 });
 
-test("worktree: a clean tree has no files; TARS's own untracked .gitignore is not a change", async () => {
+test("worktree: a clean tree has no files; nothing TARS keeps in .tars/ is a change", async () => {
   const dir = basic();
   assert.deepEqual((await resolveTarget({ root: dir, kind: "worktree" })).files, []);
   put(dir, ".tars/.gitignore", GITIGNORE);
+  put(dir, ".tars/config.yml", "version: 1\n");
   assert.deepEqual((await resolveTarget({ root: dir, kind: "worktree" })).files, []);
+});
+
+test("worktree: an untracked .gitignore written by an earlier version is not a change", async () => {
+  const dir = basic();
+  put(dir, ".tars/.gitignore", "/*\n!/.gitignore\n!/config.yml\n");
   put(dir, ".tars/config.yml", "version: 1\n");
   assert.deepEqual(paths(await resolveTarget({ root: dir, kind: "worktree" })), [
     ".tars/config.yml",

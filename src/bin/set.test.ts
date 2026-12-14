@@ -13,6 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
+import { GITIGNORE } from "../core/output/store.ts";
 
 const bundle = resolve("extensions/tars/scripts/set.mjs");
 
@@ -104,6 +105,7 @@ test("--file overrides the default; .tars/ is created when missing", () => {
   };
   const created = json(run(b, ["level", "quick"]));
   assert.equal(created.created, true);
+  assert.equal(readFileSync(join(bare, ".tars/.gitignore"), "utf8"), GITIGNORE);
   assert.equal(read(b.projectFile), "review:\n  defaultLevel: quick\n");
 });
 

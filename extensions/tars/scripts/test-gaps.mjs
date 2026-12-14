@@ -15761,11 +15761,8 @@ var OUTPUT_TYPES = [
 ];
 var OutputError = class extends Error {
 };
-var GITIGNORE = `# Written by TARS. Generated output stays local; config.yml and guidelines/ are committed.
-/*
-!/.gitignore
-!/config.yml
-!/guidelines/
+var GITIGNORE = `# Written by TARS. Everything in .tars/ stays local. Edit this file to commit some of it.
+*
 `;
 var MAX_ATTEMPTS = 1e3;
 var EXT = /^[a-z0-9]+$/;
