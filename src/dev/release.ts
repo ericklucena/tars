@@ -58,5 +58,5 @@ execFileSync("git", ["tag", "-a", tag, "-m", tag], { stdio: "inherit" });
 
 process.stdout.write(
   `\nrelease: ${pkg.version} -> ${version}, committed and tagged ${tag}. Nothing is pushed:\n` +
-    `  git push && git push origin ${tag}\n`,
+    `  git push --follow-tags\n`,
 );
