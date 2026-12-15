@@ -406,6 +406,7 @@ neither file sets. Every key of the result records its origin: `default`, `perso
 | `voice.humor` | integer 0–100 | `30` |
 | `review.defaultLevel` | `quick`, `standard`, `deep` | `standard` |
 | `review.renderers` | non-empty list, no repeats, of `chat`, `md`, `html`, `gitlab` | `[chat, md]` |
+| `review.open` | `none`, `md`, `html`: the saved review file opened in the OS default app ([Opening the review](#review-renderers)) | `none` |
 | `review.ignore` | list of [globs](#review-scope) | `["**/generated/**", "**/*.lock", "**/dist/**"]` |
 | `stacks` | `auto`, or a non-empty list of profile names (lowercase words joined by `-`) | `auto` |
 | `guidelines.extra` | list of paths, relative to the project root | `[]` |
@@ -450,6 +451,7 @@ voice:
 review:
   defaultLevel: standard
   renderers: [chat, md]
+  open: none
   ignore: ["**/generated/**", "**/*.lock", "**/dist/**"]
 stacks: auto
 guidelines:
@@ -717,7 +719,9 @@ script fills in everything else:
   `dropped`, `notReviewed` (a count), `gitignoreCreated` and, when `chat` is in
   `review.renderers`, `chat`, the [chat block](#review-renderers) as a string. `files` holds the
   `.json` first, then the `.md` when `md` is in `review.renderers`, then the `.html` when `html`
-  is, and `html` (a `file://` URL) is in the output then and only then. After a `deep` review is
+  is, and `html` (a `file://` URL) is in the output then and only then. With `review.open` other
+  than `none`, `opened` (the absolute path handed to the opener) or `openWarning` (why nothing
+  opened) is in the output ([Opening the review](#review-renderers)). After a `deep` review is
   saved the script also deletes the specialists' files, `review-<area>.json` in
   `.tars/drafts/` for the five areas (`src/core/review/specialists.ts`), and no other name; paths
   it could not delete are listed under `leftover`, which is absent otherwise, and the exit code
@@ -875,6 +879,14 @@ script runs them by `review.renderers`: `md` and `html` are written in the same 
 call as the JSON (one base name); `chat` is rendered after the write, because it names the saved
 file (which may carry `-2`), and goes into the script's output as the `chat` key. `gitlab` is
 never rendered by the `review` script: posting needs a preview and confirmation (V3).
+
+**Opening the review.** `review.open` (`none` by default, or `md` or `html`) names the saved file
+the `review` script opens at the end, after the write. It spawns the OS opener detached (`open` on
+macOS, `xdg-open` on Linux, `cmd /c start` on Windows), so the file opens in the user's default
+app, not in the IDE (code: `src/core/output/open.ts`). It never changes the exit code: when the
+named file is not among those written (`review.open: html` without `html` in `review.renderers`)
+or the opener cannot start, nothing opens and the output has `openWarning` instead of `opened`;
+the skill prints that line after the chat block.
 
 **Shared wording.** There is no humor in either output; the skill may add a line outside the
 chat block under the voice rules.
@@ -1952,7 +1964,7 @@ match `DEFAULT_CONFIG`.
 
 | Schema | Version | Step |
 |---|---|---|
-| `config.v1.json` | 1.0 | 1.1 |
+| `config.v1.json` | 1.1 | 1.1, `review.open` |
 | `profile.v1.json` | 1.0 | 1.2 |
 | `review.v1.json` | 1.2 | 2.1, 2.4, 2.13 |
 | `review-draft.v1.json` | 1.1 | 2.2, 2.4 |

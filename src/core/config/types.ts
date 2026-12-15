@@ -4,6 +4,7 @@ export interface TarsConfig {
   review: {
     defaultLevel: "quick" | "standard" | "deep";
     renderers: string[];
+    open: "none" | "md" | "html";
     ignore: string[];
   };
   stacks: "auto" | string[];
@@ -31,6 +32,7 @@ export const DEFAULT_CONFIG: TarsConfig = {
   review: {
     defaultLevel: "standard",
     renderers: ["chat", "md"],
+    open: "none",
     ignore: ["**/generated/**", "**/*.lock", "**/dist/**"],
   },
   stacks: "auto",

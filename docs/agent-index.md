@@ -135,7 +135,7 @@ the steps in [plan.md](plan.md) create them.
 
 | | |
 |---|---|
-| Code | `src/core/output/store.ts`, `src/core/output/slug.ts`, `src/core/output/draft-file.ts` (the draft's place, shared by the `review`, `mr`, `test-gaps`, `diagram` and `document` scripts) |
+| Code | `src/core/output/store.ts`, `src/core/output/open.ts` (opens the saved review), `src/core/output/slug.ts`, `src/core/output/draft-file.ts` (the draft's place, shared by the `review`, `mr`, `test-gaps`, `diagram` and `document` scripts) |
 | Guidelines | [architecture.md](guidelines/architecture.md) § The .tars/ folder in a user's project ("Writing output"), [product.md](guidelines/product.md) C5 |
 
 ### Target

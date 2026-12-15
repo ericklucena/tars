@@ -14864,6 +14864,7 @@ var DEFAULT_CONFIG = {
   review: {
     defaultLevel: "standard",
     renderers: ["chat", "md"],
+    open: "none",
     ignore: ["**/generated/**", "**/*.lock", "**/dist/**"]
   },
   stacks: "auto",
@@ -14915,7 +14916,7 @@ var config_v1_default = {
   $id: "https://tars.invalid/schemas/config.v1.json",
   title: "TARS config",
   description: "A TARS config file: ~/.config/tars/config.yml or <project>/.tars/config.yml.",
-  "x-schemaVersion": "1.0",
+  "x-schemaVersion": "1.1",
   type: "object",
   additionalProperties: false,
   properties: {
@@ -14953,6 +14954,11 @@ var config_v1_default = {
           minItems: 1,
           uniqueItems: true,
           default: ["chat", "md"]
+        },
+        open: {
+          description: "File opened in the default app when a review is saved: none, its Markdown or its HTML. The file must be one the renderers write.",
+          enum: ["none", "md", "html"],
+          default: "none"
         },
         ignore: {
           description: "Globs of files a review skips.",
@@ -15732,6 +15738,24 @@ async function draftFile(root, given) {
     return { error: `the draft must be inside ${resolve4(root, ".tars/drafts")}: ${given}` };
   }
   return { real };
+}
+
+// src/core/output/open.ts
+import { spawn } from "node:child_process";
+function openFile(file) {
+  const [cmd, args] = process.platform === "darwin" ? ["open", [file]] : process.platform === "win32" ? ["cmd", ["/c", "start", "", file]] : ["xdg-open", [file]];
+  return new Promise((done) => {
+    try {
+      const child = spawn(cmd, args, { detached: true, stdio: "ignore" });
+      child.once("error", () => done(false));
+      child.once("spawn", () => {
+        child.unref();
+        done(true);
+      });
+    } catch {
+      done(false);
+    }
+  });
 }
 
 // src/core/output/store.ts
@@ -18164,6 +18188,11 @@ async function main() {
     const leftover = review2.level === "deep" ? await removeSpecialistFiles(resolve5(root, ".tars/drafts")).catch(() => []) : [];
     const htmlFile = written.files.find((f) => f.endsWith(".html"));
     const html = htmlFile === void 0 ? void 0 : pathToFileURL(htmlFile).href;
+    const { open: open2 } = ctx.config.review;
+    const toOpen = open2 === "none" ? void 0 : written.files.find((f) => f.endsWith(`.${open2}`));
+    const opening = open2 === "none" ? {} : toOpen === void 0 ? {
+      openWarning: `review.open is ${open2}, but ${open2} is not in review.renderers; nothing opened.`
+    } : await openFile(toOpen) ? { opened: toOpen } : { openWarning: `Could not open ${toOpen}; open it by hand.` };
     const out = {
       base: written.base,
       files: written.files,
@@ -18174,6 +18203,7 @@ async function main() {
       gitignoreCreated,
       ...leftover.length > 0 ? { leftover } : {},
       ...html === void 0 ? {} : { html },
+      ...opening,
       ...renderers.includes("chat") ? { chat: renderChat(review2, `${written.base}.${hasMd ? "md" : "json"}`, html) } : {}
     };
     process.stdout.write(`${JSON.stringify(out)}

@@ -58,5 +58,5 @@ test("schema defaults equal DEFAULT_CONFIG, and the keys match", () => {
 });
 
 test("the schema carries its version", () => {
-  assert.equal(schema["x-schemaVersion"], "1.0");
+  assert.equal(schema["x-schemaVersion"], "1.1");
 });

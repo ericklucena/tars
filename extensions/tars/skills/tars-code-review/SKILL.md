@@ -216,6 +216,8 @@ Markdown with the line breaks restored, and change nothing inside it. The warnin
 in it, so do not repeat them. It may end with an `Open in a browser:` link to the HTML file;
 keep it.
 
+- When the output has `openWarning`, add it as one line after the chat block (`opened` needs no
+  line; the file is already open).
 - Before it, when they apply: the humor warning line, then the `Reviewed in this agent, not by a specialist:` line when it applies.
 - After it, at most one line under the voice rules, and none when the review has a blocker.
 - No `chat` key (`chat` is not in `review.renderers`): `Review saved: <base>.md` (`<base>.json`

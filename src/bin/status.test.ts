@@ -35,6 +35,7 @@ test("the mixed fixture renders the whole block", () => {
       "| voice.humor | 30 | default |",
       "| review.defaultLevel | standard | default |",
       "| review.renderers | chat, md | default |",
+      "| review.open | none | default |",
       "| review.ignore | `**/generated/**`, `**/*.lock`, `**/dist/**` | default |",
       "| stacks | auto | default |",
       "| guidelines.extra | docs/architecture.md, docs/missing.md | project |",

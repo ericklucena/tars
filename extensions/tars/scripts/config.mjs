@@ -14864,6 +14864,7 @@ var DEFAULT_CONFIG = {
   review: {
     defaultLevel: "standard",
     renderers: ["chat", "md"],
+    open: "none",
     ignore: ["**/generated/**", "**/*.lock", "**/dist/**"]
   },
   stacks: "auto",
@@ -14915,7 +14916,7 @@ var config_v1_default = {
   $id: "https://tars.invalid/schemas/config.v1.json",
   title: "TARS config",
   description: "A TARS config file: ~/.config/tars/config.yml or <project>/.tars/config.yml.",
-  "x-schemaVersion": "1.0",
+  "x-schemaVersion": "1.1",
   type: "object",
   additionalProperties: false,
   properties: {
@@ -14953,6 +14954,11 @@ var config_v1_default = {
           minItems: 1,
           uniqueItems: true,
           default: ["chat", "md"]
+        },
+        open: {
+          description: "File opened in the default app when a review is saved: none, its Markdown or its HTML. The file must be one the renderers write.",
+          enum: ["none", "md", "html"],
+          default: "none"
         },
         ignore: {
           description: "Globs of files a review skips.",

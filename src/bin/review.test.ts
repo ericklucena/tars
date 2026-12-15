@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -9,6 +10,7 @@ import {
   realpathSync,
   renameSync,
   symlinkSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -709,4 +711,72 @@ test("a draft that carries original is refused: the script writes it, not the mo
   assert.equal(r.status, 1);
   assert.match(r.stderr, /draft: findings\[0\]\.suggestion: unknown key: original/);
   assert.ok(existsSync(join(dir, DRAFT)));
+});
+
+// The opener is a fake `open` / `xdg-open` first in PATH that records what it was given.
+function withFakeOpener(dir: string): { env: NodeJS.ProcessEnv; log: string } {
+  const bin = join(dir, ".fake-bin");
+  const log = join(dir, ".opened");
+  mkdirSync(bin);
+  for (const name of ["open", "xdg-open"]) {
+    const f = join(bin, name);
+    writeFileSync(f, `#!/bin/sh\necho "$1" >> "${log}"\n`);
+    chmodSync(f, 0o755);
+  }
+  return { env: { PATH: `${bin}:${process.env.PATH ?? ""}` }, log };
+}
+
+function waitFor(file: string): string {
+  for (let i = 0; i < 100; i++) {
+    if (existsSync(file)) return readFileSync(file, "utf8").trim();
+    spawnSync("sleep", ["0.05"]);
+  }
+  return "";
+}
+
+const posix = { skip: process.platform === "win32" };
+
+test("review.open: md opens the Markdown file and says so", posix, () => {
+  const dir = repo();
+  put(dir, ".tars/config.yml", "review:\n  open: md\n");
+  const fake = withFakeOpener(dir);
+  writeDraft(dir, draft());
+  const r = run(["--draft", DRAFT, "--branch"], dir, fake.env);
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.match(out.opened, /\.md$/);
+  assert.equal("openWarning" in out, false);
+  assert.equal(waitFor(fake.log), out.opened);
+});
+
+test("review.open: html with html in the renderers opens the HTML file", posix, () => {
+  const dir = repo();
+  put(dir, ".tars/config.yml", "review:\n  renderers: [chat, md, html]\n  open: html\n");
+  const fake = withFakeOpener(dir);
+  writeDraft(dir, draft());
+  const out = JSON.parse(run(["--draft", DRAFT, "--branch"], dir, fake.env).stdout);
+  assert.match(out.opened, /\.html$/);
+  assert.equal(waitFor(fake.log), out.opened);
+});
+
+test("review.open: html without html in the renderers: nothing opens, a warning", posix, () => {
+  const dir = repo();
+  put(dir, ".tars/config.yml", "review:\n  open: html\n");
+  const fake = withFakeOpener(dir);
+  writeDraft(dir, draft());
+  const r = run(["--draft", DRAFT, "--branch"], dir, fake.env);
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  assert.equal("opened" in out, false);
+  assert.match(out.openWarning, /html is not in review\.renderers/);
+  assert.equal(existsSync(fake.log), false);
+});
+
+test("default review.open: nothing opens and the output has no open keys", posix, () => {
+  const dir = repo();
+  const fake = withFakeOpener(dir);
+  writeDraft(dir, draft());
+  const out = JSON.parse(run(["--draft", DRAFT, "--branch"], dir, fake.env).stdout);
+  assert.equal("opened" in out || "openWarning" in out, false);
+  assert.equal(existsSync(fake.log), false);
 });

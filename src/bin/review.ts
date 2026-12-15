@@ -6,6 +6,7 @@ import { parseArgs } from "node:util";
 import { ConfigReadError } from "../core/config/load.ts";
 import { loadContext, projectRoot } from "../core/context.ts";
 import { draftFile } from "../core/output/draft-file.ts";
+import { openFile } from "../core/output/open.ts";
 import { ensureTars, OutputError, writeOutput } from "../core/output/store.ts";
 import { checkDraft, type DraftProblem } from "../core/review/check.ts";
 import { buildReview, type Draft } from "../core/review/draft.ts";
@@ -124,6 +125,18 @@ async function main(): Promise<number> {
         : [];
     const htmlFile = written.files.find((f) => f.endsWith(".html"));
     const html = htmlFile === undefined ? undefined : pathToFileURL(htmlFile).href;
+    const { open } = ctx.config.review;
+    const toOpen = open === "none" ? undefined : written.files.find((f) => f.endsWith(`.${open}`));
+    const opening =
+      open === "none"
+        ? {}
+        : toOpen === undefined
+          ? {
+              openWarning: `review.open is ${open}, but ${open} is not in review.renderers; nothing opened.`,
+            }
+          : (await openFile(toOpen))
+            ? { opened: toOpen }
+            : { openWarning: `Could not open ${toOpen}; open it by hand.` };
     const out = {
       base: written.base,
       files: written.files,
@@ -134,6 +147,7 @@ async function main(): Promise<number> {
       gitignoreCreated,
       ...(leftover.length > 0 ? { leftover } : {}),
       ...(html === undefined ? {} : { html }),
+      ...opening,
       ...(renderers.includes("chat")
         ? { chat: renderChat(review, `${written.base}.${hasMd ? "md" : "json"}`, html) }
         : {}),

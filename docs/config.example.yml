@@ -23,6 +23,9 @@ review:
   # Renderers run on every review. At least one, no repeats.
   # Options: chat | md | html | gitlab ("gitlab" is planned, not available yet)
   renderers: [chat, md]
+  # File opened in your default app when a review is saved: none | md | html
+  # The file must be one of the renderers above; otherwise nothing opens and the reply says so.
+  open: none
   # Globs of files a review skips. Replaces the default list, it does not add to it.
   ignore:
     - "**/generated/**"
