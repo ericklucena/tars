@@ -1,6 +1,7 @@
 // npm run release <patch|minor|major|x.y.z>
 // Bumps the version in package.json, package-lock.json and the plugin manifest, rebuilds the
-// bundles (they carry the version) and runs the checks. It commits, tags and pushes nothing.
+// bundles (they carry the version), runs the checks, then commits `chore(release): vX.Y.Z` and
+// tags it `vX.Y.Z`. It never pushes.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { nextVersion, setVersion } from "./release-version.ts";
@@ -23,6 +24,10 @@ const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { version: strin
 const next = nextVersion(pkg.version, bump);
 if ("error" in next) fail(next.error);
 const { version } = next;
+const tag = `v${version}`;
+if (execFileSync("git", ["tag", "--list", tag], { encoding: "utf8" }).trim() !== "") {
+  fail(`the tag ${tag} already exists`);
+}
 
 // package-lock.json holds the version twice: at the top and under packages[""].
 const lock = readFileSync("package-lock.json", "utf8");
@@ -47,7 +52,11 @@ for (const [file, text] of files) writeFileSync(file, text as string);
 execFileSync("npm", ["run", "build"], { stdio: "inherit" });
 execFileSync("npm", ["run", "check"], { stdio: "inherit" });
 
+execFileSync("git", ["add", "-A"], { stdio: "inherit" });
+execFileSync("git", ["commit", "-q", "-m", `chore(release): ${tag}`], { stdio: "inherit" });
+execFileSync("git", ["tag", "-a", tag, "-m", tag], { stdio: "inherit" });
+
 process.stdout.write(
-  `\nrelease: ${pkg.version} -> ${version}. Nothing is committed. Review the diff, then:\n` +
-    `  git add -A && git commit -m "chore(release): v${version}" && git tag v${version}\n`,
+  `\nrelease: ${pkg.version} -> ${version}, committed and tagged ${tag}. Nothing is pushed:\n` +
+    `  git push && git push origin ${tag}\n`,
 );

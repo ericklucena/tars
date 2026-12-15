@@ -586,8 +586,9 @@ are stable. One version lives in `package.json`, `package-lock.json` and
 `package.json`), and the built bundles carry it. Schema versions are separate
 ([Schemas](architecture.md#schemas)). `npm run release <patch|minor|major|x.y.z>`
 (`src/dev/release.ts`) needs a clean working tree, bumps the three files, rebuilds the bundles and
-runs `npm run check`. It commits, tags and pushes nothing: review the diff, commit
-`chore(release): vX.Y.Z`, then `git tag vX.Y.Z`.
+runs `npm run check`, then commits `chore(release): vX.Y.Z` and creates the annotated tag
+`vX.Y.Z`. It never pushes. If a step fails before the commit, the files stay changed and nothing
+is committed: fix the problem and revert with `git checkout .`, then run it again.
 
 1. **macOS check** on the author's Mac: the bundled scripts' `git` and `glab` calls, since CI has
    no macOS runners.
