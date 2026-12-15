@@ -16221,7 +16221,7 @@ async function main() {
     }
     process.stdout.write(
       renderStatus(ctx, {
-        version: "0.1.0",
+        version: "0.1.1",
         home,
         personalPath: personalConfigPath(process.env, home),
         ticket: await branchTicket(root, ctx.config.tracker)

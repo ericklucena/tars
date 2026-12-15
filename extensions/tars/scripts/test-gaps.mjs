@@ -17550,7 +17550,7 @@ async function main() {
         layers: ctx.layers,
         warnings: ctx.warnings
       },
-      version: "0.1.0",
+      version: "0.1.1",
       now: /* @__PURE__ */ new Date()
     });
     const bug = validateTestGaps(report2)[0];
