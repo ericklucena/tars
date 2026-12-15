@@ -578,6 +578,17 @@ test-gaps --model <id> --effort low` (Claude Code with `--tool claude --runs 1`)
 
 ## Before each release (manual)
 
+**Versioning.** The extension follows SemVer, with git tags `vX.Y.Z` and no changelog file. It is
+`0.x` while the config format and the saved files can still change: a feature or a breaking
+change to the config or a schema is a new minor, a fix is a patch. `1.0.0` is cut when those
+are stable. One version lives in `package.json`, `package-lock.json` and
+`extensions/tars/.claude-plugin/plugin.json` (a docs check fails when the plugin's differs from
+`package.json`), and the built bundles carry it. Schema versions are separate
+([Schemas](architecture.md#schemas)). `npm run release <patch|minor|major|x.y.z>`
+(`src/dev/release.ts`) needs a clean working tree, bumps the three files, rebuilds the bundles and
+runs `npm run check`. It commits, tags and pushes nothing: review the diff, commit
+`chore(release): vX.Y.Z`, then `git tag vX.Y.Z`.
+
 1. **macOS check** on the author's Mac: the bundled scripts' `git` and `glab` calls, since CI has
    no macOS runners.
 2. **[Evaluation suite](#evaluation-suite):** fixture repositories with seeded defects, for Java and

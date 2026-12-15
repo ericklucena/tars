@@ -55,6 +55,7 @@ the steps in [plan.md](plan.md) create them.
 |---|---|
 | Pipelines (kept equivalent) | `.gitlab-ci.yml`, `.forgejo/workflows/ci.yml` |
 | Check scripts | `src/dev/check-bundles.ts` |
+| Release (version bump) | `src/dev/release.ts`, `src/dev/release-version.ts`, [testing.md](guidelines/testing.md) § Before each release |
 | Guidelines | [testing.md](guidelines/testing.md) § CI |
 
 ### Extension
