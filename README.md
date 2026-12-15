@@ -391,3 +391,8 @@ Setting up, running the checks, the evaluation suite and how work is planned are
 [docs/development.md](docs/development.md). What TARS must do and how it is built are in the
 [guidelines](docs/guidelines/product.md); [docs/README.md](docs/README.md) is the index of all the
 documentation, and [AGENTS.md](AGENTS.md) is the guide for coding agents working on this repository.
+
+## License
+
+[MIT](LICENSE). The bundled scripts include third-party packages; their notices are in
+[extensions/tars/THIRD-PARTY-NOTICES.md](extensions/tars/THIRD-PARTY-NOTICES.md).
