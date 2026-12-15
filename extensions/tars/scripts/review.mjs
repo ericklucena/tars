@@ -16635,14 +16635,16 @@ function codeBlock(text, lang = "") {
 
 // src/core/review/render/html.ts
 var CSS = `
-:root { --fg: #1f2328; --bg: #fff; --muted: #59636e; --line: #d1d9e0; --code: #f6f8fa;
-  --blocker: #cf222e; --major: #bc4c00; --minor: #9a6700; --nit: #59636e; }
+/* Flexoki (stephango.com/flexoki): 600 accents on paper, 400 on black. */
+:root { --fg: #100f0f; --bg: #fffcf0; --muted: #6f6e69; --line: #dad8ce; --code: #f2f0e5;
+  --link: #205ea6; --added: #66800b; --removed: #af3029; --blocker: #af3029; --major: #bc5215; --minor: #8e6b01; --nit: #6f6e69; }
 @media (prefers-color-scheme: dark) {
-  :root { --fg: #e6edf3; --bg: #0d1117; --muted: #9198a1; --line: #3d444d; --code: #161b22;
-    --blocker: #ff7b72; --major: #ffa657; --minor: #e3b341; --nit: #9198a1; }
+  :root { --fg: #cecdc3; --bg: #100f0f; --muted: #878580; --line: #343331; --code: #1c1b1a;
+    --link: #4385be; --added: #879a39; --removed: #d14d41; --blocker: #d14d41; --major: #da702c; --minor: #d0a215; --nit: #878580; }
 }
 body { font: 16px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg);
-  max-width: 70ch; margin: 2rem auto; padding: 0 1rem; }
+  max-width: 80rem; margin: 2rem auto; padding: 0 clamp(1rem, 3vw, 3rem); }
+a, a:visited { color: var(--link); }
 h1 { font-size: 1.6rem; } h2 { margin-top: 2rem; border-bottom: 1px solid var(--line); }
 h3 { margin-bottom: 0.2rem; }
 table { border-collapse: collapse; } th, td { text-align: left; padding: 0.2rem 0.8rem 0.2rem 0;
@@ -16651,6 +16653,16 @@ code { background: var(--code); padding: 0 0.25em; border-radius: 3px; }
 pre { background: var(--code); padding: 0.6rem; overflow-x: auto; border-radius: 4px; }
 pre code { padding: 0; background: none; }
 blockquote { margin-left: 0; padding-left: 1rem; border-left: 3px solid var(--line); color: var(--muted); }
+.summary { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1rem 0 0.5rem; }
+.summary > div { flex: 1 1 14rem; background: var(--code); border: 1px solid var(--line);
+  border-radius: 6px; padding: 0.5rem 0.8rem; }
+.summary dt { color: var(--muted); font-size: 0.75em; font-weight: 600; text-transform: uppercase; }
+.summary dd { margin: 0.2rem 0 0; }
+.summary code { background: none; padding: 0; }
+.summary .badge { display: inline-block; border: 1px solid; border-radius: 999px;
+  padding: 0 0.6em; margin-right: 0.4em; }
+.added { color: var(--added); } .removed { color: var(--removed); }
+.created { font-size: 0.85em; }
 .meta { color: var(--muted); margin-top: 0; }
 .badge { font-weight: 600; text-transform: uppercase; font-size: 0.8em; }
 .blocker .badge, .badge.blocker { color: var(--blocker); } .major .badge, .badge.major { color: var(--major); }
@@ -16661,7 +16673,14 @@ blockquote { margin-left: 0; padding-left: 1rem; border-left: 3px solid var(--li
 @media print { body { margin: 0; max-width: none; } }
 `;
 var badge = (severity) => `<span class="badge ${severity}">${severity}</span>`;
-var row = (label, html) => `<tr><th>${label}</th><td>${html}</td></tr>`;
+var tile = (label, html) => `<div><dt>${label}</dt><dd>${html}</dd></div>`;
+var statsHtml = (target) => escapeHtml(statsText(target)).replace(/\+\d+/, '<span class="added">$&</span>').replace(/-\d+$/, '<span class="removed">$&</span>');
+function countBadges(counts) {
+  const badges = SEVERITIES.filter((s) => counts[s] > 0).map(
+    (s) => `<span class="badge ${s}">${s} ${counts[s]}</span>`
+  );
+  return badges.length > 0 ? badges.join(" ") : "no findings";
+}
 function finding(f) {
   const lang = fenceLang(f.location.file);
   const area = f.reviewer ? `${f.area} (reviewer)` : f.area;
@@ -16713,32 +16732,29 @@ function renderHtml(review2) {
     "<body>",
     `<h1>Review of ${heading}</h1>`,
     `<p class="verdict"><strong>${verdict(summary.counts)}</strong> ${inlineMarkdown(summary.headline)}</p>`,
-    "<table>",
-    row("Target", inlineMarkdown(targetRowText(target))),
-    row("Changes", escapeHtml(statsText(target))),
-    row("Level", review2.level),
-    row("Findings", escapeHtml(countsText(summary.counts))),
-    row(
+    '<dl class="summary">',
+    tile("Findings", countBadges(summary.counts)),
+    tile("Target", inlineMarkdown(targetRowText(target))),
+    tile("Changes", statsHtml(target)),
+    tile("Level", review2.level),
+    tile(
       "Verification",
       verification.ran ? `${plural(verification.dropped, "finding")} dropped` : "not run"
     )
   ];
   if (ticketAlignment.status === "skipped") {
     out.push(
-      row(
+      tile(
         "Ticket alignment",
         escapeHtml(`skipped: ${ticketAlignment.reason ?? "no reason given"}`)
       )
     );
   }
   out.push(
-    row(
-      "Created",
-      escapeHtml(
-        `${review2.createdAt} \xB7 TARS ${review2.tool.version} \xB7 schema ${review2.schemaVersion}`
-      )
-    ),
-    "</table>"
+    "</dl>",
+    `<p class="meta created">Created ${escapeHtml(
+      `${review2.createdAt} \xB7 TARS ${review2.tool.version} \xB7 schema ${review2.schemaVersion}`
+    )}</p>`
   );
   if (findings.length > 0) {
     out.push("<h2>Findings</h2>", "<ul>");

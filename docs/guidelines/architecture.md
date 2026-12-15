@@ -961,6 +961,11 @@ of the findings under `Findings` that links to each one (`#F1`). Rules:
   'unsafe-inline'`) blocks anything that got in anyway, since the text comes from the model and
   the repository. Light and dark by `prefers-color-scheme`; a severity's word is always written
   beside its colour.
+- **Look.** [Flexoki](https://stephango.com/flexoki) colours, links included (visited ones
+  too). The page fills the window, with a small side padding, up to `80rem`.
+  The summary is a wrapping grid of labelled tiles instead of the Markdown file's table, with one
+  badge per severity that has findings; `Created` is a muted line under it.
+  Added line counts are green and removed ones red.
 - **No syntax highlighting.** A code block is `<pre><code>`; its `class="language-<tag>"` is the
   same tag as the Markdown fence (`fenceLang`), so a highlighter could be added later.
 - **The model's Markdown** (titles, headline, detail, suggestion text, rule text, warnings) is

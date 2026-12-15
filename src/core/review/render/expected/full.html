@@ -6,14 +6,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Review of v1.0..v1.1 · TARS</title>
 <style>
-:root { --fg: #1f2328; --bg: #fff; --muted: #59636e; --line: #d1d9e0; --code: #f6f8fa;
-  --blocker: #cf222e; --major: #bc4c00; --minor: #9a6700; --nit: #59636e; }
+/* Flexoki (stephango.com/flexoki): 600 accents on paper, 400 on black. */
+:root { --fg: #100f0f; --bg: #fffcf0; --muted: #6f6e69; --line: #dad8ce; --code: #f2f0e5;
+  --link: #205ea6; --added: #66800b; --removed: #af3029; --blocker: #af3029; --major: #bc5215; --minor: #8e6b01; --nit: #6f6e69; }
 @media (prefers-color-scheme: dark) {
-  :root { --fg: #e6edf3; --bg: #0d1117; --muted: #9198a1; --line: #3d444d; --code: #161b22;
-    --blocker: #ff7b72; --major: #ffa657; --minor: #e3b341; --nit: #9198a1; }
+  :root { --fg: #cecdc3; --bg: #100f0f; --muted: #878580; --line: #343331; --code: #1c1b1a;
+    --link: #4385be; --added: #879a39; --removed: #d14d41; --blocker: #d14d41; --major: #da702c; --minor: #d0a215; --nit: #878580; }
 }
 body { font: 16px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg);
-  max-width: 70ch; margin: 2rem auto; padding: 0 1rem; }
+  max-width: 80rem; margin: 2rem auto; padding: 0 clamp(1rem, 3vw, 3rem); }
+a, a:visited { color: var(--link); }
 h1 { font-size: 1.6rem; } h2 { margin-top: 2rem; border-bottom: 1px solid var(--line); }
 h3 { margin-bottom: 0.2rem; }
 table { border-collapse: collapse; } th, td { text-align: left; padding: 0.2rem 0.8rem 0.2rem 0;
@@ -22,6 +24,16 @@ code { background: var(--code); padding: 0 0.25em; border-radius: 3px; }
 pre { background: var(--code); padding: 0.6rem; overflow-x: auto; border-radius: 4px; }
 pre code { padding: 0; background: none; }
 blockquote { margin-left: 0; padding-left: 1rem; border-left: 3px solid var(--line); color: var(--muted); }
+.summary { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1rem 0 0.5rem; }
+.summary > div { flex: 1 1 14rem; background: var(--code); border: 1px solid var(--line);
+  border-radius: 6px; padding: 0.5rem 0.8rem; }
+.summary dt { color: var(--muted); font-size: 0.75em; font-weight: 600; text-transform: uppercase; }
+.summary dd { margin: 0.2rem 0 0; }
+.summary code { background: none; padding: 0; }
+.summary .badge { display: inline-block; border: 1px solid; border-radius: 999px;
+  padding: 0 0.6em; margin-right: 0.4em; }
+.added { color: var(--added); } .removed { color: var(--removed); }
+.created { font-size: 0.85em; }
 .meta { color: var(--muted); margin-top: 0; }
 .badge { font-weight: 600; text-transform: uppercase; font-size: 0.8em; }
 .blocker .badge, .badge.blocker { color: var(--blocker); } .major .badge, .badge.major { color: var(--major); }
@@ -35,15 +47,15 @@ blockquote { margin-left: 0; padding-left: 1rem; border-left: 3px solid var(--li
 <body>
 <h1>Review of <code>v1.0..v1.1</code></h1>
 <p class="verdict"><strong>Do not merge.</strong> A removed endpoint breaks callers, and one handler trusts its input.</p>
-<table>
-<tr><th>Target</th><td>range <code>v1.0..v1.1</code> (<code>1111111..3333333</code>)</td></tr>
-<tr><th>Changes</th><td>6 files, +9428 -412</td></tr>
-<tr><th>Level</th><td>deep</td></tr>
-<tr><th>Findings</th><td>blocker 1 · major 1 · nit 1</td></tr>
-<tr><th>Verification</th><td>3 findings dropped</td></tr>
-<tr><th>Ticket alignment</th><td>skipped: no ticket reader is available</td></tr>
-<tr><th>Created</th><td>2026-12-10T14:30:05.250-03:00 · TARS 0.3.0-rc.1 · schema 1.0</td></tr>
-</table>
+<dl class="summary">
+<div><dt>Findings</dt><dd><span class="badge blocker">blocker 1</span> <span class="badge major">major 1</span> <span class="badge nit">nit 1</span></dd></div>
+<div><dt>Target</dt><dd>range <code>v1.0..v1.1</code> (<code>1111111..3333333</code>)</dd></div>
+<div><dt>Changes</dt><dd>6 files, <span class="added">+9428</span> <span class="removed">-412</span></dd></div>
+<div><dt>Level</dt><dd>deep</dd></div>
+<div><dt>Verification</dt><dd>3 findings dropped</dd></div>
+<div><dt>Ticket alignment</dt><dd>skipped: no ticket reader is available</dd></div>
+</dl>
+<p class="meta created">Created 2026-12-10T14:30:05.250-03:00 · TARS 0.3.0-rc.1 · schema 1.0</p>
 <h2>Findings</h2>
 <ul>
 <li><span class="badge blocker">blocker</span> <a href="#F1">F1</a> <code>src/api/old.ts:1-30</code> (old) Deleted endpoint is still called</li>

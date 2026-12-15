@@ -1,26 +1,21 @@
+import { SEVERITIES } from "../../guidelines/rules.ts";
 import { blockMarkdown, codeBlock, escapeHtml, inlineMarkdown } from "../../html.ts";
 import { fenceLang } from "../../markdown.ts";
-import type { Finding, Review } from "../types.ts";
-import {
-  countsText,
-  locationText,
-  plural,
-  relatedText,
-  statsText,
-  targetRowText,
-  verdict,
-} from "./words.ts";
+import type { Counts, Finding, Review } from "../types.ts";
+import { locationText, plural, relatedText, statsText, targetRowText, verdict } from "./words.ts";
 
 /** Inline styles only: the page loads nothing and runs nothing (the CSP below enforces it). */
 const CSS = `
-:root { --fg: #1f2328; --bg: #fff; --muted: #59636e; --line: #d1d9e0; --code: #f6f8fa;
-  --blocker: #cf222e; --major: #bc4c00; --minor: #9a6700; --nit: #59636e; }
+/* Flexoki (stephango.com/flexoki): 600 accents on paper, 400 on black. */
+:root { --fg: #100f0f; --bg: #fffcf0; --muted: #6f6e69; --line: #dad8ce; --code: #f2f0e5;
+  --link: #205ea6; --added: #66800b; --removed: #af3029; --blocker: #af3029; --major: #bc5215; --minor: #8e6b01; --nit: #6f6e69; }
 @media (prefers-color-scheme: dark) {
-  :root { --fg: #e6edf3; --bg: #0d1117; --muted: #9198a1; --line: #3d444d; --code: #161b22;
-    --blocker: #ff7b72; --major: #ffa657; --minor: #e3b341; --nit: #9198a1; }
+  :root { --fg: #cecdc3; --bg: #100f0f; --muted: #878580; --line: #343331; --code: #1c1b1a;
+    --link: #4385be; --added: #879a39; --removed: #d14d41; --blocker: #d14d41; --major: #da702c; --minor: #d0a215; --nit: #878580; }
 }
 body { font: 16px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg);
-  max-width: 70ch; margin: 2rem auto; padding: 0 1rem; }
+  max-width: 80rem; margin: 2rem auto; padding: 0 clamp(1rem, 3vw, 3rem); }
+a, a:visited { color: var(--link); }
 h1 { font-size: 1.6rem; } h2 { margin-top: 2rem; border-bottom: 1px solid var(--line); }
 h3 { margin-bottom: 0.2rem; }
 table { border-collapse: collapse; } th, td { text-align: left; padding: 0.2rem 0.8rem 0.2rem 0;
@@ -29,6 +24,16 @@ code { background: var(--code); padding: 0 0.25em; border-radius: 3px; }
 pre { background: var(--code); padding: 0.6rem; overflow-x: auto; border-radius: 4px; }
 pre code { padding: 0; background: none; }
 blockquote { margin-left: 0; padding-left: 1rem; border-left: 3px solid var(--line); color: var(--muted); }
+.summary { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1rem 0 0.5rem; }
+.summary > div { flex: 1 1 14rem; background: var(--code); border: 1px solid var(--line);
+  border-radius: 6px; padding: 0.5rem 0.8rem; }
+.summary dt { color: var(--muted); font-size: 0.75em; font-weight: 600; text-transform: uppercase; }
+.summary dd { margin: 0.2rem 0 0; }
+.summary code { background: none; padding: 0; }
+.summary .badge { display: inline-block; border: 1px solid; border-radius: 999px;
+  padding: 0 0.6em; margin-right: 0.4em; }
+.added { color: var(--added); } .removed { color: var(--removed); }
+.created { font-size: 0.85em; }
 .meta { color: var(--muted); margin-top: 0; }
 .badge { font-weight: 600; text-transform: uppercase; font-size: 0.8em; }
 .blocker .badge, .badge.blocker { color: var(--blocker); } .major .badge, .badge.major { color: var(--major); }
@@ -40,7 +45,21 @@ blockquote { margin-left: 0; padding-left: 1rem; border-left: 3px solid var(--li
 `;
 
 const badge = (severity: string): string => `<span class="badge ${severity}">${severity}</span>`;
-const row = (label: string, html: string): string => `<tr><th>${label}</th><td>${html}</td></tr>`;
+const tile = (label: string, html: string): string =>
+  `<div><dt>${label}</dt><dd>${html}</dd></div>`;
+
+/** `statsText` with the added and removed line counts coloured; the signs stay. */
+const statsHtml = (target: Review["target"]): string =>
+  escapeHtml(statsText(target))
+    .replace(/\+\d+/, '<span class="added">$&</span>')
+    .replace(/-\d+$/, '<span class="removed">$&</span>');
+
+function countBadges(counts: Counts): string {
+  const badges = SEVERITIES.filter((s) => counts[s] > 0).map(
+    (s) => `<span class="badge ${s}">${s} ${counts[s]}</span>`,
+  );
+  return badges.length > 0 ? badges.join(" ") : "no findings";
+}
 
 function finding(f: Finding): string[] {
   const lang = fenceLang(f.location.file);
@@ -96,32 +115,29 @@ export function renderHtml(review: Review): string {
     "<body>",
     `<h1>Review of ${heading}</h1>`,
     `<p class="verdict"><strong>${verdict(summary.counts)}</strong> ${inlineMarkdown(summary.headline)}</p>`,
-    "<table>",
-    row("Target", inlineMarkdown(targetRowText(target))),
-    row("Changes", escapeHtml(statsText(target))),
-    row("Level", review.level),
-    row("Findings", escapeHtml(countsText(summary.counts))),
-    row(
+    '<dl class="summary">',
+    tile("Findings", countBadges(summary.counts)),
+    tile("Target", inlineMarkdown(targetRowText(target))),
+    tile("Changes", statsHtml(target)),
+    tile("Level", review.level),
+    tile(
       "Verification",
       verification.ran ? `${plural(verification.dropped, "finding")} dropped` : "not run",
     ),
   ];
   if (ticketAlignment.status === "skipped") {
     out.push(
-      row(
+      tile(
         "Ticket alignment",
         escapeHtml(`skipped: ${ticketAlignment.reason ?? "no reason given"}`),
       ),
     );
   }
   out.push(
-    row(
-      "Created",
-      escapeHtml(
-        `${review.createdAt} · TARS ${review.tool.version} · schema ${review.schemaVersion}`,
-      ),
-    ),
-    "</table>",
+    "</dl>",
+    `<p class="meta created">Created ${escapeHtml(
+      `${review.createdAt} · TARS ${review.tool.version} · schema ${review.schemaVersion}`,
+    )}</p>`,
   );
 
   if (findings.length > 0) {
