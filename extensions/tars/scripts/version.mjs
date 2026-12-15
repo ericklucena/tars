@@ -8,4 +8,4 @@ function formatVersion(info) {
 }
 
 // src/bin/version.ts
-process.stdout.write(formatVersion({ name: "tars", version: "0.0.0" }));
+process.stdout.write(formatVersion({ name: "tars", version: "0.1.0" }));
