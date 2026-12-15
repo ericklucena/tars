@@ -18172,7 +18172,7 @@ async function main() {
         layers: ctx.layers,
         warnings: ctx.warnings
       },
-      version: "0.1.1",
+      version: "0.1.2",
       now: /* @__PURE__ */ new Date()
     });
     const bug = validateReview(review2)[0];
