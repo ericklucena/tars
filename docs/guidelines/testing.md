@@ -193,9 +193,9 @@ runs the agent in it, copies what it saved and removes the folders.
 | | Junie | Claude Code |
 |---|---|---|
 | install | `.junie/extensions.json` installs `tars` from this repository as a local marketplace, with `.junie/` listed in `.git/info/exclude` so the working tree stays clean | `--plugin-dir <repo>/extensions/tars`; nothing is written in the repository |
-| review task | `Use the tars-code-review skill: <level> branch` | `/tars:tars-review <level> branch` |
-| mr task | `Use the tars-mr-description skill: branch` | `/tars:tars-mr-describe branch` |
-| test-gaps task | `Use the tars-test-gap-report skill: branch` | `/tars:tars-test-gaps branch` |
+| review task | `Use the tars-review skill: <level> branch` | `/tars:tars-review <level> branch` |
+| mr task | `Use the tars-mr-describe skill: branch` | `/tars:tars-mr-describe branch` |
+| test-gaps task | `Use the tars-test-gaps skill: branch` | `/tars:tars-test-gaps branch` |
 | isolation | an empty `XDG_CONFIG_HOME` and `JUNIE_TRUST_PROJECT=true`, so no personal config leaks in | `--setting-sources project`, `--strict-mcp-config`, `--no-session-persistence`; the login stays in the keychain |
 | command line | `junie --trust-project --skip-update-check --project <repo> --model <id> [--effort <e>] --output-format text <task>` | `claude -p --model <id> [--effort <e>] --plugin-dir … --setting-sources project --strict-mcp-config --no-session-persistence --allowedTools "Bash(node *)" Read Write Edit -- <task>` |
 
@@ -305,7 +305,7 @@ served in case order; no run reported the loop. Read correctly, E3 is 0 of 5, `r
 `gpt-6-luna` at effort `low`, Junie 26.12.1, TARS 0.0.0 at `f4790f3` plus the step's uncommitted
 changes. 27 of 30 saved a review, 33–191 s each; the other 3 (`react-vite/checkout` run 4,
 `react-vite/rename` runs 1 and 5) stopped after about 28 s with Junie's own summary, one saying
-the `tars-code-review` skill was not available. Recall 95% (77/81), target 80%; stable blockers
+the `tars-review` skill was not available. Recall 95% (77/81), target 80%; stable blockers
 5/5; false positives 0.2 per run, all whole-file "no tests" majors; duplicates 0.6 per run;
 severity exact 85%; rule agreement 71%. `refund` E3 was matched 4 of 5 by findings about the loop
 itself (the 2.11 misassignment did not occur). Of 120 findings, 21 are blockers, 94 majors, 3

@@ -17,16 +17,16 @@ export type Skill = "review" | "mr" | "test-gaps";
 export function taskText(tool: Tool, skill: Skill, level: Level | null): string {
   if (skill === "review") {
     return tool === "junie"
-      ? `Use the tars-code-review skill: ${level} branch`
+      ? `Use the tars-review skill: ${level} branch`
       : `/tars:tars-review ${level} branch`;
   }
   if (skill === "test-gaps") {
     return tool === "junie"
-      ? "Use the tars-test-gap-report skill: branch"
+      ? "Use the tars-test-gaps skill: branch"
       : "/tars:tars-test-gaps branch";
   }
   return tool === "junie"
-    ? "Use the tars-mr-description skill: branch"
+    ? "Use the tars-mr-describe skill: branch"
     : "/tars:tars-mr-describe branch";
 }
 

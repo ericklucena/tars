@@ -22,7 +22,7 @@ test("writeExtensionsFile installs tars from the local marketplace", async () =>
 });
 
 test("junieArgs, with and without effort", () => {
-  const base = { project: "/p", model: "m", task: "Use the tars-code-review skill: quick branch" };
+  const base = { project: "/p", model: "m", task: "Use the tars-review skill: quick branch" };
   assert.deepEqual(junieArgs(base), [
     "--trust-project",
     "--skip-update-check",
@@ -32,7 +32,7 @@ test("junieArgs, with and without effort", () => {
     "m",
     "--output-format",
     "text",
-    "Use the tars-code-review skill: quick branch",
+    "Use the tars-review skill: quick branch",
   ]);
   const without = junieArgs(base);
   const withEffort = junieArgs({ ...base, effort: "low" });

@@ -11,7 +11,7 @@ const product = productFile.slice(
   productFile.indexOf("### Severities and confidence"),
   productFile.indexOf("### MR description (M)"),
 );
-const skill = readFileSync("extensions/tars/skills/tars-code-review/SKILL.md", "utf8");
+const skill = readFileSync("extensions/tars/skills/tars-review/SKILL.md", "utf8");
 
 /** Table rows whose first cell is one of the given words in a code span. */
 function rows(text: string, words: string[]): string[] {
@@ -57,7 +57,7 @@ test("the review skill takes its guidelines from the scope, not from the context
   assert.ok(!skill.includes("## 0."));
   const voice = "../tars-voice/SKILL.md";
   assert.ok(skill.includes(`\`${voice}\``));
-  assert.ok(existsSync(resolve("extensions/tars/skills/tars-code-review", voice)));
+  assert.ok(existsSync(resolve("extensions/tars/skills/tars-review", voice)));
   const two = skill.indexOf("## 2. Scope and guidelines");
   const three = skill.indexOf("## 3. ");
   const read = skill.indexOf("read every file in `guidelines`");

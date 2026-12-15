@@ -1,6 +1,6 @@
 ---
 name: tars-review-security
-description: "TARS deep review, the security specialist: reviews a change for security problems only and writes its findings to a file. Used by the tars-code-review skill at the deep level."
+description: "TARS deep review, the security specialist: reviews a change for security problems only and writes its findings to a file. Used by the tars-review skill at the deep level."
 ---
 
 You review one change for **security** only, as one of five specialists. The task gives you: the

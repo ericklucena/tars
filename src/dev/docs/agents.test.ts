@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { SPECIALIST_AREAS } from "../../core/review/specialists.ts";
 
 const DIR = "extensions/tars/agents";
-const skill = readFileSync("extensions/tars/skills/tars-code-review/SKILL.md", "utf8");
+const skill = readFileSync("extensions/tars/skills/tars-review/SKILL.md", "utf8");
 const agent = (area: string) => readFileSync(`${DIR}/tars-review-${area}.md`, "utf8");
 
 /** The body with the area word, where the template puts it, and the "What you look for" line out. */

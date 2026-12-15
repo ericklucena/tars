@@ -9,8 +9,7 @@ const product = productFile.slice(
   productFile.indexOf("### Risk in a test-gap report"),
   productFile.indexOf("## Non-functional requirements"),
 );
-const skill = readFileSync("extensions/tars/skills/tars-test-gap-report/SKILL.md", "utf8");
-const command = readFileSync("extensions/tars/commands/tars-test-gaps.md", "utf8");
+const skill = readFileSync("extensions/tars/skills/tars-test-gaps/SKILL.md", "utf8");
 
 function rows(text: string, words: string[]): string[] {
   return text
@@ -42,8 +41,7 @@ test("every script the skill runs gets --project, and test-gaps gets the draft",
   );
 });
 
-test("the command hands off to the skill; the skill stops on a merge request", () => {
-  assert.ok(command.includes("`tars-test-gap-report` skill"));
+test("the skill stops on a merge request", () => {
   assert.ok(
     skill.includes(
       "TARS: test gaps for a merge request need GitLab, which is not available yet; use the branch instead: /tars-test-gaps branch",

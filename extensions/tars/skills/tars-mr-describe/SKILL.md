@@ -1,5 +1,5 @@
 ---
-name: tars-mr-description
+name: tars-mr-describe
 description: "Drafts a merge request description for a branch, commit range or working tree, to the TARS standard, and saves it under .tars/mr/. Use for /tars-mr-describe."
 argument-hint: "[worktree|branch|<range>] [against <base>] [a note about the change]"
 ---

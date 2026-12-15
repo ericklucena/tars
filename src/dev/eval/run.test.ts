@@ -73,7 +73,7 @@ test("saved: the review, the log and how Junie was called", async () => {
   assert.equal(call.args[call.args.indexOf("--project") + 1], call.cwd);
   assert.equal(call.args[call.args.indexOf("--model") + 1], "m");
   assert.equal(call.args[call.args.indexOf("--effort") + 1], "low");
-  assert.equal(call.args.at(-1), "Use the tars-code-review skill: quick branch");
+  assert.equal(call.args.at(-1), "Use the tars-review skill: quick branch");
   assert.equal(call.trust, "true");
   assert.deepEqual(Object.keys(call.extensions), [marketplaceId(resolve("."))]);
   assert.equal(call.status, "", "the runner's own files leave the working tree clean");
@@ -113,7 +113,7 @@ test("mr through Junie: the task, the description and its Markdown", async () =>
   assert.ok(existsSync(join(mrDir(out), "run-1.json")));
   assert.match(readFileSync(join(mrDir(out), "run-1.md"), "utf8"), /^## Summary/m);
   const call = JSON.parse(readFileSync(f.record, "utf8").trim());
-  assert.equal(call.args.at(-1), "Use the tars-mr-description skill: branch");
+  assert.equal(call.args.at(-1), "Use the tars-mr-describe skill: branch");
   assert.equal(call.status, "", "the builder's .tars/ ignores itself, no Junie files");
 });
 
@@ -177,7 +177,7 @@ test("test gaps through Junie and Claude Code: the task, the report and its Mark
   assert.ok(existsSync(join(gapDir(junie.out), "run-1.json")));
   assert.ok(existsSync(join(gapDir(junie.out), "run-1.md")));
   const call = JSON.parse(readFileSync(junie.f.record, "utf8").trim());
-  assert.equal(call.args.at(-1), "Use the tars-test-gap-report skill: branch");
+  assert.equal(call.args.at(-1), "Use the tars-test-gaps skill: branch");
   const claude = await go("gaps", 30_000, { skill: "test-gaps", tool: "claude" });
   assert.equal(claude.r.outcome, "saved");
   const cc = JSON.parse(readFileSync(claude.f.record, "utf8").trim());

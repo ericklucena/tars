@@ -1,5 +1,5 @@
 ---
-name: tars-diagram-builder
+name: tars-diagram
 description: "Draws a Mermaid diagram (sequence, component, C4 or ER) of a flow, a folder or the data model, grounded in the code, and saves it under .tars/diagrams/. Use for /tars-diagram."
 argument-hint: "[sequence|component|c4 [context|container|component]|er] [what to draw]"
 ---

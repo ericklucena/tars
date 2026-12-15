@@ -1,5 +1,5 @@
 ---
-name: tars-code-explanation
+name: tars-explain
 description: "Explains a path or a topic of the code in a fixed structure (purpose, entry points, flow with a sequence diagram, dependencies, gotchas), grounded in the code, and saves it under .tars/explain/. Use for /tars-explain."
 argument-hint: "<path or topic>"
 ---

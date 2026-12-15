@@ -46,13 +46,15 @@ Then run `/tars`. It lists the commands; `/tars status` shows what TARS found in
 
 ### Calling a command
 
+Every command in the table above is a skill, called by its name; only `/tars` is a command file.
+
 | | Junie | Claude Code |
 |---|---|---|
 | Form | `/tars-review quick branch` | `/tars:tars-review quick branch` |
-| With no text | Junie CLI does not run a command typed with nothing after it: add any word (`/tars help`) | Works |
+| With no text | Junie IDE runs it. Junie CLI does not run a call typed with nothing after it: add any word (`/tars help`) | Works |
 
 Every command takes free text, so the examples below show what to type after the command's name.
-In Junie you can also ask for a skill in words: `Use the tars-code-review skill: quick branch`.
+In Junie you can also ask for a skill in words: `Use the tars-review skill: quick branch`.
 
 ## Your first five minutes
 

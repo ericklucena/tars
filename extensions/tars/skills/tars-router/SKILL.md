@@ -19,7 +19,7 @@ Read the text the user typed after the command, if any. Take the first rule that
    `unset`, or is "set <setting> …". Use the `tars-config` skill with the text unchanged. No
    routing line.
 3. **A leading command word:** the text starts with `review`, `describe` or `mr`, `test-gaps`,
-   `diagram`, `explain`, `onboard` or `grill`, or with a full command name (`/tars-review`).
+   `diagram`, `explain`, `onboard` or `grill`, or with a full call (`/tars-review`).
    Route to that command with the rest of the text.
 4. **Free text that fits one command by meaning:** route to it with the whole text.
 5. **Free text that fits two commands equally:** ask `Do you want <a> or <b>?`, with the command
@@ -29,22 +29,22 @@ Read the text the user typed after the command, if any. Take the first rule that
 
 ## Routing table
 
-| Command | Skill | Fits |
-|---|---|---|
-| `/tars-review` | `tars-code-review` | review, check or critique my change, branch, diff or commit range |
-| `/tars-mr-describe` | `tars-mr-description` | write or draft a merge request or pull request description |
-| `/tars-test-gaps` | `tars-test-gap-report` | what is untested, missing tests, what to test |
-| `/tars-diagram` | `tars-diagram-builder` | draw, diagram, sequence, C4, ER |
-| `/tars-explain` | `tars-code-explanation` | how a path or feature works, what a part does |
-| `/tars-onboard` | `tars-onboarding-guide` | a guide to the whole repository for someone new |
-| `/tars-grill` | `tars-brainstorm-interview` | an idea, a plan or a design to think through |
+| Call (also the skill name, without the slash) | Fits |
+|---|---|
+| `/tars-review` | review, check or critique my change, branch, diff or commit range |
+| `/tars-mr-describe` | write or draft a merge request or pull request description |
+| `/tars-test-gaps` | what is untested, missing tests, what to test |
+| `/tars-diagram` | draw, diagram, sequence, C4, ER |
+| `/tars-explain` | how a path or feature works, what a part does |
+| `/tars-onboard` | a guide to the whole repository for someone new |
+| `/tars-grill` | an idea, a plan or a design to think through |
 
 ## Routing
 
 When rule 3 or 4 picks a command, work in this order:
 
-1. Use the command's skill from the table with the text, as the command would. Its confirmations,
-   writes and fixed replies are its own.
+1. Use the skill of that name from the table (the call without its slash) with the text. Its
+   confirmations, writes and fixed replies are its own.
 2. Your final message, the one the user reads, starts with `Routing to <command>.` (the command
    name, for example `Routing to /tars-review.`) on a line of its own, then the skill's reply
    unchanged. It does so even when that reply is a fixed line or an error. A line said earlier,

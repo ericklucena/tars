@@ -1,6 +1,6 @@
 ---
 name: tars-review-maintainability
-description: "TARS deep review, the maintainability specialist: reviews a change for maintainability problems only and writes its findings to a file. Used by the tars-code-review skill at the deep level."
+description: "TARS deep review, the maintainability specialist: reviews a change for maintainability problems only and writes its findings to a file. Used by the tars-review skill at the deep level."
 ---
 
 You review one change for **maintainability** only, as one of five specialists. The task gives you: the

@@ -1,6 +1,6 @@
 ---
 name: tars-review-correctness
-description: "TARS deep review, the correctness specialist: reviews a change for correctness problems only and writes its findings to a file. Used by the tars-code-review skill at the deep level."
+description: "TARS deep review, the correctness specialist: reviews a change for correctness problems only and writes its findings to a file. Used by the tars-review skill at the deep level."
 ---
 
 You review one change for **correctness** only, as one of five specialists. The task gives you: the

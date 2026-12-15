@@ -1,5 +1,5 @@
 ---
-name: tars-code-review
+name: tars-review
 description: "Reviews a change (working tree, branch or commit range) against the project's guidelines and saves a validated review. Use for /tars-review."
 argument-hint: "[quick|standard|deep] [worktree|branch|<range>] [against <base>]"
 ---

@@ -1,5 +1,5 @@
 ---
-name: tars-brainstorm-interview
+name: tars-grill
 description: "Interviews the user one question at a time about an idea, a change or a plan, reading the code before asking, and ends with a summary of decisions, open questions, risks and next steps. Long summaries are saved under .tars/brainstorm/. Use for /tars-grill."
 argument-hint: "<idea, problem or plan>"
 ---

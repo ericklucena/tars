@@ -106,14 +106,6 @@ is not, and the options, so it can be picked up cold.
   `.claude/` TARS-install files from "no file to describe"; decide on folders as sources (3.11,
   option C) from what the guides cite; wait for the reply-after-block fix.
 
-- **Claude Code prefers skills to commands (seen in 3.3).** Its plugin reference says commands
-  "have been merged into skills" and to prefer `skills/` for new plugins; `commands/` still works.
-  Junie documents commands (`description`, `allowPromptArgument`) and has no `argument-hint`, and a
-  TARS command is the short entry point both tools show (extension-format.md § Components). Not
-  known: whether `commands/` is deprecated in Claude Code or only discouraged. Options: keep the
-  command-plus-skill pattern; or drop the commands and rely on the skills' own `/tars:<name>` and
-  Junie's `/<skill-name>` (the names would then be the skills', for example `tars-mr-description`).
-
 - **Later steps to adjust after 0.4.** Commands from 2.x on take free text only (see the rules in
   extension-format.md), and an evaluation run cannot call a command by name in Junie. Junie CLI
   does not run a command typed with nothing after it (found in 0.5), so help and usage text for

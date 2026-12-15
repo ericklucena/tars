@@ -4,8 +4,7 @@ import { test } from "node:test";
 import { C4_LEVELS, DIAGRAM_KINDS } from "../../core/diagram/types.ts";
 import { validateDiagramDraft } from "../../core/diagram/validate.ts";
 
-const skill = readFileSync("extensions/tars/skills/tars-diagram-builder/SKILL.md", "utf8");
-const command = readFileSync("extensions/tars/commands/tars-diagram.md", "utf8");
+const skill = readFileSync("extensions/tars/skills/tars-diagram/SKILL.md", "utf8");
 
 test("the draft example in the skill is a valid draft", () => {
   const json = /```json\n([\s\S]*?)\n```/.exec(skill)?.[1];
@@ -24,11 +23,12 @@ test("every script the skill runs gets --project, and diagram gets the draft", (
   );
 });
 
-test("the command hands off to the skill", () => {
-  assert.ok(command.includes("`tars-diagram-builder` skill"));
+test("the argument hint lists the kinds and the C4 levels", () => {
+  const hint = /^argument-hint: "(.*)"$/m.exec(skill)?.[1] ?? "";
   for (const kind of DIAGRAM_KINDS) {
-    assert.ok(command.includes(kind === "c4" ? "c4 [" : kind), kind);
+    assert.ok(hint.includes(kind === "c4" ? "c4 [" : kind), kind);
   }
+  assert.ok(hint.includes("[context|container|component]"));
 });
 
 test("the kind and level words are the schema's", () => {
@@ -40,7 +40,6 @@ test("the kind and level words are the schema's", () => {
   const level = skill.split("\n").find((l) => l.startsWith("| after `c4`"));
   assert.ok(level);
   for (const l of C4_LEVELS) assert.ok(level.includes(`\`${l}\``), l);
-  assert.ok(command.includes("[context|container|component]"));
 });
 
 test("the fixed replies are in the skill as the guideline writes them", () => {

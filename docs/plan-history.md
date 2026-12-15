@@ -262,9 +262,52 @@ embed them.
       is the Junie way to see the options).
   - Hand runs in Claude Code and Junie, recorded in `extension-format.md`.
 
+- [x] **3.14 Skills are the commands (M, spec).** Junie's IDE offers every skill as `/<skill-name>`
+  (seen by the author), and Claude Code offers it as `/tars:<skill-name>`. The seven commands that
+  only say "use skill X with the text typed" add nothing but the short name and CLI autocomplete,
+  which is no longer a requirement. Remove them and give the skills the short names. Keep `/tars`,
+  the routing and configuration entry point.
+  - **Proposed, to agree first.**
+    - Rename the skills to the command names: `tars-review`, `tars-explain`, `tars-diagram`,
+      `tars-mr-describe`, `tars-onboard`, `tars-grill`, `tars-test-gaps`. The skills `tars-router`,
+      `tars-config`, `tars-voice` and `tars-project-context` keep their names.
+    - Delete `commands/tars-*.md` except `commands/tars.md`.
+    - Move into each skill what its command held: the `argument-hint` (already on the skills) and,
+      for onboarding, the sentence that the guide covers the whole project whatever text follows.
+  - **The spec settles, before any build.**
+    - The new skill names, since every reference to the old ones changes (a skill has one name).
+    - Each skill's `description`: it ends in `Use for /tars-review.` and the like; check that each
+      still names the right call.
+    - The router table (`tars-router`) and the options list of `/tars help`, which show command
+      names and examples.
+    - Junie with no text after a skill: the IDE is expected to run it, the CLI does not
+      (extension-format.md § Components). Record the IDE result as a new E-entry.
+  - **Change.** Skill folders and front matter; `tars-*` references in skills, subagents, the
+    router, scripts' messages and their tests; the validator's command rules (names, placeholders,
+    `tars-*` references stay for the one command left); `extension-format.md` (components table,
+    rules 2 to 5, validator table); `product.md`, `architecture.md`, `testing.md`,
+    `agent-index.md`, `README` and the evaluation runner's task text (`--skill` names and the
+    `/tars:<name>` calls of E24, E32, E37 and E39). Old entries in `extension-format.md` stay as
+    history. Closes the housekeeping item *Claude Code prefers skills to commands*.
+  - **Size.** Mostly renames and reference edits, little new text; if the references to evaluation
+    cases and baselines under `evals/` make it bigger, split the evaluation edits into 3.14b.
+  - Hand run in Junie (IDE, if available, otherwise CLI with text) and Claude Code: each renamed
+    skill called by its new name, and `/tars review my branch` still routes to it.
+  - Closed 2026-12-15: built as proposed; the validator needed no change. The Junie IDE runs of
+    `/tars-explain` and `/tars-grill` with no text and of `/tars-onboard` are still to do (E46).
+
 ## Housekeeping
 
 Closed items, newest first.
+
+- **Claude Code prefers skills to commands (seen in 3.3).** Its plugin reference says commands
+  "have been merged into skills" and to prefer `skills/` for new plugins; `commands/` still works.
+  Junie documents commands (`description`, `allowPromptArgument`) and has no `argument-hint`, and a
+  TARS command is the short entry point both tools show (extension-format.md § Components). Not
+  known: whether `commands/` is deprecated in Claude Code or only discouraged. Options: keep the
+  command-plus-skill pattern; or drop the commands and rely on the skills' own `/tars:<name>` and
+  Junie's `/<skill-name>` (the names would then be the skills', for example `tars-mr-description`).
+  Closed 2026-12-15: dropped the seven thin commands in 3.14 and kept `/tars`.
 
 - **Drop shell scripts and the bash 3.2 rule.** Step 0.4 found that skills run bundled Node
   scripts directly in Junie and Claude Code, so the extension needs no shell scripts

@@ -6,14 +6,14 @@ How TARS is put together and what may depend on what. What it does: [product.md]
 
 | Part | What it is | Who runs it |
 |---|---|---|
-| Commands | Short entry points the user types (`/tars`, `/tars-review`, `/tars-mr-describe`). Every command name is `tars` or starts with `tars-` ([why](extension-format.md#components)) | The user |
-| Skills | Procedures and knowledge (review procedure, MR standard, voice, project context) | The agent, when a command or task needs them |
-| Subagents | Focused reviewers for `deep` reviews (`extensions/tars/agents/`) | The `tars-code-review` skill |
+| Commands | One short entry point, `/tars`, that routes what the user types to a skill ([why](extension-format.md#components)) | The user |
+| Skills | Procedures and knowledge (review procedure, MR standard, voice, project context). The user calls most of them directly (`/tars-review`, `/tars-mr-describe`); every name is `tars` or starts with `tars-` | The user, or the agent when a task needs them |
+| Subagents | Focused reviewers for `deep` reviews (`extensions/tars/agents/`) | The `tars-review` skill |
 | Profiles | Guidelines for a stack, plus a language-neutral baseline | Loaded by `tars-project-context` |
 | Scripts | Node scripts for everything deterministic: config, detection, validation, rendering, GitLab calls | Skills, as `node ../../scripts/<name>.mjs` ([how](extension-format.md#scripts)); commands hand off to skills |
 | Schemas | JSON Schemas for review output and config | Scripts and tests |
 
-Commands stay short and hand off to skills. Anything that must give the same result every time
+The command stays short and hands off to a skill. Anything that must give the same result every time
 belongs in a script, not in a prompt.
 
 ## Dependency rules
@@ -477,7 +477,7 @@ nothing and runs no script. It takes the first of these that matches:
 2. **A setting, `status` or a reset:** the `tars-config` skill gets the text unchanged, with no
    routing line.
 3. **A leading command word** (`review`, `describe` or `mr`, `test-gaps`, `diagram`, `explain`,
-   `onboard`, `grill`, or a full command name): that command's skill, with the rest of the text.
+   `onboard`, `grill`, or a full call such as `/tars-review`): the skill of that name, with the rest of the text.
 4. **Free text that fits one command by meaning:** that command's skill, with the whole text.
 5. **Free text that fits two commands equally:** one question, `Do you want <a> or <b>?`, and
    nothing runs.
@@ -486,7 +486,7 @@ nothing and runs no script. It takes the first of these that matches:
 
 When rule 3 or 4 picks a command, the first line of the reply is `Routing to <command>.`, for
 example `Routing to /tars-review.`, and the routed skill's reply follows unchanged: its
-confirmations, writes and fixed replies stay its own. A new command needs a row in the router's
+confirmations, writes and fixed replies stay its own. A new skill the user calls needs a row in the router's
 table (a test fails without one).
 
 Options block:
@@ -974,8 +974,7 @@ of the findings under `Findings` that links to each one (`#F1`). Rules:
 
 ## The review skill
 
-`/tars-review` (`extensions/tars/commands/tars-review.md`) takes free text and hands it to the
-`tars-code-review` skill (`extensions/tars/skills/tars-code-review/SKILL.md`), which runs the
+`/tars-review` is the `tars-review` skill (`extensions/tars/skills/tars-review/SKILL.md`); it takes free text and runs the
 [review flow](#review-flow) with the scripts above. The skill states the rules to the model; a
 test keeps its severity and confidence tables equal to [product.md](product.md#severities-and-confidence)
 and its draft example valid.
@@ -1203,8 +1202,7 @@ under `.tars/`.
   `git not found`, a file that cannot be written, or `internal error: <path>: <problem>` when the
   built description fails its own schema.
 
-**The skill** (`tars-mr-description`, run by the `/tars-mr-describe` command; the names differ
-because a name is used once across commands, skills and subagents). With no kind it describes the
+**The skill** (`tars-mr-describe`, called as `/tars-mr-describe`). With no kind it describes the
 **branch**, not the working tree: a merge request is a branch, and the target's warning says
 uncommitted work is not in it. A merge request number or link stops with `TARS: describing a merge
 request by number needs GitLab, which is not available yet; describe the branch instead:
@@ -1342,10 +1340,8 @@ writes only under `.tars/`. The draft's place is checked as the `review` and `mr
   `the target has no changes: <label>`, `git not found`, an output store error, or
   `internal error: <path>: <problem>` when the built report fails its own schema.
 
-**The skill** (`tars-test-gap-report`, run by the `/tars-test-gaps` command; the names differ
-because a name is used once across commands, skills and subagents). Code: none, it is extension
-content (`extensions/tars/commands/tars-test-gaps.md`,
-`extensions/tars/skills/tars-test-gap-report/SKILL.md`); a test keeps its risk table equal to
+**The skill** (`tars-test-gaps`, called as `/tars-test-gaps`). Code: none, it is extension
+content (`extensions/tars/skills/tars-test-gaps/SKILL.md`); a test keeps its risk table equal to
 [product.md](product.md#risk-in-a-test-gap-report) and its draft example valid.
 
 - **The typed text** is the review's without a level: `worktree`, `branch`, a range, `against
@@ -1599,10 +1595,8 @@ fenced as `mermaid` when it has at most **12 lines** (`CHAT_MERMAID_LINES`), oth
 for the first 3 and `… <n> more warnings in the file`; and ``Diagram: `<saved Markdown>` `` last.
 An IDE chat that draws Mermaid shows the diagram; a terminal shows the source.
 
-**The skill** (`tars-diagram-builder`, run by the `/tars-diagram` command; the names differ
-because a name is used once). Code: none, it is extension content
-(`extensions/tars/commands/tars-diagram.md`,
-`extensions/tars/skills/tars-diagram-builder/SKILL.md`); a test keeps its draft example valid, its
+**The skill** (`tars-diagram`, called as `/tars-diagram`). Code: none, it is extension content
+(`extensions/tars/skills/tars-diagram/SKILL.md`); a test keeps its draft example valid, its
 kind and level words equal to the schema's and its fixed replies equal to this section's.
 
 - **The typed text:** a first word `sequence`, `component`, `c4` or `er` is the kind (after `c4`,
@@ -1708,9 +1702,8 @@ Markdown renderer and the chat renderer.
   the draft not found or outside `.tars/drafts/`, `cannot read <draft>: <reason>`, an output store
   error, or `internal error: <path>: <problem>`.
 
-**The skill** (`tars-code-explanation`, run by the `/tars-explain` command). Code: none, it is
-extension content (`extensions/tars/commands/tars-explain.md`,
-`extensions/tars/skills/tars-code-explanation/SKILL.md`); a test keeps its draft example valid, its
+**The skill** (`tars-explain`, called as `/tars-explain`). Code: none, it is
+extension content (`extensions/tars/skills/tars-explain/SKILL.md`); a test keeps its draft example valid, its
 fixed replies equal to this section's and its limits equal to the diagram skill's.
 
 - **The typed text** is the subject, as typed. With none, an explanation has nothing to explain (the
@@ -1814,9 +1807,8 @@ paragraph of `whatItDoes`, cut at a word with `…` over 400 characters; `Start 
 places as `- <name> · <place>`, then `… <n> more in the file`; the first 3 warnings as `Warning:
 <text>` and `… <n> more warnings in the file`; ``Guide: `<saved Markdown>` `` last.
 
-**The skill** (`tars-onboarding-guide`, run by the `/tars-onboard` command). Code: none, it is
-extension content (`extensions/tars/commands/tars-onboard.md`,
-`extensions/tars/skills/tars-onboarding-guide/SKILL.md`); a test keeps its draft example valid and
+**The skill** (`tars-onboard`, called as `/tars-onboard`). Code: none, it is
+extension content (`extensions/tars/skills/tars-onboard/SKILL.md`); a test keeps its draft example valid and
 passing the checks, its fixed replies equal to this section's and its node limit equal to the
 diagram skill's.
 
@@ -1895,9 +1887,8 @@ steps` (numbered), then `## Warnings` when there are any. An item is the explana
   some; `Next:` with up to 3 as `1. <name>` and `… <n> more in the file`; the warnings as above;
   ``Brainstorm: `<saved Markdown>` `` last.
 
-**The skill** (`tars-brainstorm-interview`, run by the `/tars-grill` command). Code: none, it is
-extension content (`extensions/tars/commands/tars-grill.md`,
-`extensions/tars/skills/tars-brainstorm-interview/SKILL.md`); a test keeps its draft example valid,
+**The skill** (`tars-grill`, called as `/tars-grill`). Code: none, it is
+extension content (`extensions/tars/skills/tars-grill/SKILL.md`); a test keeps its draft example valid,
 its fixed replies equal to this section's and its question limit equal to this section's.
 
 - **The typed text** is the topic. With none, nothing is written and the whole reply is

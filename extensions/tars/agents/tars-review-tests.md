@@ -1,6 +1,6 @@
 ---
 name: tars-review-tests
-description: "TARS deep review, the tests specialist: reviews a change for tests problems only and writes its findings to a file. Used by the tars-code-review skill at the deep level."
+description: "TARS deep review, the tests specialist: reviews a change for tests problems only and writes its findings to a file. Used by the tars-review skill at the deep level."
 ---
 
 You review one change for **tests** only, as one of five specialists. The task gives you: the

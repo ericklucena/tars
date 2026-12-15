@@ -8,18 +8,16 @@ const guide = readFileSync("docs/guidelines/architecture.md", "utf8");
 
 const ALLOWED_OUTSIDE_TABLE = ["tars-voice", "tars-project-context", "tars-config", "tars-router"];
 
-const rows = [...skill.matchAll(/^\| `(\/tars-[a-z-]+)` \| `(tars-[a-z-]+)` \|/gm)].map((m) => ({
+const rows = [...skill.matchAll(/^\| `(\/(tars-[a-z-]+))` \|/gm)].map((m) => ({
   command: m[1] as string,
   skill: m[2] as string,
 }));
 const block = /## Options block\n\n```\n([\s\S]*?)\n```/.exec(skill)?.[1] ?? "";
 
-test("every command has a row in the routing table, and every row's skill exists", () => {
-  const commands = readdirSync("extensions/tars/commands")
-    .map((f) => f.replace(/\.md$/, ""))
-    .filter((n) => n !== "tars");
+test("every row's call is a skill, and every skill is in the table or an allowed helper", () => {
   const skills = readdirSync("extensions/tars/skills");
-  assert.deepEqual(rows.map((r) => r.command.slice(1)).sort(), commands.sort());
+  assert.ok(rows.length > 0, "no rows");
+  assert.deepEqual(readdirSync("extensions/tars/commands"), ["tars.md"]);
   for (const r of rows) assert.ok(skills.includes(r.skill), r.skill);
   for (const s of skills) {
     assert.ok(

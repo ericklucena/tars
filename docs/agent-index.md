@@ -95,7 +95,7 @@ the steps in [plan.md](plan.md) create them.
 | Schema | `schemas/review.v1.json`, `schemas/review-draft.v1.json` |
 | Code | `src/core/review/`, `src/bin/review.ts`, `src/bin/scope.ts`, `src/core/glob.ts` |
 | Renderers (chat, Markdown, HTML) and shared Markdown and HTML helpers | `src/core/review/render/` (the not-reviewed and sources sections, shared with test gaps, are in `src/core/review/render/sections.ts`), `src/core/markdown.ts`, `src/core/html.ts` |
-| Command and skill | `extensions/tars/commands/tars-review.md`, `extensions/tars/skills/tars-code-review/SKILL.md`, `src/dev/docs/review-skill.test.ts` |
+| Skill | `extensions/tars/skills/tars-review/SKILL.md`, `src/dev/docs/review-skill.test.ts` |
 | The five `deep` specialists | `extensions/tars/agents/`, `src/core/review/specialists.ts`, `src/dev/docs/agents.test.ts` |
 | Test vectors and expected renderer outputs | `src/core/review/vectors/`, `src/core/review/render/expected/` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Review schema, § The review draft, § The review script and § Review scope, [product.md](guidelines/product.md) § Severities and confidence, R1–R5 |
@@ -106,7 +106,7 @@ the steps in [plan.md](plan.md) create them.
 |---|---|
 | Schemas | `schemas/diagram.v1.json`, `schemas/diagram-draft.v1.json`, `schemas/diagram-file.v1.json` |
 | Code | `src/core/diagram/types.ts`, `src/core/diagram/validate.ts`, `src/core/diagram/check.ts`, `src/core/diagram/sources.ts`, `src/core/diagram/draft.ts`, `src/core/diagram/render/text.ts`, `src/core/diagram/render/mermaid.ts`, `src/core/diagram/render/words.ts`, `src/core/diagram/render/markdown.ts`, `src/core/diagram/render/chat.ts`, `src/bin/diagram.ts` |
-| Command and skill | `extensions/tars/commands/tars-diagram.md`, `extensions/tars/skills/tars-diagram-builder/SKILL.md`, `src/dev/docs/diagram-skill.test.ts` |
+| Skill | `extensions/tars/skills/tars-diagram/SKILL.md`, `src/dev/docs/diagram-skill.test.ts` |
 | Test vectors and expected output | `src/core/diagram/vectors/`, `src/core/diagram/file-vectors/`, `src/core/diagram/render/expected/` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Diagrams, [product.md](guidelines/product.md) D1 |
 
@@ -116,7 +116,7 @@ the steps in [plan.md](plan.md) create them.
 |---|---|
 | Schemas | `schemas/document.v1.json`, `schemas/document-draft.v1.json`, `schemas/document-file.v1.json` |
 | Code | `src/core/document/types.ts`, `src/core/document/validate.ts`, `src/core/document/check.ts`, `src/core/document/sources.ts`, `src/core/document/draft.ts`, `src/core/document/render/words.ts`, `src/core/document/render/markdown.ts`, `src/core/document/render/chat.ts`, `src/bin/document.ts` |
-| Command and skill | `extensions/tars/commands/tars-explain.md`, `extensions/tars/skills/tars-code-explanation/SKILL.md`, `src/dev/docs/explain-skill.test.ts`; the guide: `extensions/tars/commands/tars-onboard.md`, `extensions/tars/skills/tars-onboarding-guide/SKILL.md`, `src/dev/docs/onboard-skill.test.ts`; the brainstorm: `extensions/tars/commands/tars-grill.md`, `extensions/tars/skills/tars-brainstorm-interview/SKILL.md`, `src/dev/docs/grill-skill.test.ts` |
+| Skill | `extensions/tars/skills/tars-explain/SKILL.md`, `src/dev/docs/explain-skill.test.ts`; the guide: `extensions/tars/skills/tars-onboard/SKILL.md`, `src/dev/docs/onboard-skill.test.ts`; the brainstorm: `extensions/tars/skills/tars-grill/SKILL.md`, `src/dev/docs/grill-skill.test.ts` |
 | Test vectors and expected output | `src/core/document/vectors/`, `src/core/document/render/expected/` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Documents (§ The guide for O1, § The brainstorm for B1), [product.md](guidelines/product.md) E1, O1, B1 |
 
@@ -153,7 +153,7 @@ the steps in [plan.md](plan.md) create them.
 |---|---|
 | Code | `src/core/mr/types.ts`, `src/core/mr/title.ts`, `src/core/mr/draft.ts`, `src/core/mr/check.ts`, `src/core/mr/validate.ts`, `src/core/mr/render/markdown.ts`, `src/core/mr/render/chat.ts`, `src/core/review/latest.ts`, `src/bin/mr.ts` |
 | Schemas | `schemas/mr.v1.json`, `schemas/mr-draft.v1.json` |
-| Extension | `extensions/tars/commands/tars-mr-describe.md`, `extensions/tars/skills/tars-mr-description/SKILL.md` |
+| Extension | `extensions/tars/skills/tars-mr-describe/SKILL.md` |
 | Tests and vectors | `src/core/mr/*.test.ts`, `src/core/mr/render/render.test.ts`, `src/core/review/latest.test.ts`, `src/bin/mr.test.ts`, `src/core/mr/vectors/`, `src/core/mr/render/expected/` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § MR description, [product.md](guidelines/product.md) M1–M5 |
 
@@ -163,7 +163,7 @@ the steps in [plan.md](plan.md) create them.
 |---|---|
 | Schemas | `schemas/test-gaps.v1.json`, `schemas/test-gaps-draft.v1.json` |
 | Code | `src/core/test-gaps/types.ts`, `src/core/test-gaps/render/words.ts`, `src/core/test-gaps/render/chat.ts`, `src/core/test-gaps/render/markdown.ts`, `src/core/test-gaps/draft.ts`, `src/core/test-gaps/check.ts`, `src/core/test-gaps/validate.ts`, `src/bin/test-gaps.ts` |
-| Extension | `extensions/tars/commands/tars-test-gaps.md`, `extensions/tars/skills/tars-test-gap-report/SKILL.md`, `src/dev/docs/test-gap-skill.test.ts` |
+| Extension | `extensions/tars/skills/tars-test-gaps/SKILL.md`, `src/dev/docs/test-gap-skill.test.ts` |
 | Tests and vectors | `src/core/test-gaps/*.test.ts`, `src/bin/test-gaps.test.ts`, `src/core/test-gaps/render/render.test.ts`, `src/core/test-gaps/vectors/`, `src/core/test-gaps/render/expected/` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Test gaps, [product.md](guidelines/product.md) TG1 and § Risk in a test-gap report |
 

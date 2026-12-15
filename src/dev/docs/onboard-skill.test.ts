@@ -5,10 +5,9 @@ import { checkDocument } from "../../core/document/check.ts";
 import type { DocumentDraft } from "../../core/document/draft.ts";
 import { validateDocumentDraft } from "../../core/document/validate.ts";
 
-const skill = readFileSync("extensions/tars/skills/tars-onboarding-guide/SKILL.md", "utf8");
-const command = readFileSync("extensions/tars/commands/tars-onboard.md", "utf8");
+const skill = readFileSync("extensions/tars/skills/tars-onboard/SKILL.md", "utf8");
 const guide = readFileSync("docs/guidelines/architecture.md", "utf8");
-const diagramSkill = readFileSync("extensions/tars/skills/tars-diagram-builder/SKILL.md", "utf8");
+const diagramSkill = readFileSync("extensions/tars/skills/tars-diagram/SKILL.md", "utf8");
 
 test("the draft example in the skill is a valid draft and passes the checks", () => {
   const json = /```json\n([\s\S]*?)\n```/.exec(skill)?.[1];
@@ -30,16 +29,13 @@ test("every script the skill runs gets --project, and document gets the draft", 
   );
 });
 
-test("the command hands off to the skill, runs whatever the text, and has no placeholder", () => {
-  assert.ok(command.includes("`tars-onboarding-guide` skill"));
-  assert.ok(command.includes("allowPromptArgument: true"));
-  assert.ok(command.includes("whatever the user typed"));
-  assert.ok(!command.split("---").slice(2).join("").includes("$"));
+test("the skill covers the whole project whatever text follows the call", () => {
+  assert.ok(skill.includes("whatever text came after the command"));
 });
 
 test("the skill's name is its folder's and under Junie's 64 characters", () => {
   const name = /^name: (.+)$/m.exec(skill)?.[1];
-  assert.equal(name, "tars-onboarding-guide");
+  assert.equal(name, "tars-onboard");
   assert.ok((name as string).length <= 64);
 });
 
