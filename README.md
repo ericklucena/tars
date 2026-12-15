@@ -334,6 +334,9 @@ edit them by hand or with `/tars`.
 
 An invalid file stops a command with a message naming the file, the line and the key.
 
+[docs/config.example.yml](docs/config.example.yml) lists every key at its default, with the
+options in comments. The short example below shows a typical file.
+
 ```yaml
 voice:
   humor: 30

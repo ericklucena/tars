@@ -10,6 +10,7 @@
 | Know which tools are used and why | [guidelines/stack.md](guidelines/stack.md) |
 | Know how it is tested | [guidelines/testing.md](guidelines/testing.md) |
 | Know the Junie and Claude Code extension formats | [guidelines/extension-format.md](guidelines/extension-format.md) |
+| See every configuration key with its options | [config.example.yml](config.example.yml) |
 | Set up, check a change or release | [development.md](development.md) |
 | See what is next | [plan.md](plan.md) |
 | See what is done | [plan-history.md](plan-history.md) |

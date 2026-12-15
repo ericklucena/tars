@@ -1,0 +1,60 @@
+# TARS configuration: every key, set to its default, with the options you can use.
+#
+# Copy what you need to one of these files. Every key is optional, so a real file
+# usually holds only the few you change.
+#   Personal: ~/.config/tars/config.yml (or $XDG_CONFIG_HOME/tars/config.yml)
+#   Project:  .tars/config.yml          (the project file wins over the personal one)
+# Unknown keys are errors. Do not put secrets here.
+
+# Config format version. Only 1 exists.
+version: 1
+
+voice:
+  # Humor, 0 to 100. Only the band matters:
+  #   0       no humor
+  #   1-40    at most one dry line per reply, in the summary only
+  #   41-75   TARS-style remarks in chat, never inside findings
+  #   76-100  as 75, and the reply opens with "Humor at <n>%. Running at 75."
+  humor: 30
+
+review:
+  # Level used when a review names none: quick | standard | deep
+  defaultLevel: standard
+  # Renderers run on every review. At least one, no repeats.
+  # Options: chat | md | html | gitlab ("gitlab" is planned, not available yet)
+  renderers: [chat, md]
+  # Globs of files a review skips. Replaces the default list, it does not add to it.
+  ignore:
+    - "**/generated/**"
+    - "**/*.lock"
+    - "**/dist/**"
+
+# Stack profiles to apply.
+#   auto                       detect them from the repository
+#   [java-spring, react-vite]  use exactly these, no detection
+# Built-in profiles: java, java-spring, java-jersey, react-vite
+stacks: auto
+
+guidelines:
+  # Extra guideline documents TARS follows, as paths from the project root.
+  # Files in .tars/guidelines/ are picked up without being listed.
+  extra: []
+  # extra: [docs/architecture.md, docs/conventions.md]
+
+vcs:
+  # Git host. Only gitlab is supported.
+  host: gitlab
+  # Base URL of a self-hosted GitLab (http:// or https://). No default.
+  # url: https://gitlab.example.internal
+
+tracker:
+  # Issue tracker. Only jira is supported.
+  type: jira
+  # Base URL used to build ticket links (http:// or https://). No default.
+  # baseUrl: https://example.atlassian.net
+  # Regular expression that matches a ticket key.
+  keyPattern: "[A-Z][A-Z0-9]+-\\d+"
+
+mr:
+  # Merge request title. Placeholders: {key} {type} {summary}
+  titleFormat: "{key} {type}: {summary}"
