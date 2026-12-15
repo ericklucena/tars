@@ -1,0 +1,6 @@
+Standard branch review completed and saved.
+### Changes
+- Recorded five major findings covering order cancellation, discounts, refunds, export pagination, and missing tests.
+- Saved the review to `.tars/reviews/2026-12-15T15-56-27-logic.md`.
+### Verification
+- Review validation completed successfully with zero dropped findings.

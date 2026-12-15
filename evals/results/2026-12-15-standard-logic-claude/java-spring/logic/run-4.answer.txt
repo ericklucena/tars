@@ -1,0 +1,11 @@
+**Do not merge.** Three blockers: cancel rule inverted, export swaps its paging arguments, discount subtracts a flat amount.
+standard review of branch `logic` against `main` · 2 files, +70 -1 · blocker 3 · major 3
+
+- **blocker** F1 `src/main/java/example/orders/OrderService.java:39` Cancel rule inverted: placed orders cannot be cancelled
+- **blocker** F2 `src/main/java/example/orders/OrderService.java:63` Discount subtracts a flat amount instead of a percentage
+- **blocker** F3 `src/main/java/example/orders/OrderService.java:81` Export passes page and size to the repository in the wrong order
+- **major** F4 `src/main/java/example/orders/OrderController.java:72` Negative page or size is passed to the query
+- **major** F5 `src/main/java/example/orders/OrderService.java:46` New ship, discount, refund and export paths have no tests
+- **major** F6 `src/main/java/example/orders/OrderService.java:74-77` Refund amount ignores a discount applied to the order total
+
+Full review: `.tars/reviews/2026-12-15T15-54-59-logic.md`

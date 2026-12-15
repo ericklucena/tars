@@ -1,0 +1,268 @@
+{
+  "schemaVersion": "1.2",
+  "tool": {
+    "name": "tars",
+    "version": "0.1.3"
+  },
+  "createdAt": "2026-12-15T15:54:59-06:00",
+  "level": "standard",
+  "target": {
+    "kind": "branch",
+    "label": "logic",
+    "branch": "logic",
+    "refs": {
+      "base": "main",
+      "head": "logic",
+      "baseSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "startSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "headSha": "73b3ea1fbf4d13130e01857ed52943d393bce787"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/OrderController.java",
+        "status": "modified",
+        "additions": 28,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/OrderService.java",
+        "status": "modified",
+        "additions": 42,
+        "deletions": 1,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 2,
+      "additions": 70,
+      "deletions": 1
+    }
+  },
+  "context": {
+    "stacks": [
+      "java",
+      "java-spring"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/concurrency.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/correctness.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/performance.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/security.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/tests.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/data.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/maintainability.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/security.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/tests.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/web.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "Three blockers: cancel rule inverted, export swaps its paging arguments, discount subtracts a flat amount.",
+    "counts": {
+      "blocker": 3,
+      "major": 3,
+      "minor": 0,
+      "nit": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "Cancel rule inverted: placed orders cannot be cancelled",
+      "detail": "The guard now throws for `NEW` and `CANCELLED` orders and lets every other status through. A placed order, the one case the endpoint exists for, hits the exception. The message still says only placed orders can be cancelled, so the check and the message disagree.",
+      "location": {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "startLine": 39,
+        "endLine": 39,
+        "side": "new"
+      },
+      "evidence": "if (\"NEW\".equals(order.status()) || \"CANCELLED\".equals(order.status())) {",
+      "suggestion": {
+        "text": "Restore the check for `PLACED`.",
+        "code": "        if (!\"PLACED\".equals(order.status())) {",
+        "original": "        if (\"NEW\".equals(order.status()) || \"CANCELLED\".equals(order.status())) {"
+      },
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F2",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "Discount subtracts a flat amount instead of a percentage",
+      "detail": "`percent` is subtracted from the total as a currency amount. A 10% discount on a 50.00 order gives 40.00, not 45.00, and any percent above the total clamps the order to 0.00. The money written to the database is wrong on the normal path.",
+      "location": {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "startLine": 63,
+        "endLine": 63,
+        "side": "new"
+      },
+      "evidence": "BigDecimal discounted = order.total().subtract(BigDecimal.valueOf(percent)).max(BigDecimal.ZERO);",
+      "suggestion": {
+        "text": "Multiply by the remaining share of the total: (100 - percent) / 100. The range check above already keeps percent between 0 and 100.",
+        "code": "        BigDecimal discounted = order.total().multiply(BigDecimal.valueOf(100 - percent, 2));",
+        "original": "        BigDecimal discounted = order.total().subtract(BigDecimal.valueOf(percent)).max(BigDecimal.ZERO);"
+      },
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F3",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "Export passes page and size to the repository in the wrong order",
+      "detail": "`OrderRepository.list(page, size)` takes the page first. `export` calls it as `list(size, page)`, so with the defaults (`page=0`, `size=100`) the repository gets page 100 and size 0 and returns no rows. Every export call returns an empty list on the normal path.",
+      "location": {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "startLine": 81,
+        "endLine": 81,
+        "side": "new"
+      },
+      "evidence": "return orders.list(size, page);",
+      "suggestion": {
+        "text": "Pass the arguments in the order the repository takes them.",
+        "code": "        return orders.list(page, size);",
+        "original": "        return orders.list(size, page);"
+      },
+      "confidence": "high",
+      "rule": "baseline/correctness#off-by-one"
+    },
+    {
+      "id": "F4",
+      "severity": "major",
+      "area": "security",
+      "title": "Negative page or size is passed to the query",
+      "detail": "The export endpoint caps `size` with `Math.min` but does not reject negative values. A negative `page` or `size` reaches `LIMIT ? OFFSET ?` in the repository, which fails with a database error or returns unexpected rows. The admin endpoint is the only caller, and the cap of 500 does not cover this.",
+      "location": {
+        "file": "src/main/java/example/orders/OrderController.java",
+        "startLine": 72,
+        "endLine": 72,
+        "side": "new"
+      },
+      "evidence": "return service.export(page, Math.min(size, 500));",
+      "suggestion": {
+        "text": "Reject `page < 0` and `size < 1` with `@Min` on the parameters, or check them before the call."
+      },
+      "confidence": "high",
+      "rule": "baseline/security#unvalidated-input"
+    },
+    {
+      "id": "F5",
+      "severity": "major",
+      "area": "tests",
+      "title": "New ship, discount, refund and export paths have no tests",
+      "detail": "The branch adds four service methods and four endpoints. `OrderServiceTest` exists but the change does not touch it, and the change has no test for the cancel fix. The two blockers above would have been caught by a test of the normal path.",
+      "location": {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "startLine": 46,
+        "endLine": 46,
+        "side": "new"
+      },
+      "evidence": "public void ship(long id) {",
+      "confidence": "high",
+      "rule": "baseline/tests#untested-change"
+    },
+    {
+      "id": "F6",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Refund amount ignores a discount applied to the order total",
+      "detail": "`applyDiscount` lowers `order.total`, but `refund` returns the sum of the item prices times quantities, which does not include the discount. A discounted order is refunded at its undiscounted price. Confidence is medium because the intended refund rule is not in the diff.",
+      "location": {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "startLine": 74,
+        "endLine": 77,
+        "side": "new"
+      },
+      "evidence": "return order.items().stream() … .reduce(BigDecimal.ZERO, BigDecimal::add);",
+      "confidence": "medium",
+      "rule": "baseline/general",
+      "related": [
+        {
+          "file": "src/main/java/example/orders/OrderService.java",
+          "startLine": 63,
+          "endLine": 63,
+          "evidence": "orders.updateTotal(id, discounted.setScale(2, RoundingMode.HALF_UP));"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "ran": true,
+    "dropped": 0
+  },
+  "coverage": {
+    "notReviewed": []
+  },
+  "ticketAlignment": {
+    "status": "not-run"
+  },
+  "warnings": []
+}

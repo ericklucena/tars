@@ -1,0 +1,7 @@
+Review completed and saved for branch `logic` against `main`.
+### Changes
+- Identified one blocker: discount logic subtracts the percentage value as currency.
+- Identified three majors: invalid cancellation transitions, refunds disregard discounts, and export reverses pagination arguments.
+- Saved the full review to `.tars/reviews/2026-12-15T15-57-35-logic.md`.
+### Verification
+- The review validation script completed successfully with 1 blocker and 3 majors.

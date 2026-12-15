@@ -1,0 +1,6 @@
+Completed the standard branch review and saved it to `.tars/reviews/2026-12-15T16-01-13-logic.md`.
+### Changes
+- Identified five major findings covering missing tests, cart total, order field mapping, submit availability, and reversed sort labels.
+### Verification
+- Verified findings against the changed code and surrounding API/types/tests.
+- Review saved successfully; zero findings were dropped.

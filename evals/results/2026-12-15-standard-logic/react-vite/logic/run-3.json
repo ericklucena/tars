@@ -1,0 +1,224 @@
+{
+  "schemaVersion": "1.2",
+  "tool": {
+    "name": "tars",
+    "version": "0.1.3"
+  },
+  "createdAt": "2026-12-15T16:01:13-06:00",
+  "level": "standard",
+  "target": {
+    "kind": "branch",
+    "label": "logic",
+    "branch": "logic",
+    "refs": {
+      "base": "main",
+      "head": "logic",
+      "baseSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "startSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "headSha": "9a88dce4115355f8806586303c9af7a115f36d3e"
+    },
+    "files": [
+      {
+        "path": "src/App.tsx",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 1,
+        "binary": false
+      },
+      {
+        "path": "src/api.ts",
+        "status": "modified",
+        "additions": 12,
+        "deletions": 1,
+        "binary": false
+      },
+      {
+        "path": "src/components/Cart.tsx",
+        "status": "added",
+        "additions": 64,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/components/ProductList.tsx",
+        "status": "modified",
+        "additions": 19,
+        "deletions": 5,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 4,
+      "additions": 98,
+      "deletions": 7
+    }
+  },
+  "context": {
+    "stacks": [
+      "react-vite"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/components.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/hooks.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/performance.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/security.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/tests.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/typescript.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "The cart and order flow contain several user-visible defects.",
+    "counts": {
+      "blocker": 0,
+      "major": 5,
+      "minor": 0,
+      "nit": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "major",
+      "area": "tests",
+      "title": "New cart and ordering behavior has no tests",
+      "detail": "The change adds cart total calculation, order submission, customer-field mapping, and sorting behavior, but the only existing test covers product listing and adding an item. These regressions are consequently unprotected.",
+      "location": {
+        "file": "src/components/Cart.tsx"
+      },
+      "evidence": "export function Cart({ cart, onOrdered }: Props) {",
+      "confidence": "medium",
+      "rule": "baseline/tests#untested-change"
+    },
+    {
+      "id": "F2",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Cart total ignores item quantities",
+      "detail": "When a cart line has a quantity greater than one, the displayed total still adds the product price only once, so the total understates the order amount.",
+      "location": {
+        "file": "src/components/Cart.tsx",
+        "startLine": 29,
+        "endLine": 29,
+        "side": "new"
+      },
+      "evidence": "return sum + (product?.priceCents ?? 0);",
+      "confidence": "high",
+      "rule": "baseline/correctness#missing-empty-case"
+    },
+    {
+      "id": "F3",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Order call swaps customer name and email",
+      "detail": "The API signature takes email before name, but this call passes name before email. Every submitted order therefore sends the customer's name in the email field and their email in the name field.",
+      "location": {
+        "file": "src/components/Cart.tsx",
+        "startLine": 37,
+        "endLine": 37,
+        "side": "new"
+      },
+      "evidence": "await placeOrder(cart, name, email);",
+      "related": [
+        {
+          "file": "src/api.ts",
+          "startLine": 21,
+          "endLine": 21,
+          "evidence": "export async function placeOrder(lines: CartLine[], email: string, name: string): Promise<void> {"
+        }
+      ],
+      "confidence": "high",
+      "rule": "baseline/correctness#contract-change"
+    },
+    {
+      "id": "F4",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Submit is disabled for non-empty carts",
+      "detail": "The button is disabled whenever the cart contains any item, which prevents placing a normal order. Conversely, it is enabled when the cart is empty.",
+      "location": {
+        "file": "src/components/Cart.tsx",
+        "startLine": 59,
+        "endLine": 59,
+        "side": "new"
+      },
+      "evidence": "<button type=\"submit\" disabled={sending || cart.length > 0}>",
+      "confidence": "high",
+      "rule": "baseline/correctness#missing-empty-case"
+    },
+    {
+      "id": "F5",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Price sort labels are reversed",
+      "detail": "Selecting Low to high chooses the descending comparator, while High to low chooses the ascending comparator, so both visible choices sort in the opposite direction.",
+      "location": {
+        "file": "src/components/ProductList.tsx",
+        "startLine": 27,
+        "endLine": 27,
+        "side": "new"
+      },
+      "evidence": "order === \"high\" ? a.priceCents - b.priceCents : b.priceCents - a.priceCents,",
+      "confidence": "high",
+      "rule": "baseline/correctness#contract-change"
+    }
+  ],
+  "verification": {
+    "ran": true,
+    "dropped": 0
+  },
+  "coverage": {
+    "notReviewed": []
+  },
+  "ticketAlignment": {
+    "status": "not-run"
+  },
+  "warnings": []
+}

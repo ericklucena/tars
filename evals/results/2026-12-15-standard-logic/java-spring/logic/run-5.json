@@ -1,0 +1,257 @@
+{
+  "schemaVersion": "1.2",
+  "tool": {
+    "name": "tars",
+    "version": "0.1.3"
+  },
+  "createdAt": "2026-12-15T15:58:44-06:00",
+  "level": "standard",
+  "target": {
+    "kind": "branch",
+    "label": "logic",
+    "branch": "logic",
+    "refs": {
+      "base": "main",
+      "head": "logic",
+      "baseSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "startSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "headSha": "73b3ea1fbf4d13130e01857ed52943d393bce787"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/OrderController.java",
+        "status": "modified",
+        "additions": 28,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/OrderService.java",
+        "status": "modified",
+        "additions": 42,
+        "deletions": 1,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 2,
+      "additions": 70,
+      "deletions": 1
+    }
+  },
+  "context": {
+    "stacks": [
+      "java",
+      "java-spring"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/concurrency.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/correctness.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/performance.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/security.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java/tests.md",
+        "profile": "java"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/data.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/maintainability.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/security.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/tests.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/java-spring/web.md",
+        "profile": "java-spring"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "Order cancellation, discount calculation, refund amounts, and export pagination have correctness issues.",
+    "counts": {
+      "blocker": 0,
+      "major": 5,
+      "minor": 0,
+      "nit": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Cancellation accepts non-placed orders",
+      "detail": "This guard rejects only NEW and CANCELLED, so shipped or refunded orders pass and are changed to CANCELLED. Require the status to be PLACED; otherwise callers can reverse terminal order states.",
+      "location": {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "startLine": 39,
+        "endLine": 39,
+        "side": "new"
+      },
+      "evidence": "if (\"NEW\".equals(order.status()) || \"CANCELLED\".equals(order.status())) {",
+      "suggestion": {
+        "text": "Reject every status other than PLACED."
+      },
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F2",
+      "severity": "major",
+      "area": "tests",
+      "title": "New order operations have no regression tests",
+      "detail": "The change adds shipping, discount, refund, and export behavior without tests for their success paths or invalid states and amounts. These monetary and state-transition operations can regress unnoticed; add coverage for the new behaviors, including discount/refund interaction and export paging.",
+      "location": {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "startLine": 45,
+        "endLine": 46,
+        "side": "new"
+      },
+      "evidence": "@Transactional\n    public void ship(long id) {",
+      "suggestion": {
+        "text": "Add service tests covering shipping, discount calculations and validation, refunds, and export pagination."
+      },
+      "confidence": "high",
+      "rule": "baseline/tests#untested-change"
+    },
+    {
+      "id": "F3",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Discount subtracts percentage points as currency",
+      "detail": "`percent` is subtracted directly from the total instead of applying it as a percentage. For example, a 10% discount on 40.00 produces 30.00 rather than 36.00, charging the customer the wrong amount.",
+      "location": {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "startLine": 63,
+        "endLine": 64,
+        "side": "new"
+      },
+      "evidence": "BigDecimal discounted = order.total().subtract(BigDecimal.valueOf(percent)).max(BigDecimal.ZERO);\n        orders.updateTotal(id, discounted.setScale(2, RoundingMode.HALF_UP));",
+      "suggestion": {
+        "text": "Calculate the discount from the total by multiplying by the percentage remaining."
+      },
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F4",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Refund ignores the discounted order total",
+      "detail": "The refund is calculated from undiscounted item prices rather than the order total. After applying a discount, this pays back more than the customer paid, despite the method returning the amount owed to the customer.",
+      "location": {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "startLine": 75,
+        "endLine": 77,
+        "side": "new"
+      },
+      "evidence": "return order.items().stream()\n                .map(item -> item.price().multiply(BigDecimal.valueOf(item.quantity())))\n                .reduce(BigDecimal.ZERO, BigDecimal::add);",
+      "suggestion": {
+        "text": "Return the paid order total (or otherwise account for discounts when calculating the refundable amount)."
+      },
+      "confidence": "medium",
+      "rule": "baseline/general",
+      "related": [
+        {
+          "file": "src/main/java/example/orders/OrderService.java",
+          "startLine": 63,
+          "endLine": 64,
+          "evidence": "BigDecimal discounted = order.total().subtract(BigDecimal.valueOf(percent)).max(BigDecimal.ZERO);\n        orders.updateTotal(id, discounted.setScale(2, RoundingMode.HALF_UP));"
+        }
+      ]
+    },
+    {
+      "id": "F5",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Export reverses page and size arguments",
+      "detail": "`OrderRepository.list` takes `(page, size)`, but this call supplies `(size, page)`. The default export therefore asks for page 100 with size 0 and returns no orders, while other inputs produce incorrect paging.",
+      "location": {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "startLine": 81,
+        "endLine": 81,
+        "side": "new"
+      },
+      "evidence": "return orders.list(size, page);",
+      "suggestion": {
+        "text": "Pass the arguments in the repository's declared order: page, then size."
+      },
+      "confidence": "high",
+      "rule": "baseline/general",
+      "related": [
+        {
+          "file": "src/main/java/example/orders/OrderRepository.java",
+          "startLine": 30,
+          "endLine": 31,
+          "evidence": "public List<Order> list(int page, int size) {\n        return jdbc.query(\"SELECT * FROM orders ORDER BY id LIMIT ? OFFSET ?\", MAPPER, size, page * size);"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "ran": true,
+    "dropped": 0
+  },
+  "coverage": {
+    "notReviewed": []
+  },
+  "ticketAlignment": {
+    "status": "not-run"
+  },
+  "warnings": []
+}

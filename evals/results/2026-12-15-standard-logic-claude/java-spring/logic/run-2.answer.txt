@@ -1,0 +1,15 @@
+**Do not merge.** Three blockers: cancel logic is inverted, discounts subtract a flat amount, and export swaps page and size.
+
+standard review of branch `logic` against `main` · 2 files, +70 -1 · blocker 3 · major 4
+
+- **blocker** F1 `src/main/java/example/orders/OrderService.java:39` cancel() condition inverted: shipped and refunded orders can now be cancelled
+- **blocker** F2 `src/main/java/example/orders/OrderService.java:63` Discount subtracts the percent as an amount
+- **blocker** F3 `src/main/java/example/orders/OrderService.java:81` export() passes page and size to list() in the wrong order
+- **major** F4 `src/main/java/example/orders/OrderController.java:72` export() accepts negative page and size values
+- **major** F5 `src/main/java/example/orders/OrderService.java` ship, discount, refund and export have no tests, and the cancel change has no test for shipped orders
+- **major** F6 `src/main/java/example/orders/OrderService.java:71` refund() check and status update can race, so one order can be refunded twice
+- **major** F7 `src/main/java/example/orders/OrderService.java:75` refund() returns the undiscounted item total, not the amount paid
+
+Full review: `.tars/reviews/2026-12-15T15-52-41-logic.md`
+
+The full review is saved as `<project>/.tars/reviews/2026-12-15T15-52-41-logic.md`, with the JSON beside it. I ran it at the `standard` level, so I reviewed the code myself rather than through the specialist subagents. The existing `OrderServiceTest` still passes, which is why it did not catch the cancel regression.

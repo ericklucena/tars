@@ -1,0 +1,6 @@
+Completed the standard branch review of `logic` against `main` and saved the report.
+### Changes
+- Identified five major findings: invalid cancellation states, incorrect discount arithmetic, refund amount ignoring discounts, reversed export pagination, and missing tests for new operations.
+- Saved the full review to `.tars/reviews/2026-12-15T15-58-44-logic.md` and `.json`.
+### Verification
+- Review validation completed successfully: 5 major findings, 0 dropped, 0 files not reviewed.

@@ -1,0 +1,12 @@
+**Do not merge.** Three blockers: order arguments are swapped, the order button is disabled for filled carts, and the price sort is inverted.
+
+standard review of branch `logic` against `main` · 4 files, +98 -7 · blocker 3 · major 2 · minor 1
+
+- **blocker** F1 `src/components/Cart.tsx:37` Name and email passed to placeOrder in the wrong order
+- **blocker** F2 `src/components/Cart.tsx:59` Order button disabled when the cart has items
+- **blocker** F3 `src/components/ProductList.tsx:27` Price sort direction is the opposite of its labels
+- **major** F4 `src/api.ts:22` Order request has no timeout
+- **major** F5 `src/components/Cart.tsx` New cart and sort behaviour has no test
+- **minor** F6 `src/components/Cart.tsx:19` Products fetched a second time for the cart
+
+Full review: `.tars/reviews/2026-12-15T16-00-23-logic.md`

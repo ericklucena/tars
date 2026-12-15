@@ -1,0 +1,14 @@
+**Do not merge.** Three blockers: the discount subtracts a flat amount, cancel accepts the wrong states, and export swaps page and size.
+
+standard review of branch `logic` against `main` · 2 files, +70 -1 · blocker 3 · major 4 · minor 1
+
+- **blocker** F1 `src/main/java/example/orders/OrderService.java:39` Cancel check is inverted
+- **blocker** F2 `src/main/java/example/orders/OrderService.java:63` Discount subtracts the percent as an amount
+- **blocker** F3 `src/main/java/example/orders/OrderService.java:81` Export passes page and size swapped
+- **major** F4 `src/main/java/example/orders/OrderController.java:72` Export takes page and size without a lower bound
+- **major** F5 `src/main/java/example/orders/OrderService.java` Ship, discount, refund and export have no tests
+- **major** F6 `src/main/java/example/orders/OrderService.java:70-74` Refund checks the status and writes it in two steps
+- **major** F7 `src/main/java/example/orders/OrderService.java:75-77` Refund pays the item sum, not the order total
+- **minor** F8 `src/main/java/example/orders/OrderService.java:80-81` Export repeats list
+
+Full review: `.tars/reviews/2026-12-15T15-54-09-logic.md`

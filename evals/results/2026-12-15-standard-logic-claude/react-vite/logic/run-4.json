@@ -1,0 +1,276 @@
+{
+  "schemaVersion": "1.2",
+  "tool": {
+    "name": "tars",
+    "version": "0.1.3"
+  },
+  "createdAt": "2026-12-15T15:59:27-06:00",
+  "level": "standard",
+  "target": {
+    "kind": "branch",
+    "label": "logic",
+    "branch": "logic",
+    "refs": {
+      "base": "main",
+      "head": "logic",
+      "baseSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "startSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "headSha": "9a88dce4115355f8806586303c9af7a115f36d3e"
+    },
+    "files": [
+      {
+        "path": "src/App.tsx",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 1,
+        "binary": false
+      },
+      {
+        "path": "src/api.ts",
+        "status": "modified",
+        "additions": 12,
+        "deletions": 1,
+        "binary": false
+      },
+      {
+        "path": "src/components/Cart.tsx",
+        "status": "added",
+        "additions": 64,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/components/ProductList.tsx",
+        "status": "modified",
+        "additions": 19,
+        "deletions": 5,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 4,
+      "additions": 98,
+      "deletions": 7
+    }
+  },
+  "context": {
+    "stacks": [
+      "react-vite"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/components.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/hooks.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/performance.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/security.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/tests.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/typescript.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "Four blockers: the order button is inverted, the order arguments are swapped, the total ignores quantity and the price sort runs backwards.",
+    "counts": {
+      "blocker": 4,
+      "major": 2,
+      "minor": 1,
+      "nit": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "Cart total ignores the quantity of each line",
+      "detail": "The reducer adds each product's price once per cart line. `CartLine` has a `quantity`, and `App.tsx` counts it, so two lamps at 25.00 show a total of 25.00 instead of 50.00 whenever a quantity is above 1. The customer is shown the wrong amount before paying.",
+      "location": {
+        "file": "src/components/Cart.tsx",
+        "startLine": 29,
+        "endLine": 29,
+        "side": "new"
+      },
+      "evidence": "return sum + (product?.priceCents ?? 0);",
+      "suggestion": {
+        "text": "Multiply the price by the line's quantity.",
+        "code": "return sum + (product?.priceCents ?? 0) * line.quantity;",
+        "original": "    return sum + (product?.priceCents ?? 0);"
+      },
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F2",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "Name and email are passed in the wrong order to placeOrder",
+      "detail": "`placeOrder` is declared as `(lines, email, name)`, but the caller passes `name` second and `email` third. The order request therefore sends the name as the email and the email as the name. Both are strings, so TypeScript does not catch it.",
+      "location": {
+        "file": "src/components/Cart.tsx",
+        "startLine": 37,
+        "endLine": 37,
+        "side": "new"
+      },
+      "evidence": "await placeOrder(cart, name, email);",
+      "suggestion": {
+        "text": "Pass the arguments in the declared order.",
+        "code": "await placeOrder(cart, email, name);",
+        "original": "      await placeOrder(cart, name, email);"
+      },
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F3",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "Place order button is disabled whenever the cart has items",
+      "detail": "`cart.length > 0` disables the button exactly when there is something to order, so a customer with a non-empty cart can never submit. It should be enabled when the cart is not empty, which is `cart.length === 0` as a disabled test.",
+      "location": {
+        "file": "src/components/Cart.tsx",
+        "startLine": 59,
+        "endLine": 59,
+        "side": "new"
+      },
+      "evidence": "<button type=\"submit\" disabled={sending || cart.length > 0}>",
+      "suggestion": {
+        "text": "Disable the button only while sending, or when the cart is empty.",
+        "code": "<button type=\"submit\" disabled={sending || cart.length === 0}>",
+        "original": "      <button type=\"submit\" disabled={sending || cart.length > 0}>"
+      },
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F4",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "Price sort runs in the opposite direction to its label",
+      "detail": "The default order is `low`, labelled \"Low to high\", but the comparator for every value other than `high` is `b - a`, which sorts from the highest price down. The `high` option sorts from the lowest price up. The list is wrong on first render and for both options.",
+      "location": {
+        "file": "src/components/ProductList.tsx",
+        "startLine": 26,
+        "endLine": 27,
+        "side": "new"
+      },
+      "evidence": "order === \"high\" ? a.priceCents - b.priceCents : b.priceCents - a.priceCents,",
+      "suggestion": {
+        "text": "Swap the two comparator branches so \"low\" sorts ascending.",
+        "code": "order === \"low\" ? a.priceCents - b.priceCents : b.priceCents - a.priceCents,",
+        "original": "  const sorted = [...products].sort((a, b) =>\n    order === \"high\" ? a.priceCents - b.priceCents : b.priceCents - a.priceCents,"
+      },
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F5",
+      "severity": "major",
+      "area": "performance",
+      "title": "placeOrder has no timeout",
+      "detail": "The `fetch` to `/api/orders` has no timeout and no abort signal. If the request never completes, `sending` stays true and the form stays stuck with no way to retry or recover. The existing `fetchProducts` also takes a signal, so this call is out of step with the module.",
+      "location": {
+        "file": "src/api.ts",
+        "startLine": 22,
+        "endLine": 22,
+        "side": "new"
+      },
+      "evidence": "const response = await fetch(\"/api/orders\", {",
+      "confidence": "high",
+      "rule": "baseline/performance#missing-timeout"
+    },
+    {
+      "id": "F6",
+      "severity": "major",
+      "area": "tests",
+      "title": "Cart, ordering and sort have no tests",
+      "detail": "The change adds the `Cart` component with the total, the order submit and the error path, and the price sort in `ProductList`. No test is added or changed in the branch. The existing `ProductList.test.tsx` has one product, so it cannot catch the sort direction. None of the four blockers above would fail a test.",
+      "location": {
+        "file": "src/components/Cart.tsx"
+      },
+      "evidence": "export function Cart({ cart, onOrdered }: Props) {",
+      "confidence": "high",
+      "rule": "baseline/tests#untested-change"
+    },
+    {
+      "id": "F7",
+      "severity": "minor",
+      "area": "performance",
+      "title": "Products are fetched a second time for the cart total",
+      "detail": "`Cart` calls `fetchProducts` on mount, although `ProductList` already fetches the same list on the same page. The cart needs the prices, so the data could come from one fetch passed down or from a shared hook, rather than a second request to the same endpoint.",
+      "location": {
+        "file": "src/components/Cart.tsx",
+        "startLine": 19,
+        "endLine": 19,
+        "side": "new"
+      },
+      "evidence": "fetchProducts(controller.signal)",
+      "related": [
+        {
+          "file": "src/components/ProductList.tsx",
+          "startLine": 17,
+          "endLine": 17,
+          "evidence": "fetchProducts(controller.signal)"
+        }
+      ],
+      "confidence": "high",
+      "rule": "baseline/performance#repeated-work"
+    }
+  ],
+  "verification": {
+    "ran": true,
+    "dropped": 0
+  },
+  "coverage": {
+    "notReviewed": []
+  },
+  "ticketAlignment": {
+    "status": "not-run"
+  },
+  "warnings": []
+}

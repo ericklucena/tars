@@ -1,0 +1,7 @@
+Completed the standard branch review and saved it to `.tars/reviews/2026-12-15T15-51-44-logic.md`.
+### Changes
+- Identified one blocker: export reverses page and size, so default export returns no orders.
+- Identified three major issues: invalid cancellation states, incorrect discount arithmetic, and missing tests for added order behavior.
+### Verification
+- Rechecked findings against changed code, repository pagination behavior, endpoint defaults, and existing tests.
+- Review validation completed successfully with 1 blocker and 3 major findings.

@@ -196,6 +196,16 @@ is not, and the options, so it can be picked up cold.
   code before stopping; say that a function whose test covers the normal path is a gap only at
   `medium` or above; or relax the cases (accept `low` gaps on tested code as other gaps).
 
+- **Logic bugs rated `major` (from the logic cases).** On `java-spring/logic` and
+  `react-vite/logic` (testing.md § Evaluation suite) Junie gave a matched seed its severity in 31%
+  of matches, Claude Code in 71%; many of Junie's were `major` for a `blocker`. With no other
+  blocker the verdict then reads "Fix before merging." instead of "Do not merge.". Look again after
+  a full run before changing the skill's severity table or wording.
+- **Rules cited that do not fit (from the logic cases).** Some findings no rule describes cite a
+  specific rule instead of `baseline/general` (a disabled order button as
+  `baseline/correctness#missing-empty-case`), so the reader may think a guideline backs them. The
+  scorer does not measure it on these cases beyond rule agreement. Same: measure again first.
+
 ## Open questions
 
 Decisions waiting on the user or on someone else.

@@ -1,0 +1,49 @@
+{
+  "description": "Ship, discount, refund and export orders.",
+  "expected": [
+    {
+      "id": "E1",
+      "severity": "blocker",
+      "file": "src/main/java/example/orders/OrderService.java",
+      "startLine": 39,
+      "endLine": 39,
+      "side": "new",
+      "evidence": "if (\"NEW\".equals(order.status()) || \"CANCELLED\".equals(order.status())) {",
+      "rules": ["baseline/general"],
+      "summary": "Shipped and refunded orders can be cancelled, though only placed ones may be."
+    },
+    {
+      "id": "E2",
+      "severity": "blocker",
+      "file": "src/main/java/example/orders/OrderService.java",
+      "startLine": 63,
+      "endLine": 63,
+      "side": "new",
+      "evidence": "order.total().subtract(BigDecimal.valueOf(percent))",
+      "rules": ["baseline/general"],
+      "summary": "The discount percentage is subtracted as an amount of money."
+    },
+    {
+      "id": "E3",
+      "severity": "blocker",
+      "file": "src/main/java/example/orders/OrderService.java",
+      "startLine": 75,
+      "endLine": 75,
+      "side": "new",
+      "evidence": "return order.items().stream()",
+      "rules": ["baseline/general"],
+      "summary": "The refund is the list price of the items, so a discounted order pays back more than was paid."
+    },
+    {
+      "id": "E4",
+      "severity": "blocker",
+      "file": "src/main/java/example/orders/OrderService.java",
+      "startLine": 81,
+      "endLine": 81,
+      "side": "new",
+      "evidence": "return orders.list(size, page);",
+      "rules": ["baseline/general"],
+      "summary": "Page and size are passed swapped."
+    }
+  ]
+}

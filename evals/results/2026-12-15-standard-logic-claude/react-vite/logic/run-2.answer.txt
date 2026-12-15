@@ -1,0 +1,12 @@
+**Do not merge.** Three blockers: order arguments swapped, Place order disabled whenever the cart has items, and the price sort is inverted.
+
+standard review of branch `logic` against `main` · 4 files, +98 -7 · blocker 3 · major 2 · minor 1
+
+- **blocker** F1 `src/components/Cart.tsx:37` placeOrder called with name and email swapped
+- **blocker** F2 `src/components/Cart.tsx:59` Place order button is disabled when the cart is not empty
+- **blocker** F3 `src/components/ProductList.tsx:27` Price sort direction is inverted
+- **major** F4 `src/components/Cart.tsx` New ordering, total and submit behaviour has no tests
+- **major** F5 `src/components/Cart.tsx:29` Cart total counts unknown products as zero
+- **minor** F6 `src/components/Cart.tsx:19` Products are fetched a second time by the cart
+
+Full review: `.tars/reviews/2026-12-15T15-57-37-logic.md`

@@ -1,0 +1,250 @@
+{
+  "schemaVersion": "1.2",
+  "tool": {
+    "name": "tars",
+    "version": "0.1.3"
+  },
+  "createdAt": "2026-12-15T15:57:37-06:00",
+  "level": "standard",
+  "target": {
+    "kind": "branch",
+    "label": "logic",
+    "branch": "logic",
+    "refs": {
+      "base": "main",
+      "head": "logic",
+      "baseSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "startSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "headSha": "9a88dce4115355f8806586303c9af7a115f36d3e"
+    },
+    "files": [
+      {
+        "path": "src/App.tsx",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 1,
+        "binary": false
+      },
+      {
+        "path": "src/api.ts",
+        "status": "modified",
+        "additions": 12,
+        "deletions": 1,
+        "binary": false
+      },
+      {
+        "path": "src/components/Cart.tsx",
+        "status": "added",
+        "additions": 64,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/components/ProductList.tsx",
+        "status": "modified",
+        "additions": 19,
+        "deletions": 5,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 4,
+      "additions": 98,
+      "deletions": 7
+    }
+  },
+  "context": {
+    "stacks": [
+      "react-vite"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/components.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/hooks.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/performance.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/security.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/tests.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/typescript.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "Three blockers: order arguments swapped, Place order disabled whenever the cart has items, and the price sort is inverted.",
+    "counts": {
+      "blocker": 3,
+      "major": 2,
+      "minor": 1,
+      "nit": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "placeOrder called with name and email swapped",
+      "detail": "`placeOrder` is declared as `(lines, email, name)`, but the call passes `name` in the `email` position and `email` in the `name` position. The request body therefore sends the customer's name as `email` and their email as `name` on every order. The change adds no test that would catch this.",
+      "location": {
+        "file": "src/components/Cart.tsx",
+        "startLine": 37,
+        "endLine": 37,
+        "side": "new"
+      },
+      "evidence": "await placeOrder(cart, name, email);",
+      "suggestion": {
+        "text": "Pass the arguments in the declared order.",
+        "code": "      await placeOrder(cart, email, name);",
+        "original": "      await placeOrder(cart, name, email);"
+      },
+      "confidence": "high",
+      "rule": "baseline/correctness#contract-change"
+    },
+    {
+      "id": "F2",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "Place order button is disabled when the cart is not empty",
+      "detail": "The condition `cart.length > 0` disables the button exactly when there is something to order, so a customer with items in the cart can never place the order. Only an empty cart, which the form should not offer, lets the button be used.",
+      "location": {
+        "file": "src/components/Cart.tsx",
+        "startLine": 59,
+        "endLine": 59,
+        "side": "new"
+      },
+      "evidence": "<button type=\"submit\" disabled={sending || cart.length > 0}>",
+      "suggestion": {
+        "text": "Disable the button only while sending, or when the cart is empty.",
+        "code": "      <button type=\"submit\" disabled={sending || cart.length === 0}>",
+        "original": "      <button type=\"submit\" disabled={sending || cart.length > 0}>"
+      },
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F3",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "Price sort direction is inverted",
+      "detail": "The select's \"Low to high\" option is `low`, but `low` takes the `b - a` branch, which sorts from high to low. The `high` option sorts from low to high. The default `low` state therefore shows the most expensive products first, which is the wrong order on the first page load.",
+      "location": {
+        "file": "src/components/ProductList.tsx",
+        "startLine": 27,
+        "endLine": 27,
+        "side": "new"
+      },
+      "evidence": "order === \"high\" ? a.priceCents - b.priceCents : b.priceCents - a.priceCents,",
+      "suggestion": {
+        "text": "Ascending when the order is `low`, descending when it is `high`.",
+        "code": "    order === \"low\" ? a.priceCents - b.priceCents : b.priceCents - a.priceCents,",
+        "original": "    order === \"high\" ? a.priceCents - b.priceCents : b.priceCents - a.priceCents,"
+      },
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F4",
+      "severity": "major",
+      "area": "tests",
+      "title": "New ordering, total and submit behaviour has no tests",
+      "detail": "The change adds the cart form, the order request, the total and the price sort, and none of it is covered by a test in the change. The two blockers above are the kind of defect a test of the sort order and of the submit flow would have caught.",
+      "location": {
+        "file": "src/components/Cart.tsx"
+      },
+      "evidence": "export function Cart({ cart, onOrdered }: Props) {",
+      "confidence": "high",
+      "rule": "baseline/tests#untested-change"
+    },
+    {
+      "id": "F5",
+      "severity": "major",
+      "area": "correctness",
+      "title": "Cart total counts unknown products as zero",
+      "detail": "A cart line whose product is not in `products` adds 0 to the total. That happens while the product list is still loading, or when the fetch fails, so the total shows a wrong amount with no note. The customer can then place an order for more than the displayed total.",
+      "location": {
+        "file": "src/components/Cart.tsx",
+        "startLine": 29,
+        "endLine": 29,
+        "side": "new"
+      },
+      "evidence": "return sum + (product?.priceCents ?? 0);",
+      "suggestion": {
+        "text": "Show the total only when every cart line has a known product, or show a loading state until then."
+      },
+      "confidence": "high",
+      "rule": "baseline/correctness#missing-empty-case"
+    },
+    {
+      "id": "F6",
+      "severity": "minor",
+      "area": "performance",
+      "title": "Products are fetched a second time by the cart",
+      "detail": "`ProductList` already fetches `fetchProducts` on mount, and `Cart` fetches the same list again to compute prices. Both requests run on the same page load and the response is not shared, so the same data is requested twice.",
+      "location": {
+        "file": "src/components/Cart.tsx",
+        "startLine": 19,
+        "endLine": 19,
+        "side": "new"
+      },
+      "evidence": "fetchProducts(controller.signal)",
+      "confidence": "high",
+      "rule": "baseline/performance#repeated-work"
+    }
+  ],
+  "verification": {
+    "ran": true,
+    "dropped": 0
+  },
+  "coverage": {
+    "notReviewed": []
+  },
+  "ticketAlignment": {
+    "status": "not-run"
+  },
+  "warnings": []
+}

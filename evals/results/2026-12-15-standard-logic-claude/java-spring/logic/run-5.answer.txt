@@ -1,0 +1,11 @@
+**Do not merge.** Cancel is inverted, discounts subtract points instead of percent, and refunds ignore discounts.
+
+standard review of branch `logic` against `main` · 2 files, +70 -1 · blocker 2 · major 3
+
+- **blocker** F1 `src/main/java/example/orders/OrderService.java:39-41` Cancel rejects NEW orders and allows SHIPPED and REFUNDED ones
+- **blocker** F2 `src/main/java/example/orders/OrderService.java:63` Discount subtracts the percent number from the total
+- **major** F3 `src/main/java/example/orders/OrderController.java:72` Export takes page and size without a lower bound
+- **major** F4 `src/main/java/example/orders/OrderService.java:46-78` Ship, discount, refund and export have no tests
+- **major** F5 `src/main/java/example/orders/OrderService.java:75-77` Refund amount is the item sum, not the amount paid
+
+Full review: `.tars/reviews/2026-12-15T15-55-57-logic.md`

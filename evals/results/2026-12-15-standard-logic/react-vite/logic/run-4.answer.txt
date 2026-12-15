@@ -1,0 +1,4 @@
+**Do not merge.** Ordering is disabled for nonempty carts, and totals ignore item quantities.
+- **blocker** F1 `src/components/Cart.tsx:59` Nonempty carts cannot be ordered
+- **major** F2 `src/components/Cart.tsx:29` Cart total ignores quantities
+Full review: `.tars/reviews/2026-12-15T16-02-08-logic.md`

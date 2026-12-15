@@ -1,0 +1,7 @@
+Review of branch `logic` against `main` completed and saved.
+### Changes
+- Identified one blocker: checkout is disabled for non-empty carts.
+- Identified major issues with cart total calculation, reversed price sorting, and missing tests for the new checkout behavior.
+- Saved the review to `.tars/reviews/2026-12-15T15-59-28-logic.md`.
+### Verification
+- Review validation completed successfully; 1 blocker and 3 major findings.

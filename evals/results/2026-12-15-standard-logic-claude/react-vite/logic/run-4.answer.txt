@@ -1,0 +1,13 @@
+**Do not merge.** Four blockers: the order button is inverted, the order arguments are swapped, the total ignores quantity and the price sort runs backwards.
+
+standard review of branch `logic` against `main` · 4 files, +98 -7 · blocker 4 · major 2 · minor 1
+
+- **blocker** F1 `src/components/Cart.tsx:29` Cart total ignores the quantity of each line
+- **blocker** F2 `src/components/Cart.tsx:37` Name and email are passed in the wrong order to placeOrder
+- **blocker** F3 `src/components/Cart.tsx:59` Place order button is disabled whenever the cart has items
+- **blocker** F4 `src/components/ProductList.tsx:26-27` Price sort runs in the opposite direction to its label
+- **major** F5 `src/api.ts:22` placeOrder has no timeout
+- **major** F6 `src/components/Cart.tsx` Cart, ordering and sort have no tests
+- **minor** F7 `src/components/Cart.tsx:19` Products are fetched a second time for the cart total
+
+Full review: `.tars/reviews/2026-12-15T15-59-27-logic.md`

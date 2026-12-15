@@ -1,0 +1,239 @@
+{
+  "schemaVersion": "1.2",
+  "tool": {
+    "name": "tars",
+    "version": "0.1.3"
+  },
+  "createdAt": "2026-12-15T16:03:01-06:00",
+  "level": "standard",
+  "target": {
+    "kind": "branch",
+    "label": "logic",
+    "branch": "logic",
+    "refs": {
+      "base": "main",
+      "head": "logic",
+      "baseSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "startSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "headSha": "9a88dce4115355f8806586303c9af7a115f36d3e"
+    },
+    "files": [
+      {
+        "path": "src/App.tsx",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 1,
+        "binary": false
+      },
+      {
+        "path": "src/api.ts",
+        "status": "modified",
+        "additions": 12,
+        "deletions": 1,
+        "binary": false
+      },
+      {
+        "path": "src/components/Cart.tsx",
+        "status": "added",
+        "additions": 64,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/components/ProductList.tsx",
+        "status": "modified",
+        "additions": 19,
+        "deletions": 5,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 4,
+      "additions": 98,
+      "deletions": 7
+    }
+  },
+  "context": {
+    "stacks": [
+      "react-vite"
+    ],
+    "sources": [
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/components.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/hooks.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/performance.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/security.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/tests.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/typescript.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/correctness.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/general.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/maintainability.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/performance.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/tests.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "Four blockers break cart submission, customer details, price sorting and totals.",
+    "counts": {
+      "blocker": 4,
+      "major": 0,
+      "minor": 0,
+      "nit": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "Cart total ignores item quantities",
+      "detail": "Each cart line contributes only one unit's price, even though CartLine includes quantity and adding an existing product increases that quantity. Cart totals are understated whenever a product is added more than once.",
+      "location": {
+        "file": "src/components/Cart.tsx",
+        "startLine": 29,
+        "endLine": 29,
+        "side": "new"
+      },
+      "evidence": "return sum + (product?.priceCents ?? 0);",
+      "suggestion": {
+        "text": "Multiply the unit price by the line quantity.",
+        "code": "return sum + (product?.priceCents ?? 0) * line.quantity;",
+        "original": "    return sum + (product?.priceCents ?? 0);"
+      },
+      "confidence": "high",
+      "rule": "baseline/general",
+      "related": [
+        {
+          "file": "src/types.ts",
+          "startLine": 7,
+          "endLine": 10,
+          "evidence": "export interface CartLine {\n  productId: string;\n  quantity: number;\n}"
+        }
+      ]
+    },
+    {
+      "id": "F2",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "Order name and email are sent in the wrong fields",
+      "detail": "The form passes name before email, but placeOrder's second and third parameters are email and name respectively. The request therefore sends the entered name as email and the entered email as name.",
+      "location": {
+        "file": "src/components/Cart.tsx",
+        "startLine": 37,
+        "endLine": 37,
+        "side": "new"
+      },
+      "evidence": "await placeOrder(cart, name, email);",
+      "suggestion": {
+        "text": "Pass the fields in the API function's declared order.",
+        "code": "await placeOrder(cart, email, name);",
+        "original": "      await placeOrder(cart, name, email);"
+      },
+      "confidence": "high",
+      "rule": "baseline/general",
+      "related": [
+        {
+          "file": "src/api.ts",
+          "startLine": 21,
+          "endLine": 21,
+          "evidence": "export async function placeOrder(lines: CartLine[], email: string, name: string): Promise<void> {"
+        }
+      ]
+    },
+    {
+      "id": "F3",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "Cart contents disable order submission",
+      "detail": "When the cart contains any item, this condition disables the Place order button. A nonempty cart is required to place an order, so the primary order flow cannot be submitted.",
+      "location": {
+        "file": "src/components/Cart.tsx",
+        "startLine": 59,
+        "endLine": 59,
+        "side": "new"
+      },
+      "evidence": "<button type=\"submit\" disabled={sending || cart.length > 0}>",
+      "suggestion": {
+        "text": "Disable submission when the cart is empty.",
+        "code": "<button type=\"submit\" disabled={sending || cart.length === 0}>",
+        "original": "      <button type=\"submit\" disabled={sending || cart.length > 0}>"
+      },
+      "confidence": "high",
+      "rule": "baseline/general"
+    },
+    {
+      "id": "F4",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "Price sort options produce the opposite order",
+      "detail": "The low option uses a descending comparator, while high uses an ascending comparator. Selecting either visible option therefore displays the opposite ordering from its label.",
+      "location": {
+        "file": "src/components/ProductList.tsx",
+        "startLine": 27,
+        "endLine": 27,
+        "side": "new"
+      },
+      "evidence": "order === \"high\" ? a.priceCents - b.priceCents : b.priceCents - a.priceCents,",
+      "suggestion": {
+        "text": "Use an ascending comparator for low and descending for high.",
+        "code": "order === \"low\" ? a.priceCents - b.priceCents : b.priceCents - a.priceCents,",
+        "original": "    order === \"high\" ? a.priceCents - b.priceCents : b.priceCents - a.priceCents,"
+      },
+      "confidence": "high",
+      "rule": "baseline/general"
+    }
+  ],
+  "verification": {
+    "ran": true,
+    "dropped": 0
+  },
+  "coverage": {
+    "notReviewed": []
+  },
+  "ticketAlignment": {
+    "status": "not-run"
+  },
+  "warnings": []
+}

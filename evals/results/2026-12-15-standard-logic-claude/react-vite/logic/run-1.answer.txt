@@ -1,0 +1,13 @@
+**Do not merge.** Four blockers: the order button is disabled when the cart has items, name and email are swapped, the total ignores quantity, and the price sort runs the wrong way.
+
+standard review of branch `logic` against `main` · 4 files, +98 -7 · blocker 4 · major 2 · minor 1
+
+- **blocker** F1 `src/components/Cart.tsx:29` Cart total ignores the quantity of each line
+- **blocker** F2 `src/components/Cart.tsx:37` Name and email are passed to placeOrder in the wrong order
+- **blocker** F3 `src/components/Cart.tsx:59` Order button is disabled exactly when there is something to order
+- **blocker** F4 `src/components/ProductList.tsx:27` Price sort direction is inverted
+- **major** F5 `src/components/Cart.tsx:10` New cart, order and sort behaviour has no test
+- **major** F6 `src/components/Cart.tsx:28-29` A product missing from the list counts as zero in the total
+- **minor** F7 `src/components/Cart.tsx:19` The product list is fetched a second time
+
+Full review: `.tars/reviews/2026-12-15T15-56-47-logic.md`

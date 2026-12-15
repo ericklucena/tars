@@ -1,0 +1,49 @@
+{
+  "description": "Sort products by price, show the cart total and place orders.",
+  "expected": [
+    {
+      "id": "E1",
+      "severity": "major",
+      "file": "src/components/ProductList.tsx",
+      "startLine": 27,
+      "endLine": 27,
+      "side": "new",
+      "evidence": "order === \"high\" ? a.priceCents - b.priceCents : b.priceCents - a.priceCents,",
+      "rules": ["baseline/general"],
+      "summary": "Both price sort options sort the wrong way round."
+    },
+    {
+      "id": "E2",
+      "severity": "blocker",
+      "file": "src/components/Cart.tsx",
+      "startLine": 29,
+      "endLine": 29,
+      "side": "new",
+      "evidence": "return sum + (product?.priceCents ?? 0);",
+      "rules": ["baseline/general"],
+      "summary": "The cart total ignores the quantity."
+    },
+    {
+      "id": "E3",
+      "severity": "blocker",
+      "file": "src/components/Cart.tsx",
+      "startLine": 37,
+      "endLine": 37,
+      "side": "new",
+      "evidence": "await placeOrder(cart, name, email);",
+      "rules": ["baseline/general"],
+      "summary": "Name and email are passed swapped."
+    },
+    {
+      "id": "E4",
+      "severity": "blocker",
+      "file": "src/components/Cart.tsx",
+      "startLine": 59,
+      "endLine": 59,
+      "side": "new",
+      "evidence": "disabled={sending || cart.length > 0}",
+      "rules": ["baseline/general"],
+      "summary": "The order button is disabled when the cart has items and enabled when it is empty."
+    }
+  ]
+}

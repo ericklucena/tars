@@ -1,0 +1,13 @@
+**Do not merge.** The order button is disabled when the cart has items, name and email are swapped in the order, the total ignores quantity, and the sort runs backwards.
+
+standard review of branch `logic` against `main` · 4 files, +98 -7 · blocker 4 · major 2 · minor 1
+
+- **blocker** F1 `src/components/Cart.tsx:29` Order total ignores the quantity of each line
+- **blocker** F2 `src/components/Cart.tsx:37` Name and email are passed in the wrong order
+- **blocker** F3 `src/components/Cart.tsx:59` Place order is disabled whenever the cart has items
+- **blocker** F4 `src/components/ProductList.tsx:27` Sort direction is the opposite of the labels
+- **major** F5 `src/api.ts:22` Order request has no timeout
+- **major** F6 `src/components/Cart.tsx:9` New cart, order and sort behavior has no tests
+- **minor** F7 `src/components/Cart.tsx:18` Products are fetched a second time for the cart
+
+Full review: `.tars/reviews/2026-12-15T15-58-33-logic.md`

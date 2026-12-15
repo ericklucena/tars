@@ -1,0 +1,6 @@
+**Do not merge.** Four blockers break cart submission, customer details, price sorting and totals.
+- **blocker** F1 `src/components/Cart.tsx:29` Cart total ignores item quantities
+- **blocker** F2 `src/components/Cart.tsx:37` Order name and email are sent in the wrong fields
+- **blocker** F3 `src/components/Cart.tsx:59` Cart contents disable order submission
+- **blocker** F4 `src/components/ProductList.tsx:27` Price sort options produce the opposite order
+Full review: `.tars/reviews/2026-12-15T16-03-01-logic.md`

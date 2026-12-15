@@ -327,6 +327,32 @@ Since step 2.9 the React cases' `src/App.tsx` renders the new component, so "nev
 not a fair finding, and `checkout` has an acceptable entry from the 2.8 baseline (the order
 button can be pressed again while an order is being placed, found in 5 of 5 runs).
 
+**Bugs no rule describes.** `java-spring/logic` and `react-vite/logic` each seed four logic
+bugs that no rule in any layer describes (inverted conditions, wrong formula, swapped
+arguments). Their `rules` are `baseline/general`; with no rule to take a severity from, it
+follows the skill's severity table. The baselines above do not include them, so compare full
+runs from here on with these two cases left out, or note that they are in.
+
+**Baseline for those two cases** (`evals/results/2026-12-15-standard-logic/` and
+`…-standard-logic-claude/`): `standard`, effort `low`, TARS 0.1.2 at `d8f0b64` plus the
+uncommitted cases, 5 runs per case, 20 of 20 saved.
+
+| | Junie, `gpt-6-luna` | Claude Code, `claude-haiku-5-5` |
+|---|---|---|
+| Recall | 88% (35/40) | 95% (38/40) |
+| Stable blockers | 6/7 | 7/7 |
+| Unmatched findings per run | 0.6 | 2.3 |
+| Severity exact | 31% | 71% |
+
+Junie's weakest seed is the swapped name and email, a mistake that needs a second file to see:
+2 of 5. Its unmatched findings are all missing tests. Claude Code's also include a missing
+request timeout, a second product fetch and unchecked negative paging; none was added to
+`acceptable`. Some runs cite a specific rule that does not fit instead of `baseline/general`
+(an inverted disabled condition as `baseline/correctness#missing-empty-case`). The review skill
+was not changed: recall is over the 70% target without being asked to look beyond the rules.
+The seeds are plain (a label or a message next to the code says what was meant), so this does
+not show how subtle logic bugs fare.
+
 ## MR description evaluation
 
 Measures `/tars-mr-describe` on branches with known ticket keys, test evidence and sections. The

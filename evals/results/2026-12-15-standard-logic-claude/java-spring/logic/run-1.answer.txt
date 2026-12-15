@@ -1,0 +1,16 @@
+**Do not merge.** Three blockers: cancel is inverted, discounts subtract points instead of percent, export swaps page and size.
+standard review of branch `logic` against `main` · 2 files, +70 -1 · blocker 3 · major 3
+
+- **blocker** F1 `src/main/java/example/orders/OrderService.java:39-40` Cancel accepts the wrong statuses and refuses placed orders
+- **blocker** F2 `src/main/java/example/orders/OrderService.java:63` Discount subtracts the percent as an amount
+- **blocker** F3 `src/main/java/example/orders/OrderService.java:81` Export passes size and page to the repository in the wrong order
+- **major** F4 `src/main/java/example/orders/OrderService.java:55` Ship, discount, refund and export have no tests
+- **major** F5 `src/main/java/example/orders/OrderService.java:71-74` Two concurrent refunds can both pass the status check
+- **major** F6 `src/main/java/example/orders/OrderService.java:75-77` Refund amount ignores the discounted total
+
+Full review: `.tars/reviews/2026-12-15T15-51-36-logic.md`
+
+Notes on the run:
+- The review covered the branch `logic` against `main`, the one commit `73b3ea1`. All 19 guideline files were read, and all 71 changed lines were reviewed.
+- I checked each finding against the source. None were dropped. F6 is medium confidence because it depends on whether `order.total()` is the amount the customer paid.
+- F1 is the one with a failing test: the existing `cancelMarksAPlacedOrderCancelled` will fail on this branch. I did not run the test suite, since I can't build the project here.
