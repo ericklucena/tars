@@ -1,6 +1,7 @@
 ---
 name: tars-onboarding-guide
 description: "Writes an onboarding guide for the whole repository in a fixed structure (what it does, how to run, how to test, architecture with a component diagram, conventions, where to start), grounded in the code, and saves it under .tars/onboarding/. Use for /tars-onboard."
+argument-hint: "(no text needed)"
 ---
 
 # TARS onboarding guide

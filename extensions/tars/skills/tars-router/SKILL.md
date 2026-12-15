@@ -1,6 +1,7 @@
 ---
 name: tars-router
 description: "Routes what the user typed after /tars to the TARS command that does it, shows the command list, or answers in TARS's voice. Use for /tars."
+argument-hint: "[help | status | setting value | what you want]"
 ---
 
 # TARS router

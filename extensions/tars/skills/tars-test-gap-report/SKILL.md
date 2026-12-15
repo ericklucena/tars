@@ -1,6 +1,7 @@
 ---
 name: tars-test-gap-report
 description: "Finds changed or risky code that no test reaches, ranks it by risk, suggests the tests to write in the project's own style, and saves a validated report under .tars/test-gaps/. Use for /tars-test-gaps."
+argument-hint: "[worktree|branch|<range>] [against <base>] [what to look at first]"
 ---
 
 # TARS test gaps
