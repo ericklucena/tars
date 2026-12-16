@@ -69,7 +69,17 @@ test("the routing rules are written: help, config, tie, no fit", () => {
 });
 
 test("no command word is also a setting name", () => {
-  const words = ["review", "describe", "mr", "test-gaps", "diagram", "explain", "onboard", "grill"];
+  const words = [
+    "review",
+    "fix",
+    "describe",
+    "mr",
+    "test-gaps",
+    "diagram",
+    "explain",
+    "onboard",
+    "grill",
+  ];
   const settings = ["humor", "level", "renderers", "status", "reset", "unset"];
   assert.deepEqual(
     words.filter((w) => settings.includes(w)),

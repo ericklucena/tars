@@ -296,6 +296,13 @@ embed them.
   - Closed 2026-12-15: built as proposed; the validator needed no change. The Junie IDE runs of
     `/tars-explain` and `/tars-grill` with no text and of `/tars-onboard` are still to do (E46).
 
+- [x] **3.15 `/tars-fix` (M, spec).** A skill and a `finding` script: `/tars-fix F2` reads the
+  finding from the newest saved review (or a named one), relocates its evidence in the code,
+  checks it still holds, shows the change and edits only after a yes, then runs the nearest
+  tests (R10). One finding per call; the saved review is not changed.
+  - Closed 2026-12-15: built as agreed, with the router's leading word `fix` counting only when a
+    finding id follows. Hand runs are E48 and E49; `/tars fix` in Junie is in Housekeeping.
+
 ## Housekeeping
 
 Closed items, newest first.

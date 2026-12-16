@@ -54,6 +54,20 @@ function memo<K, V>(fn: (key: K) => Promise<V>, keyOf: (key: K) => string): (key
 }
 
 /**
+ * The text of `<root>/<path>` as it is on disk; null when it cannot be read or its real path,
+ * symbolic links resolved, leaves the project.
+ */
+export async function fileOnDisk(root: string, path: string): Promise<string | null> {
+  try {
+    const [real, base] = await Promise.all([realpath(join(root, path)), realpath(root)]);
+    if (!real.startsWith(base + sep)) return null;
+    return await readFile(real, "utf8");
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Reads from git and the working tree. `new` is the file on disk for a `worktree` target and
  * the file at `headSha` otherwise; `old` is the file at `baseSha`, under its old name for a
  * rename. `<rev>:./<path>` makes git read the path from the project root, which may be a
@@ -63,16 +77,6 @@ function memo<K, V>(fn: (key: K) => Promise<V>, keyOf: (key: K) => string): (key
 export function gitSource(target: Target): CodeSource {
   const { root, refs } = target;
   const byPath = new Map(target.files.map((f) => [f.path, f]));
-
-  async function onDisk(path: string): Promise<string | null> {
-    try {
-      const [real, base] = await Promise.all([realpath(join(root, path)), realpath(root)]);
-      if (!real.startsWith(base + sep)) return null;
-      return await readFile(real, "utf8");
-    } catch {
-      return null;
-    }
-  }
 
   const hunks = memo(
     async (file: ChangedFile) => {
@@ -88,7 +92,7 @@ export function gitSource(target: Target): CodeSource {
         const name = byPath.get(path)?.oldPath ?? path;
         return (await gitTry(root, ["cat-file", "blob", `${refs.baseSha}:./${name}`])) ?? null;
       }
-      if (target.kind === "worktree") return onDisk(path);
+      if (target.kind === "worktree") return fileOnDisk(root, path);
       return (await gitTry(root, ["cat-file", "blob", `${refs.headSha}:./${path}`])) ?? null;
     },
     ([path, side]) => `${side}\0${path}`,

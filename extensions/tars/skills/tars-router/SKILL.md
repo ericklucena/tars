@@ -19,7 +19,8 @@ Read the text the user typed after the command, if any. Take the first rule that
    `unset`, or is "set <setting> …". Use the `tars-config` skill with the text unchanged. No
    routing line.
 3. **A leading command word:** the text starts with `review`, `describe` or `mr`, `test-gaps`,
-   `diagram`, `explain`, `onboard` or `grill`, or with a full call (`/tars-review`).
+   `diagram`, `explain`, `onboard` or `grill`, or with a full call (`/tars-review`). `fix`
+   counts only when a finding id such as `F2` follows.
    Route to that command with the rest of the text.
 4. **Free text that fits one command by meaning:** route to it with the whole text.
 5. **Free text that fits two commands equally:** ask `Do you want <a> or <b>?`, with the command
@@ -32,6 +33,7 @@ Read the text the user typed after the command, if any. Take the first rule that
 | Call (also the skill name, without the slash) | Fits |
 |---|---|
 | `/tars-review` | review, check or critique my change, branch, diff or commit range |
+| `/tars-fix` | fix or address a finding of a saved review; not a bug with no review finding |
 | `/tars-mr-describe` | write or draft a merge request or pull request description |
 | `/tars-test-gaps` | what is untested, missing tests, what to test |
 | `/tars-diagram` | draw, diagram, sequence, C4, ER |
@@ -59,6 +61,7 @@ TARS commands. Run /tars <what you want>, or the command itself.
 /tars status                 settings, stacks and guidelines in effect
 /tars humor 60               change a setting
 /tars-review [quick|standard|deep] [branch]   review a change
+/tars-fix <id>               fix one finding of the last review
 /tars-mr-describe [branch]   draft a merge request description
 /tars-test-gaps [branch]     code that no test reaches
 /tars-diagram <what>         a Mermaid diagram of the code

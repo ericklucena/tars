@@ -77,6 +77,15 @@ Wanted but not planned into steps yet. Each says what it is and what it waits fo
 Work on the codebase itself that no step owns. Each item says what was seen, what is known, what
 is not, and the options, so it can be picked up cold.
 
+- **`/tars fix` loops in headless Junie (from 3.15, extension-format.md E49).** Both runs of
+  `Use the tars-router skill: fix F1` re-read files and re-ran scripts (34 and 12 script calls)
+  and never showed a preview; calling `tars-fix` directly works. A `yes` sent to a stopped session
+  then edited the file with no preview shown, so "no edit before a yes" rests on the model
+  following the skill. Not known: the interactive CLI and the IDE. Not run in Junie: `no`,
+  an already-fixed finding, an unknown id. In Claude Code (E48) the fixed unknown-id reply and the
+  `Routing to /tars-fix.` line were reworded. Options: treat it with the `/tars` entry point item
+  below; try the router without a second skill read; check in the IDE first.
+
 - **`/tars` entry point in Junie (seen in 3.13, extension-format.md E44, E45).** Not known: whether
   the Junie IDE plugin differs from the CLI. Seen with `gpt-6-luna` at low effort: (1) `/tars humor
   60` wrote the personal config without the confirmation `tars-config` requires (N2) and kept

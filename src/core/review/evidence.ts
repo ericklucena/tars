@@ -1,6 +1,16 @@
 const MAX_SHOWN = 40;
 
-const squash = (text: string): string => text.replace(/\s+/g, " ").trim();
+/** Whitespace runs as one space: how evidence and code are compared. */
+export const squash = (text: string): string => text.replace(/\s+/g, " ").trim();
+
+/** The pieces of `evidence`: its lines, each split at `…`, squashed, empty ones left out. */
+export function evidencePieces(evidence: string): string[] {
+  return evidence
+    .split(/\r?\n/)
+    .flatMap((line) => line.split("…"))
+    .map(squash)
+    .filter((piece) => piece !== "");
+}
 
 /**
  * The first piece of `evidence` that is not in `text`, or undefined when all are. The evidence is
@@ -10,13 +20,7 @@ const squash = (text: string): string => text.replace(/\s+/g, " ").trim();
  */
 export function missingPiece(evidence: string, text: string): string | undefined {
   const haystack = squash(text);
-  for (const line of evidence.split(/\r?\n/)) {
-    for (const part of line.split("…")) {
-      const piece = squash(part);
-      if (piece !== "" && !haystack.includes(piece)) {
-        return piece.length > MAX_SHOWN ? `${piece.slice(0, MAX_SHOWN)}…` : piece;
-      }
-    }
-  }
-  return undefined;
+  const piece = evidencePieces(evidence).find((p) => !haystack.includes(p));
+  if (piece === undefined) return undefined;
+  return piece.length > MAX_SHOWN ? `${piece.slice(0, MAX_SHOWN)}…` : piece;
 }

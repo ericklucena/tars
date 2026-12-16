@@ -85,6 +85,7 @@ TARS is named after the robot in *Interstellar*, and talks like it.
 | R7 | Respect `review.ignore`. Large diffs are split by file or area. Anything not reviewed is listed in the output, never skipped silently. |
 | R8 | Posting to GitLab is idempotent: re-running on the same MR updates TARS's earlier comments instead of duplicating them. |
 | R9 | At `deep`, check the change against the ticket when T3 is available, otherwise record that the check was skipped. |
+| R10 | `/tars-fix <id>` fixes one finding of a saved review. It checks the finding against the code, shows the change and edits only after a yes (N2). It never commits, switches branch or changes the saved review. |
 
 ### Severities and confidence
 

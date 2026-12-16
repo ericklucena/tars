@@ -19,6 +19,7 @@ You choose how dry ([Voice](#voice)).
 | [`/tars-diagram`](#diagrams) | A Mermaid diagram (sequence, component, C4 or ER) drawn from the code | `.tars/diagrams/` |
 | [`/tars-explain`](#explain-code) | An explanation of a path or topic: purpose, entry points, flow, dependencies, gotchas | `.tars/explain/` |
 | [`/tars-onboard`](#onboarding-guide) | A guide to the whole repository for someone new | `.tars/onboarding/` |
+| [`/tars-fix`](#fix-a-finding) | A fix for one review finding, shown before anything is edited | your code, after a yes |
 | [`/tars-grill`](#brainstorm-with-an-interview) | An interview that sharpens an idea or a plan, ending in decisions, open questions and next steps | chat; `.tars/brainstorm/` when long |
 
 Everything works on a local repository. Nothing is sent to a merge request or a ticket tracker:
@@ -141,6 +142,18 @@ if you add `html` to `review.renderers`, an `.html` page to open in a browser (T
 nothing). Files named `<timestamp>-<target>.<ext>`.
 
 Files matching `review.ignore` (by default generated code, lock files and `dist`) are left out.
+
+## Fix a finding
+
+```
+/tars-fix F2
+/tars-fix F2 keep the public signature
+```
+
+The id comes from the review. TARS takes the newest saved review (or the one you name), checks
+that the finding still holds, shows the change as a diff with the test command it will run, and
+asks `Apply this change?`. It edits nothing before a yes and never commits. The saved review stays
+as it was: run `/tars-review` again to see what is left.
 
 ## Merge request description
 

@@ -93,12 +93,12 @@ the steps in [plan.md](plan.md) create them.
 | | |
 |---|---|
 | Schema | `schemas/review.v1.json`, `schemas/review-draft.v1.json` |
-| Code | `src/core/review/`, `src/bin/review.ts`, `src/bin/scope.ts`, `src/core/glob.ts` |
+| Code | `src/core/review/`, `src/bin/review.ts`, `src/bin/scope.ts`, `src/core/glob.ts`; fixing a finding: `src/bin/finding.ts` |
 | Renderers (chat, Markdown, HTML) and shared Markdown and HTML helpers | `src/core/review/render/` (the not-reviewed and sources sections, shared with test gaps, are in `src/core/review/render/sections.ts`), `src/core/markdown.ts`, `src/core/html.ts` |
-| Skill | `extensions/tars/skills/tars-review/SKILL.md`, `src/dev/docs/review-skill.test.ts` |
+| Skill | `extensions/tars/skills/tars-review/SKILL.md`, `src/dev/docs/review-skill.test.ts`; `/tars-fix`: `extensions/tars/skills/tars-fix/SKILL.md`, `src/dev/docs/fix-skill.test.ts` |
 | The five `deep` specialists | `extensions/tars/agents/`, `src/core/review/specialists.ts`, `src/dev/docs/agents.test.ts` |
 | Test vectors and expected renderer outputs | `src/core/review/vectors/`, `src/core/review/render/expected/` |
-| Guidelines | [architecture.md](guidelines/architecture.md) § Review schema, § The review draft, § The review script and § Review scope, [product.md](guidelines/product.md) § Severities and confidence, R1–R5 |
+| Guidelines | [architecture.md](guidelines/architecture.md) § Review schema, § The review draft, § The review script and § Review scope, § Fixing a finding, [product.md](guidelines/product.md) § Severities and confidence, R1–R5, R10 |
 
 ### Diagrams
 

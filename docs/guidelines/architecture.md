@@ -478,6 +478,7 @@ nothing and runs no script. It takes the first of these that matches:
    routing line.
 3. **A leading command word** (`review`, `describe` or `mr`, `test-gaps`, `diagram`, `explain`,
    `onboard`, `grill`, or a full call such as `/tars-review`): the skill of that name, with the rest of the text.
+   `fix` counts only when a finding id follows, so "fix the login bug" is not `/tars-fix`.
 4. **Free text that fits one command by meaning:** that command's skill, with the whole text.
 5. **Free text that fits two commands equally:** one question, `Do you want <a> or <b>?`, and
    nothing runs.
@@ -497,6 +498,7 @@ TARS commands. Run /tars <what you want>, or the command itself.
 /tars status                 settings, stacks and guidelines in effect
 /tars humor 60               change a setting
 /tars-review [quick|standard|deep] [branch]   review a change
+/tars-fix <id>               fix one finding of the last review
 /tars-mr-describe [branch]   draft a merge request description
 /tars-test-gaps [branch]     code that no test reaches
 /tars-diagram <what>         a Mermaid diagram of the code
@@ -1068,6 +1070,74 @@ stopped, taking it for an unavailable skill.
 warning line and the `Ran standard:` line when they apply; after it, at most one line under the
 voice rules and none when there is a blocker. Warnings are not repeated: the block lists them.
 With `chat` not in `review.renderers`: `Review saved: <file>` and the counts.
+
+## Fixing a finding
+
+`/tars-fix <id> [review file] [instruction]` (R10, the `tars-fix` skill) fixes one finding of a
+saved review. `<id>` is `F2` or `f2`. The review file is a path under `.tars/reviews/` or a file
+name; without it the newest review is used. The rest of the text says how the user wants it fixed.
+
+The skill gets the finding from the `finding` script, loads the project context, and checks that
+the finding still holds: it reads the code, the `related` places, the callers and the cited rule.
+`suggestion` is a starting point, never pasted unread. Then it replies with the preview and waits:
+
+````
+<id> · <severity> · <title>
+<review file>
+
+<one or two lines: what changes and why>
+
+```diff
+<every edit>
+```
+
+Then I run: <test command, or "no tests found">
+Apply this change?
+````
+
+It edits nothing before a yes (N2), and a run that cannot ask ends at the preview. After a yes it
+makes exactly those edits and runs the command shown; anything more, a repair included, needs a
+new preview. A test is added or adjusted, as part of the preview, when the finding is wrong
+behaviour and a test file for that code exists. It does not commit, switch branch, revert on its
+own or change the saved review. The final reply is at most 6 lines.
+
+Fixed replies:
+
+| Case | Reply |
+|---|---|
+| No id | `Which finding? /tars-fix <id>`, then one `- <severity> <id> <file> <title>` line per finding, then `Review: <file>` |
+| Several ids | `TARS fixes one finding per call: /tars-fix <first id>` |
+| Script exit 2 | `TARS: <first line of stderr>` |
+| Evidence not found, another branch checked out | `TARS: <id> is not in this code. The review is of <reviewed>; you are on <current>.` |
+| Finding wrong or already fixed | `Not changed: <one or two lines why>.` |
+| User says no | `Not changed.` |
+
+When the evidence is not found on the reviewed branch itself, the model judges whether the problem
+is still there: an earlier fix may have touched the lines.
+
+### The `finding` script
+
+`node ../../scripts/finding.mjs [--project <dir>] [--id F2] [--review <file>]` (`src/bin/finding.ts`,
+`src/core/review/finding.ts`). It writes nothing and needs no config.
+
+- **The review.** With `--review`, a path or a file name in `.tars/reviews/`; `.json`, `.md`,
+  `.html` or no extension mean the `.json`, and its real path must be inside that folder. Without
+  it, the one with the latest `createdAt`. Ids differ between reviews, so a newest file (by name)
+  that cannot be read is an error, never skipped for an older one.
+- **Exit 0:** one JSON line with `review` (`file`, `createdAt`, `level`, `label`), `branch`
+  (`reviewed`, `current`; each null when there is none) and, with `--id`, `finding` as saved and
+  `place`; without `--id`, `findings` (`id`, `severity`, `file`, `title`).
+- **`place.state`**, from the working tree, compared with whitespace collapsed:
+  `removed-code` (the finding is on the old side; nothing is checked), `missing` (no such file, or
+  it links out of the project), `changed` (a piece of the evidence is not in the file), `file` (no
+  lines), `current` (the first evidence piece starts inside the lines) or `moved` (otherwise;
+  `startLine` is the occurrence nearest the old one, `endLine` keeps the length, within the
+  file). `current` and `moved` carry `startLine` and `endLine`.
+- **Exit 2:** `finding: <message>`: `no review in .tars/reviews/; run /tars-review first`,
+  `review not found: <given>`, `the review must be inside .tars/reviews/: <given>`,
+  `not a TARS review this version can read: <file>`,
+  `no finding <id> in <file> (findings: F1, F2)`, `<file> has no findings`,
+  `--project is not a directory: <dir>`, or an option error.
 
 ## MR description
 

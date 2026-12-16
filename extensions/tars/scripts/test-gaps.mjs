@@ -16358,18 +16358,18 @@ function memo(fn, keyOf2) {
     return hit;
   };
 }
+async function fileOnDisk(root, path) {
+  try {
+    const [real, base] = await Promise.all([realpath3(join9(root, path)), realpath3(root)]);
+    if (!real.startsWith(base + sep2)) return null;
+    return await readFile6(real, "utf8");
+  } catch {
+    return null;
+  }
+}
 function gitSource(target) {
   const { root, refs } = target;
   const byPath3 = new Map(target.files.map((f) => [f.path, f]));
-  async function onDisk(path) {
-    try {
-      const [real, base] = await Promise.all([realpath3(join9(root, path)), realpath3(root)]);
-      if (!real.startsWith(base + sep2)) return null;
-      return await readFile6(real, "utf8");
-    } catch {
-      return null;
-    }
-  }
   const hunks = memo(
     async (file) => {
       const paths = [file.path, ...file.oldPath ? [file.oldPath] : []].map(literal);
@@ -16383,7 +16383,7 @@ function gitSource(target) {
         const name = byPath3.get(path)?.oldPath ?? path;
         return await gitTry(root, ["cat-file", "blob", `${refs.baseSha}:./${name}`]) ?? null;
       }
-      if (target.kind === "worktree") return onDisk(path);
+      if (target.kind === "worktree") return fileOnDisk(root, path);
       return await gitTry(root, ["cat-file", "blob", `${refs.headSha}:./${path}`]) ?? null;
     },
     ([path, side]) => `${side}\0${path}`
@@ -16415,17 +16415,14 @@ function targetOptions(values) {
 // src/core/review/evidence.ts
 var MAX_SHOWN2 = 40;
 var squash = (text) => text.replace(/\s+/g, " ").trim();
+function evidencePieces(evidence) {
+  return evidence.split(/\r?\n/).flatMap((line) => line.split("\u2026")).map(squash).filter((piece) => piece !== "");
+}
 function missingPiece(evidence, text) {
   const haystack = squash(text);
-  for (const line of evidence.split(/\r?\n/)) {
-    for (const part of line.split("\u2026")) {
-      const piece = squash(part);
-      if (piece !== "" && !haystack.includes(piece)) {
-        return piece.length > MAX_SHOWN2 ? `${piece.slice(0, MAX_SHOWN2)}\u2026` : piece;
-      }
-    }
-  }
-  return void 0;
+  const piece = evidencePieces(evidence).find((p) => !haystack.includes(p));
+  if (piece === void 0) return void 0;
+  return piece.length > MAX_SHOWN2 ? `${piece.slice(0, MAX_SHOWN2)}\u2026` : piece;
 }
 
 // src/core/review/check.ts
