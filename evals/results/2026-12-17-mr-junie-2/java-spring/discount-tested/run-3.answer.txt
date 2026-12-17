@@ -1,0 +1,6 @@
+**MR description drafted.** feat · SHOP-142 · risk medium
+Title: `SHOP-142 feat: Add discount codes at checkout`
+branch `feature/SHOP-142-discount-codes` against `main` · 4 files, +121 -0
+Full form: Summary, Approach, Reviewer guide, How it was tested, Risk and rollback
+Draft: `.tars/mr/2026-12-17T15-12-29-feature-shop-142-discount-codes.md`
+The reason for this change is not in the commits, the branch or your note. To add it: /tars-mr-describe <the reason>.

@@ -1,0 +1,6 @@
+**MR description drafted.** fix · SHOP-90 · risk medium
+Title: `SHOP-90 fix: Cap the order list page size at 50`
+branch `SHOP-90-page-size` against `main` · 1 file, +1 -1
+Full form: Summary, Approach, Reviewer guide, How it was tested, Risk and rollback
+No evidence of testing found.
+Draft: `.tars/mr/2026-12-17T15-12-03-shop-90-page-size.md`

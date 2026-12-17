@@ -1,0 +1,11 @@
+**MR description drafted.** fix · SHOP-90 · risk low
+Title: `SHOP-90 fix: Cap order page size at 50`
+branch `SHOP-90-page-size` against `main` · 1 file, +1 -1
+Short form: Summary, How it was tested, Risk and rollback
+No evidence of testing found.
+Draft: `.tars/mr/2026-12-17T15-14-18-shop-90-page-size.md`
+### Changes
+- Drafted the MR description for the branch.
+- Saved the generated description at `.tars/mr/2026-12-17T15-14-18-shop-90-page-size.md`.
+### Verification
+- The MR description script completed successfully; no testing evidence was found.

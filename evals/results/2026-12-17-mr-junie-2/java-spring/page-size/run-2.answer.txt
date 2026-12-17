@@ -1,0 +1,7 @@
+Drafted a merge request description for the current branch.
+### Changes
+- Described the order page-size cap of 50 and its motivation.
+- Saved the generated MR description at `.tars/mr/2026-12-17T15-14-44-shop-90-page-size.md`.
+### Verification
+- The MR description script completed successfully.
+- No test evidence was found for the branch.

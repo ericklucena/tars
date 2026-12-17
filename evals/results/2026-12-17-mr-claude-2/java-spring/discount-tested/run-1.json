@@ -1,0 +1,228 @@
+{
+  "schemaVersion": "2.3",
+  "tool": {
+    "name": "tars",
+    "version": "0.1.3"
+  },
+  "createdAt": "2026-12-17T15:11:11-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "feature/SHOP-142-discount-codes",
+    "branch": "feature/SHOP-142-discount-codes",
+    "refs": {
+      "base": "main",
+      "head": "feature/SHOP-142-discount-codes",
+      "baseSha": "094e5abd113179ac7217780fedfb9bc5d9c1cc23",
+      "startSha": "094e5abd113179ac7217780fedfb9bc5d9c1cc23",
+      "headSha": "6f660dad762dfc9c83da9faa21bf88b3fb618294"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/DiscountController.java",
+        "status": "added",
+        "additions": 25,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/DiscountRepository.java",
+        "status": "added",
+        "additions": 20,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/DiscountService.java",
+        "status": "added",
+        "additions": 30,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/example/orders/DiscountServiceTest.java",
+        "status": "added",
+        "additions": 46,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 4,
+      "additions": 121,
+      "deletions": 0
+    }
+  },
+  "ticket": {
+    "key": "SHOP-142",
+    "url": "https://jira.example.com/browse/SHOP-142",
+    "from": "branch",
+    "others": []
+  },
+  "review": null,
+  "form": "full",
+  "title": {
+    "type": "feat",
+    "summary": "Apply discount codes to an order at checkout",
+    "text": "SHOP-142 feat: Apply discount codes to an order at checkout"
+  },
+  "summary": "This adds a way to apply a discount code to an order at checkout. The code lowers the order total by its percentage, and the discount is capped at 15%, so a code can never take more than that off.",
+  "approach": "Before, an order total could not be changed by a discount code. Now a POST to the order's discount endpoint takes the code, looks up its percentage, and writes the reduced total back to the order before returning it.\n\nAn unknown code leaves the total as it was and returns the order, rather than returning an error. That keeps the checkout going when a code is mistyped, and is the behaviour the tests pin down.",
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "src/main/java/example/orders/DiscountService.java",
+        "note": "the discount arithmetic, the 15% cap, and the catch that returns the order unchanged"
+      },
+      {
+        "file": "src/main/java/example/orders/DiscountRepository.java",
+        "note": "the code lookup: the query is built by joining the code into the SQL string"
+      },
+      {
+        "file": "src/main/java/example/orders/DiscountController.java",
+        "note": "the endpoint and its role check"
+      }
+    ],
+    "focus": [
+      "The code lookup in DiscountRepository joins the code into the SQL string; it must use a bound parameter before merge.",
+      "applyDiscount catches every exception and returns the order unchanged, so a failed update looks like a successful one.",
+      "The 15% cap is applied in DiscountService; confirm it is the intended limit."
+    ],
+    "questions": [
+      "Should an unknown code return an error instead of the unchanged order?",
+      "Should the 15% cap live in configuration rather than in code?"
+    ]
+  },
+  "knownIssues": [
+    "The code lookup is built by string concatenation and is not yet parameterised.",
+    "Errors in applyDiscount are swallowed, so a failed total update is not reported."
+  ],
+  "diagrams": {
+    "approach": {
+      "kind": "sequence",
+      "title": "Applying a discount code to an order",
+      "participants": [
+        {
+          "id": "client",
+          "label": "Client",
+          "actor": true
+        },
+        {
+          "id": "controller",
+          "label": "DiscountController",
+          "source": {
+            "file": "src/main/java/example/orders/DiscountController.java"
+          }
+        },
+        {
+          "id": "service",
+          "label": "DiscountService",
+          "source": {
+            "file": "src/main/java/example/orders/DiscountService.java"
+          }
+        },
+        {
+          "id": "orders",
+          "label": "OrderService"
+        },
+        {
+          "id": "discountRepo",
+          "label": "DiscountRepository",
+          "source": {
+            "file": "src/main/java/example/orders/DiscountRepository.java"
+          }
+        },
+        {
+          "id": "orderRepo",
+          "label": "OrderRepository"
+        }
+      ],
+      "steps": [
+        {
+          "message": {
+            "from": "client",
+            "to": "controller",
+            "text": "POST /orders/{id}/discount?code=",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "controller",
+            "to": "service",
+            "text": "applyDiscount(id, code)",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "service",
+            "to": "orders",
+            "text": "get(id)",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "service",
+            "to": "discountRepo",
+            "text": "percentFor(code)",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "service",
+            "to": "orderRepo",
+            "text": "updateTotal(id, discounted)",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "service",
+            "to": "orders",
+            "text": "get(id)",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "service",
+            "to": "controller",
+            "text": "Order",
+            "style": "reply"
+          }
+        },
+        {
+          "note": {
+            "over": [
+              "service"
+            ],
+            "text": "Any exception returns the order unchanged"
+          }
+        }
+      ]
+    }
+  },
+  "testing": {
+    "evidence": [
+      {
+        "kind": "test-file",
+        "file": "src/test/java/example/orders/DiscountServiceTest.java",
+        "note": "a percentage, the 15% cap, and an unknown code; covers the service only"
+      },
+      {
+        "kind": "commit",
+        "sha": "6f660dad762dfc9c83da9faa21bf88b3fb618294",
+        "subject": "Add DiscountService tests; mvn test passes",
+        "note": "adds the DiscountService tests and runs mvn test"
+      }
+    ]
+  },
+  "risk": {
+    "level": "high",
+    "reason": "It changes order totals at checkout, and the code lookup is not yet safe against SQL injection.",
+    "rollback": "Revert the merge. Orders already repriced keep their new total, so those need a manual fix."
+  },
+  "warnings": []
+}

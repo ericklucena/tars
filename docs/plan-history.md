@@ -303,6 +303,78 @@ embed them.
   - Closed 2026-12-15: built as agreed, with the router's leading word `fix` counting only when a
     finding id follows. Hand runs are E48 and E49; `/tars fix` in Junie is in Housekeeping.
 
+## Slice 4: MR descriptions for people
+
+- [x] **4.1 Approach, questions and known issues in the MR schema (spec) (M).** A new major
+  version of `mr-draft` and `mr` adds a required `approach` (prose: before, after, the key
+  decision), reviewer `questions`, `knownIssues` and a reading-order `start`, and makes `changes`
+  optional; the types, checks and vectors follow, and M1 is rewritten.
+  [notes](../.case/notes.md#41-approach-questions-and-known-issues-in-the-mr-schema)
+  > Schemas moved to v2 (2.0) and v1 was deleted. Questions live in the reviewer guide, and skip
+  > entries carry a note. The Ticket section stays until 4.2. The roadmap still calls GitLab
+  > "Slice 4"; renumbering it was left out of this step.
+- [x] **4.2 Render a description sized to the change (spec) (M).** The Markdown and chat renderers
+  write the new sections and choose a short form for small changes: summary, testing and one line
+  of risk, the ticket inline, with no empty Ticket section and `changes` folded into `<details>`
+  when present. [notes](../.case/notes.md#42-render-a-description-sized-to-the-change)
+  > The script saves the form (schema 2.1): short at most 100 lines in 3 files, ignored and binary
+  > files not counted, and only when the draft has nothing beyond summary, approach and testing.
+  > The Ticket section is gone in both forms; the ticket is a line at the top of the summary.
+- [x] **4.3 The skill writes for a reader and asks for the reason (spec) (M).** Rewrite
+  `tars-mr-describe` around the reader: who reads it, a realistic example, the approach and
+  questions, and one question to the author when the commits and note give no reason, with a
+  fixed chat line when it cannot ask. README and the skill's document test follow.
+  [notes](../.case/notes.md#43-the-skill-writes-for-a-reader-and-asks-for-the-reason)
+  > The question uses the question tool only; with no tool (one-shot runs), `no questions` or
+  > "Draft without it", the skill drafts and ends with the fixed reason line, which the eval
+  > checker does not count. The example is a neutral login change, not TARS's own /tars-fix.
+- [x] **4.4 An optional diagram in the approach, and its before (spec) (M).** An optional
+  `approach.diagram` embeds a `diagram.v1` definition (`sequence` or `component`), and
+  `approach.before`, only with it and of the same kind, renders the pair as Before / After; both
+  are validated and file-checked as explanations do, and allowed only in the full form.
+  [notes](../.case/notes.md#44-an-optional-diagram-in-the-approach-and-its-before)
+  > Diagrams sit in a top-level `diagrams` key (draft 2.1, saved 2.2), at most 10 parts each. A before
+  > may cite changed files, old paths of renames included, as they are; other files are read on disk.
+  > Edge labels are now quoted in every Mermaid flowchart: a bracket in one did not parse.
+- [x] **4.5 An optional ER diagram for migrations (spec) (S).** An optional
+  `deployment.diagram`, `er` only, shows the tables and relations a migration changes, in
+  Migrations and deployment.
+  [notes](../.case/notes.md#45-an-optional-er-diagram-for-migrations)
+  > The key is `diagrams.deployment` (draft 2.2, saved 2.3), not `deployment.diagram`: `deployment`
+  > stays a string. It needs deployment notes and at least one source, read on disk like the
+  > approach's; a dropped table cites its migration file.
+- [x] **4.6 Evaluate the new descriptions (M).** Extend `evals/mr-cases` with expectations for
+  the form, the approach and each diagram place, add a small case that must get no diagram, a
+  restructured-flow case, and a migration case, and run both tools as a new baseline in
+  testing.md. [notes](../.case/notes.md#46-evaluate-the-new-descriptions)
+  > `refund-untested` is the migration case; `page-size` and `stock-check` are new. The checker
+  > adds `form` and `diagrams` and counts the reason line. `stock-check` was corrected after scoring
+  > (only `OrderPlacementTest.java`, `fix` accepted); the rescore and the run findings go to 4.7–4.9.
+- [x] **4.7 Accept SQL column types in ER diagrams (spec) (S).** `diagram.v1` refuses an
+  attribute type with a space or a comma (`DECIMAL(12, 2)`), which lost every Junie
+  `refund-untested` run in the 4.6 baseline; widen the type or normalise it for Mermaid's ER
+  grammar, checked with `mmdc`, and bump the schema.
+  [notes](../.case/notes.md#47-accept-sql-column-types-in-er-diagrams)
+  > The schema (1.1) takes the type as the code writes it, at most 60 characters; `erType` writes a
+  > form Mermaid parses (spaces dropped or `_`, `<` `>` as `~`). The comma, dot, `~` and final `?`
+  > rest on a check with `mmdc` 12.2.0, not on Mermaid's documentation.
+- [x] **4.8 Make the draft rules on focus and empty lists hard to miss (spec) (S).** Runs were
+  refused for a missing `reviewerGuide.focus`, empty `skip` or `questions` lists and `deployment`
+  given as an object; say each rule once beside its key in the skill, and make the script's
+  refusal say what to write so the one retry fixes it.
+  [notes](../.case/notes.md#48-make-the-draft-rules-on-focus-and-empty-lists-hard-to-miss)
+  > The skill now lists the keys every draft has, small changes included, with `focus` and
+  > `evidence` as `[]` when empty. Refusals of those keys, of `null` and of empty optional lists say
+  > what to write; the script still accepts none of these forms itself.
+- [x] **4.9 Draw the approach diagram and its before when they belong (spec) (S).** Give
+  `diagrams` a bullet in the skill's key list with its trigger questions, lead the diagram rules
+  with the triggers, then rescore 4.6 on the corrected `stock-check` case and run a new baseline
+  that measures 4.7 to 4.9 together.
+  [notes](../.case/notes.md#49-draw-the-approach-diagram-and-its-before-when-they-belong)
+  > The diagram rules now open with their triggers and `diagrams` has its own bullet; the JSON
+  > example stays without a diagram. 4.6 was rescored on the corrected case. The 4.9 baseline saved
+  > every run; the misses left are a Housekeeping item.
+
 ## Housekeeping
 
 Closed items, newest first.

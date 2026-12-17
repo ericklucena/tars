@@ -1,0 +1,7 @@
+**MR description drafted.** refactor · SHOP-5 · risk low
+Title: `SHOP-5 refactor: Extract price formatting into formatPrice`
+branch `chore/SHOP-5-format-price` against `main` · 3 files, +12 -1
+Short form: Summary, How it was tested, Risk and rollback
+Draft: `.tars/mr/2026-12-17T15-13-13-chore-shop-5-format-price.md`
+
+The reason for this change is not in the commits, the branch or your note. To add it: /tars-mr-describe <the reason>.

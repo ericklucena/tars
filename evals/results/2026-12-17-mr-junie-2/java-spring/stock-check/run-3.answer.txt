@@ -1,0 +1,1 @@
+Drafted the merge request description for the branch and saved it to `.tars/mr/2026-12-17T15-19-17-feature-shop-201-stock-check.md`.

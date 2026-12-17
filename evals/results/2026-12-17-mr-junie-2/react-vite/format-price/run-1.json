@@ -1,0 +1,97 @@
+{
+  "schemaVersion": "2.3",
+  "tool": {
+    "name": "tars",
+    "version": "0.1.3"
+  },
+  "createdAt": "2026-12-17T15:19:57-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "chore/SHOP-5-format-price",
+    "branch": "chore/SHOP-5-format-price",
+    "refs": {
+      "base": "main",
+      "head": "chore/SHOP-5-format-price",
+      "baseSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "startSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "headSha": "55143cd096d2b733641a2ae1f972ccdb49ad7959"
+    },
+    "files": [
+      {
+        "path": "src/components/ProductCard.tsx",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 1,
+        "binary": false
+      },
+      {
+        "path": "src/utils/formatPrice.test.ts",
+        "status": "added",
+        "additions": 7,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/utils/formatPrice.ts",
+        "status": "added",
+        "additions": 3,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 3,
+      "additions": 12,
+      "deletions": 1
+    }
+  },
+  "ticket": {
+    "key": "SHOP-5",
+    "url": null,
+    "from": "branch",
+    "others": [
+      "SHOP-6"
+    ]
+  },
+  "review": null,
+  "form": "short",
+  "title": {
+    "type": "refactor",
+    "summary": "Extract price formatting",
+    "text": "SHOP-5 refactor: Extract price formatting"
+  },
+  "summary": "Product prices were formatted inline in the product card. This extracts euro price formatting into a shared utility and uses it to display prices with two decimal places.",
+  "approach": "The product card now passes the price in cents to a dedicated formatter, which converts it to euros and appends the currency label. Tests cover both a whole-euro amount and a small cents value.",
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "src/utils/formatPrice.ts",
+        "note": "Check the cents-to-euros conversion and output format."
+      },
+      {
+        "file": "src/utils/formatPrice.test.ts",
+        "note": "Check the representative formatting cases."
+      },
+      {
+        "file": "src/components/ProductCard.tsx",
+        "note": "Confirm the product card uses the formatter for its displayed price."
+      }
+    ],
+    "focus": []
+  },
+  "testing": {
+    "evidence": [
+      {
+        "kind": "test-file",
+        "file": "src/utils/formatPrice.test.ts",
+        "note": "Covers whole-euro and small cents values."
+      }
+    ]
+  },
+  "risk": {
+    "level": "low",
+    "reason": "The change only centralizes the existing display formatting.",
+    "rollback": "Revert the change to restore inline formatting."
+  },
+  "warnings": []
+}

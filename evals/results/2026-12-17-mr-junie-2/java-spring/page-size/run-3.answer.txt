@@ -1,0 +1,6 @@
+**MR description drafted.** fix · SHOP-90 · risk low
+Title: `SHOP-90 fix: Cap order pages at 50`
+branch `SHOP-90-page-size` against `main` · 1 file, +1 -1
+Short form: Summary, How it was tested, Risk and rollback
+No evidence of testing found.
+Draft: `.tars/mr/2026-12-17T15-15-13-shop-90-page-size.md`

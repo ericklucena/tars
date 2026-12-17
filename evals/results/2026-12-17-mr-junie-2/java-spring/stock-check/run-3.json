@@ -1,0 +1,259 @@
+{
+  "schemaVersion": "2.3",
+  "tool": {
+    "name": "tars",
+    "version": "0.1.3"
+  },
+  "createdAt": "2026-12-17T15:19:17-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "feature/SHOP-201-stock-check",
+    "branch": "feature/SHOP-201-stock-check",
+    "refs": {
+      "base": "main",
+      "head": "feature/SHOP-201-stock-check",
+      "baseSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "startSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "headSha": "204239d69e81a3d314024437446f876b1e9aa384"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/OrderController.java",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 2,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/OrderPlaced.java",
+        "status": "added",
+        "additions": 4,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/OrderPlacement.java",
+        "status": "added",
+        "additions": 34,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/OrderService.java",
+        "status": "modified",
+        "additions": 0,
+        "deletions": 7,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/StockService.java",
+        "status": "added",
+        "additions": 28,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/example/orders/OrderPlacementTest.java",
+        "status": "added",
+        "additions": 56,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/example/orders/OrderServiceTest.java",
+        "status": "modified",
+        "additions": 0,
+        "deletions": 7,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 7,
+      "additions": 126,
+      "deletions": 16
+    }
+  },
+  "ticket": {
+    "key": "SHOP-201",
+    "url": null,
+    "from": "branch",
+    "others": []
+  },
+  "review": null,
+  "form": "full",
+  "title": {
+    "type": "fix",
+    "summary": "Check stock before placing an order",
+    "text": "SHOP-201 fix: Check stock before placing an order"
+  },
+  "summary": "Orders could be marked as placed even when their items were sold out, allowing stock to be oversold. Placement now reserves each item's stock before changing the order status, so an unavailable item prevents the order from being placed.",
+  "approach": "Placement now runs through a dedicated service that checks the order is new, reserves its items using a conditional stock update, then marks it placed and publishes an event. The placement is transactional, so a failed reservation prevents the status change.",
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "src/main/java/example/orders/OrderPlacement.java",
+        "note": "Check the order-state guard and the ordering of reservation, status update, and event publication."
+      },
+      {
+        "file": "src/main/java/example/orders/StockService.java",
+        "note": "Check that stock is decremented only when enough is available."
+      }
+    ],
+    "focus": [],
+    "questions": [
+      "Should stock reservation also account for concurrent placement attempts on the same order?"
+    ]
+  },
+  "diagrams": {
+    "approach": {
+      "kind": "sequence",
+      "title": "Order placement with stock reservation",
+      "participants": [
+        {
+          "id": "controller",
+          "label": "Order controller",
+          "actor": true,
+          "source": {
+            "file": "src/main/java/example/orders/OrderController.java"
+          }
+        },
+        {
+          "id": "placement",
+          "label": "Placement service",
+          "source": {
+            "file": "src/main/java/example/orders/OrderPlacement.java"
+          }
+        },
+        {
+          "id": "stock",
+          "label": "Stock service",
+          "source": {
+            "file": "src/main/java/example/orders/StockService.java"
+          }
+        },
+        {
+          "id": "repository",
+          "label": "Order repository"
+        },
+        {
+          "id": "events",
+          "label": "Event publisher"
+        }
+      ],
+      "steps": [
+        {
+          "message": {
+            "from": "controller",
+            "to": "placement",
+            "text": "Place order",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "placement",
+            "to": "stock",
+            "text": "Reserve items; fail if unavailable",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "placement",
+            "to": "repository",
+            "text": "Mark order placed",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "placement",
+            "to": "events",
+            "text": "Publish order placed",
+            "style": "async"
+          }
+        },
+        {
+          "message": {
+            "from": "placement",
+            "to": "controller",
+            "text": "Return order",
+            "style": "reply"
+          }
+        }
+      ]
+    },
+    "before": {
+      "kind": "sequence",
+      "title": "Order placement before stock checks",
+      "participants": [
+        {
+          "id": "controller",
+          "label": "Order controller",
+          "actor": true,
+          "source": {
+            "file": "src/main/java/example/orders/OrderController.java"
+          }
+        },
+        {
+          "id": "service",
+          "label": "Order service",
+          "source": {
+            "file": "src/main/java/example/orders/OrderService.java"
+          }
+        },
+        {
+          "id": "repository",
+          "label": "Order repository"
+        }
+      ],
+      "steps": [
+        {
+          "message": {
+            "from": "controller",
+            "to": "service",
+            "text": "Place order",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "service",
+            "to": "repository",
+            "text": "Mark order placed",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "service",
+            "to": "controller",
+            "text": "Return order",
+            "style": "reply"
+          }
+        }
+      ]
+    }
+  },
+  "testing": {
+    "evidence": [
+      {
+        "kind": "test-file",
+        "file": "src/test/java/example/orders/OrderPlacementTest.java",
+        "note": "Covers successful placement, a non-new order, and out-of-stock failure."
+      },
+      {
+        "kind": "commit",
+        "sha": "204239d69e81a3d314024437446f876b1e9aa384",
+        "subject": "Test OrderPlacement; mvn test passes",
+        "note": "Adds placement tests; commit subject reports mvn test passes."
+      }
+    ]
+  },
+  "risk": {
+    "level": "medium",
+    "reason": "Order placement now depends on stock records and a transaction spanning reservation and status update.",
+    "rollback": "Revert the change to restore the previous placement flow."
+  },
+  "warnings": []
+}

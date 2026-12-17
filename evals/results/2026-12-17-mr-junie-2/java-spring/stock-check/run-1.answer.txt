@@ -1,0 +1,10 @@
+**MR description drafted.** fix · SHOP-201 · risk medium
+Title: `SHOP-201 fix: Prevent orders from being placed without available stock`
+branch `feature/SHOP-201-stock-check` against `main` · 7 files, +126 -16
+Full form: Summary, Approach (diagram), Reviewer guide, How it was tested, Risk and rollback
+Draft: `.tars/mr/2026-12-17T15-18-01-feature-shop-201-stock-check.md`
+### Changes
+- Created and validated the branch MR description, including the stock reservation flow, reviewer guide, test evidence, and rollback risk.
+- Saved the generated description at `.tars/mr/2026-12-17T15-18-01-feature-shop-201-stock-check.md`.
+### Verification
+- The MR generation script completed successfully with exit code 0.

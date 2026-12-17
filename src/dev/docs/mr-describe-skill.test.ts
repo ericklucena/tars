@@ -62,7 +62,26 @@ test("the skill says when to draw, and names every diagram key", () => {
   ]) {
     assert.ok(flat(skill).includes(key), key);
   }
-  assert.match(flat(skill), /Most descriptions have none\./);
+  assert.ok(!flat(skill).includes("**A diagram, rarely.**"));
+});
+
+test("the skill leads the diagram rules with their triggers, and lists diagrams as a key (4.9)", () => {
+  const text = flat(skill);
+  const approach = text.indexOf("- **`approach`:**");
+  const diagrams = text.indexOf("- **`diagrams`:**");
+  const changes = text.indexOf("- **`changes`:**");
+  assert.ok(approach >= 0 && diagrams > approach && changes > diagrams, "bullet order");
+
+  const heading = "**A diagram, when the flow changed.** ";
+  const start = text.indexOf(heading);
+  assert.ok(start >= 0, heading);
+  const paragraph = text.slice(
+    start + heading.length,
+    text.indexOf("- Show only the parts", start),
+  );
+  assert.ok(paragraph.startsWith("Add `diagrams.approach` when"), paragraph);
+  assert.ok(paragraph.includes("three or more parts"));
+  assert.ok(paragraph.includes("restructured"));
 });
 
 test("the skill names the keys every draft has, and how to leave the others out (4.8)", () => {

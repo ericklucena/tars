@@ -1,0 +1,9 @@
+Drafted the merge request description for the `refund-endpoint` branch and saved it to `.tars/mr/2026-12-17T15-16-11-refund-endpoint.md`.
+### Changes
+- Described the refund endpoint, persistence, and migration.
+- Included reviewer guidance, risk and rollback, and a deployment relationship diagram.
+### Verification
+- The MR description script completed successfully.
+- No test evidence was found for this branch.
+### Notes
+- The commits and branch did not explain why the change was needed.

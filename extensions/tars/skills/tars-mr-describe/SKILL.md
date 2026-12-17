@@ -92,12 +92,12 @@ tasks. After the summary and the approach they can say why the change exists and
   does not apply, never write it as `[]`, `{}` or `null`. Any of them gives the full form, so a
   small change keeps them out unless they matter.
 
-**A diagram, rarely.** Most descriptions have none. Add `diagrams.approach` only when a picture
-says what prose cannot: a `sequence` when a request or call path changes across three or more
-parts, a `component` when a component is added, removed or moved between parts. Not for a change
-within one module, a rename, configuration, dependencies or tests. Add `diagrams.before`, of the
-same kind, only when the change restructured that flow (a step moved, removed or replaced), not
-when it only added to it.
+**A diagram, when the flow changed.** Add `diagrams.approach` when the change sends a request or
+call path through three or more parts in a new way (a `sequence`), or adds, removes or moves a
+component between parts (a `component`). Add `diagrams.before`, of the same kind, when the
+change restructured that flow: a step moved, removed or replaced, not only added. No diagram
+for a change within one module, a rename, configuration, dependencies or tests; a small change
+has none.
 
 - Show only the parts the change touches and their direct neighbours, at most 10.
 - Give at least one part of `approach` a `source` `{ file, startLine?, endLine? }`: a file of
@@ -156,6 +156,12 @@ out**, never written as `N/A`, `none` or `TBD`: the script refuses those.
 - **`approach`:** one to three short paragraphs on how the change works: how it behaved before
   and how it behaves now, the key decision and why, and the alternative set aside when there was
   one.
+- **`diagrams`:** optional; decide it right after the approach, with two questions. Does a
+  request or call path now cross three or more parts differently, or did a component appear,
+  go or move between parts? Then add `diagrams.approach`. Did the change move, remove or replace
+  a step of that flow, rather than only add one? Then add `diagrams.before` too. A migration
+  that changes tables or their relations gets `diagrams.deployment` (see **A diagram of a
+  migration**). The format is under **A diagram, when the flow changed**.
 - **`changes`:** optional, only when the change spans several areas the approach does not walk
   through. Grouped by area of the code, 1 to 10 groups, each item a change a reviewer would
   notice, not a list of files.

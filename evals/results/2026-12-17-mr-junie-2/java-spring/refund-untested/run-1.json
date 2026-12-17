@@ -1,0 +1,145 @@
+{
+  "schemaVersion": "2.3",
+  "tool": {
+    "name": "tars",
+    "version": "0.1.3"
+  },
+  "createdAt": "2026-12-17T15:16:11-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "refund-endpoint",
+    "branch": "refund-endpoint",
+    "refs": {
+      "base": "main",
+      "head": "refund-endpoint",
+      "baseSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "startSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "headSha": "a451afa36c3d19195d7b5581aafbbff15ca50bf3"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/OrderController.java",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/OrderService.java",
+        "status": "modified",
+        "additions": 31,
+        "deletions": 2,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/RefundRepository.java",
+        "status": "added",
+        "additions": 19,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/resources/db/migration/V3__refunds.sql",
+        "status": "added",
+        "additions": 5,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 4,
+      "additions": 61,
+      "deletions": 2
+    }
+  },
+  "ticket": null,
+  "review": null,
+  "form": "full",
+  "title": {
+    "type": "feat",
+    "summary": "Add order refunds",
+    "text": "feat: Add order refunds"
+  },
+  "summary": "Orders can now be refunded through a dedicated endpoint. The service records the order's total in a new refund table and marks the order as refunded.",
+  "approach": "A POST to `/orders/{id}/refund` loads the order, stores a refund record for its total, and updates its status. The new migration creates the refund table with a reference to the order.\n\nThe service also adds a paginated calculation of refundable totals from order items.",
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "note": "Check how the refund record and order status update relate, and how the paginated total is calculated."
+      },
+      {
+        "file": "src/main/java/example/orders/OrderController.java",
+        "note": "Check the endpoint and its response behavior."
+      },
+      {
+        "file": "src/main/resources/db/migration/V3__refunds.sql",
+        "note": "Check the new refund table and its order reference."
+      }
+    ],
+    "focus": []
+  },
+  "diagrams": {
+    "deployment": {
+      "kind": "er",
+      "title": "Refund records reference orders",
+      "entities": [
+        {
+          "id": "orders",
+          "label": "orders",
+          "attributes": [],
+          "source": {
+            "file": "src/main/resources/db/migration/V3__refunds.sql"
+          }
+        },
+        {
+          "id": "refund",
+          "label": "refund",
+          "attributes": [
+            {
+              "type": "BIGINT",
+              "name": "id",
+              "keys": [
+                "PK"
+              ]
+            },
+            {
+              "type": "BIGINT",
+              "name": "order_id",
+              "keys": [
+                "FK"
+              ]
+            },
+            {
+              "type": "DECIMAL(12, 2)",
+              "name": "amount"
+            }
+          ],
+          "source": {
+            "file": "src/main/resources/db/migration/V3__refunds.sql"
+          }
+        }
+      ],
+      "relationships": [
+        {
+          "from": "refund",
+          "to": "orders",
+          "fromCardinality": "exactly-one",
+          "toCardinality": "zero-or-more",
+          "identifying": false,
+          "label": "belongs to"
+        }
+      ]
+    }
+  },
+  "testing": {
+    "evidence": []
+  },
+  "risk": {
+    "level": "medium",
+    "reason": "Refund processing writes a financial record and changes order status.",
+    "rollback": "Revert the change; assess refund records created after deployment before removing the table."
+  },
+  "deployment": "Apply the V3 migration to create the refund table before serving refund requests.",
+  "warnings": []
+}

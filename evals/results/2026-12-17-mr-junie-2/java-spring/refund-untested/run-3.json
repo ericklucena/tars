@@ -1,0 +1,228 @@
+{
+  "schemaVersion": "2.3",
+  "tool": {
+    "name": "tars",
+    "version": "0.1.3"
+  },
+  "createdAt": "2026-12-17T15:17:23-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "refund-endpoint",
+    "branch": "refund-endpoint",
+    "refs": {
+      "base": "main",
+      "head": "refund-endpoint",
+      "baseSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "startSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "headSha": "a451afa36c3d19195d7b5581aafbbff15ca50bf3"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/OrderController.java",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/OrderService.java",
+        "status": "modified",
+        "additions": 31,
+        "deletions": 2,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/RefundRepository.java",
+        "status": "added",
+        "additions": 19,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/resources/db/migration/V3__refunds.sql",
+        "status": "added",
+        "additions": 5,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 4,
+      "additions": 61,
+      "deletions": 2
+    }
+  },
+  "ticket": null,
+  "review": null,
+  "form": "full",
+  "title": {
+    "type": "feat",
+    "summary": "Add order refunds",
+    "text": "feat: Add order refunds"
+  },
+  "summary": "This adds an endpoint for refunding an order. The service records the order total as a refund and updates the order status to `REFUNDED`.",
+  "approach": "A refund request now loads the order, stores its total in the refund table, and marks the order as refunded. The database migration creates the table and links each refund to its order.",
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "note": "Check the refund operation's status update and recorded amount."
+      },
+      {
+        "file": "src/main/java/example/orders/RefundRepository.java",
+        "note": "Check how the refund is persisted."
+      },
+      {
+        "file": "src/main/resources/db/migration/V3__refunds.sql",
+        "note": "Check the refund table and its order relationship."
+      }
+    ],
+    "focus": []
+  },
+  "diagrams": {
+    "approach": {
+      "kind": "sequence",
+      "title": "Record an order refund",
+      "participants": [
+        {
+          "id": "client",
+          "label": "Client",
+          "actor": true
+        },
+        {
+          "id": "controller",
+          "label": "Order controller",
+          "source": {
+            "file": "src/main/java/example/orders/OrderController.java"
+          }
+        },
+        {
+          "id": "service",
+          "label": "Order service",
+          "source": {
+            "file": "src/main/java/example/orders/OrderService.java"
+          }
+        },
+        {
+          "id": "refunds",
+          "label": "Refund repository",
+          "source": {
+            "file": "src/main/java/example/orders/RefundRepository.java"
+          }
+        },
+        {
+          "id": "orders",
+          "label": "Order repository"
+        }
+      ],
+      "steps": [
+        {
+          "message": {
+            "from": "client",
+            "to": "controller",
+            "text": "POST /orders/{id}/refund",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "controller",
+            "to": "service",
+            "text": "refund(orderId)",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "service",
+            "to": "orders",
+            "text": "Load order and update status to REFUNDED",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "service",
+            "to": "refunds",
+            "text": "Insert refund with order total",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "controller",
+            "to": "client",
+            "text": "204 No Content",
+            "style": "reply"
+          }
+        }
+      ]
+    },
+    "deployment": {
+      "kind": "er",
+      "title": "Refund storage",
+      "entities": [
+        {
+          "id": "orders",
+          "label": "orders",
+          "attributes": [
+            {
+              "type": "BIGINT",
+              "name": "id",
+              "keys": [
+                "PK"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "refund",
+          "label": "refund",
+          "attributes": [
+            {
+              "type": "BIGINT",
+              "name": "id",
+              "keys": [
+                "PK"
+              ]
+            },
+            {
+              "type": "BIGINT",
+              "name": "order_id",
+              "keys": [
+                "FK"
+              ]
+            },
+            {
+              "type": "DECIMAL(12,2)",
+              "name": "amount"
+            }
+          ],
+          "source": {
+            "file": "src/main/resources/db/migration/V3__refunds.sql"
+          }
+        }
+      ],
+      "relationships": [
+        {
+          "from": "refund",
+          "to": "orders",
+          "fromCardinality": "exactly-one",
+          "toCardinality": "zero-or-more",
+          "identifying": false,
+          "label": "belongs to"
+        }
+      ]
+    }
+  },
+  "testing": {
+    "evidence": []
+  },
+  "risk": {
+    "level": "medium",
+    "reason": "Refund requests change order status and add persistent financial records.",
+    "rollback": "Revert the application change; retain the refund table if it contains refund records."
+  },
+  "deployment": "Apply the database migration that creates the refund table before serving refund requests.",
+  "warnings": []
+}

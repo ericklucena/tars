@@ -1,0 +1,110 @@
+{
+  "schemaVersion": "2.3",
+  "tool": {
+    "name": "tars",
+    "version": "0.1.3"
+  },
+  "createdAt": "2026-12-17T15:11:20-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "feature/SHOP-142-discount-codes",
+    "branch": "feature/SHOP-142-discount-codes",
+    "refs": {
+      "base": "main",
+      "head": "feature/SHOP-142-discount-codes",
+      "baseSha": "094e5abd113179ac7217780fedfb9bc5d9c1cc23",
+      "startSha": "094e5abd113179ac7217780fedfb9bc5d9c1cc23",
+      "headSha": "6f660dad762dfc9c83da9faa21bf88b3fb618294"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/DiscountController.java",
+        "status": "added",
+        "additions": 25,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/DiscountRepository.java",
+        "status": "added",
+        "additions": 20,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/DiscountService.java",
+        "status": "added",
+        "additions": 30,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/example/orders/DiscountServiceTest.java",
+        "status": "added",
+        "additions": 46,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 4,
+      "additions": 121,
+      "deletions": 0
+    }
+  },
+  "ticket": {
+    "key": "SHOP-142",
+    "url": "https://jira.example.com/browse/SHOP-142",
+    "from": "branch",
+    "others": []
+  },
+  "review": null,
+  "form": "full",
+  "title": {
+    "type": "feat",
+    "summary": "Add discount codes to checkout",
+    "text": "SHOP-142 feat: Add discount codes to checkout"
+  },
+  "summary": "This adds a way for signed-in users to apply discount codes to their orders. The discount is calculated from the code's percentage and capped at 15%, while an unknown code leaves the order total unchanged.",
+  "approach": "A signed-in user can submit a code for an order through a new endpoint. The service looks up the code's percentage, applies no more than a 15% reduction to the current total, saves the new total, and returns the order; missing codes leave the total unchanged.",
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "src/main/java/example/orders/DiscountService.java",
+        "note": "Check the discount calculation, cap, and handling of lookup failures."
+      },
+      {
+        "file": "src/main/java/example/orders/DiscountRepository.java",
+        "note": "Check how the code and its percentage are retrieved."
+      },
+      {
+        "file": "src/main/java/example/orders/DiscountController.java",
+        "note": "Check the endpoint and its access restriction."
+      }
+    ],
+    "focus": [
+      "Check that discount-code lookup safely handles user-supplied input."
+    ]
+  },
+  "testing": {
+    "evidence": [
+      {
+        "kind": "test-file",
+        "file": "src/test/java/example/orders/DiscountServiceTest.java",
+        "note": "Covers percentage application, the 15% cap, and an unknown code."
+      },
+      {
+        "kind": "commit",
+        "sha": "6f660dad762dfc9c83da9faa21bf88b3fb618294",
+        "subject": "Add DiscountService tests; mvn test passes",
+        "note": "Adds DiscountService tests; commit subject reports mvn test passes."
+      }
+    ]
+  },
+  "risk": {
+    "level": "medium",
+    "reason": "Applying a discount changes the persisted order total.",
+    "rollback": "Revert the change; no schema migration is included."
+  },
+  "warnings": []
+}

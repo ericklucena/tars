@@ -440,8 +440,8 @@ the measure for the next change to the skill's reply section.
 |---|---|---|
 | saved | 16 of 21, 28–45 s | 7 of 7, 29–63 s |
 | `valid`, `sections`, `placeholder`, `ticket`, `risk`, `review` | all | all |
-| `title` | 15/16 | 6/7 |
-| `evidence` | 13/16 | 6/7 |
+| `title` | 16/16 | 7/7 |
+| `evidence` | 16/16 | 7/7 |
 | `deployment` | 16/16 | 6/7 |
 | `screenshots` | 15/16 | 7/7 |
 | `form` | 7/7 | 3/4 |
@@ -465,8 +465,9 @@ the measure for the next change to the skill's reply section.
 - **`title`, `evidence`.** In `stock-check`, one run per tool typed the change `fix`, and no run
   cited `OrderServiceTest.java`, whose only change is a removed test. Both were faults of the case,
   corrected after these runs were scored: it now accepts `fix` and expects only
-  `OrderPlacementTest.java`, so the checker gives other numbers on these results until they are
-  rescored (4.9). Junie's `reviews-ui` run 3 had
+  `OrderPlacementTest.java`. The table is rescored on the corrected case (4.9): `title` went from
+  15/16 to 16/16 and 6/7 to 7/7, `evidence` from 13/16 to 16/16 and 6/7 to 7/7, and `all checks`
+  did not change, since the same runs fail `diagrams` or `answer`. Junie's `reviews-ui` run 3 had
   no `screenshots`, as Claude Code's did in 3.5.
 - **`answer`.** Junie again ends in its own summary (8 of 16 with no chat block) or a 5-line
   trailer (2); Claude Code has one 3-line trailer, in `refund-untested`.
@@ -478,6 +479,50 @@ Where the numbers point: the `diagram.v1` attribute type pattern refuses common 
 skill's draft rules leave `reviewerGuide.focus` (required, may be empty) and the empty-list rule
 too easy to miss for `gpt-6-luna`; a restructured flow does not yet get its before. None of these
 is changed here.
+
+**Baseline 4.9** (`evals/results/2026-12-17-mr-junie-2/` and `…-mr-claude-2/`): TARS 0.1.3 at
+`d5816c4` (4.7 and 4.8 committed) plus the step's uncommitted skill wording (the diagram triggers
+first, and a `diagrams` bullet in the key list), the same seven cases and commands, with `--out`
+because the 4.6 folders have the same date.
+
+| | Junie 26.12.2, `gpt-6-luna`, 7 cases × 3 | Claude Code 2.1.351, `claude-haiku-5-5`, 7 cases × 1 |
+|---|---|---|
+| saved | 21 of 21, 25–60 s | 7 of 7, 17–33 s |
+| `valid`, `sections`, `placeholder`, `title`, `ticket`, `review` | all | all |
+| `evidence` | 21/21 | 6/7 |
+| `deployment` | 21/21 | 6/7 |
+| `screenshots` | 18/21 | 6/7 |
+| `risk` | 21/21 | 6/7 |
+| `form` | 12/12 | 3/4 |
+| `diagrams` | 20/21 | 6/7 |
+| `answer` | 12/21 | 6/7 |
+| all checks | 9/21 | 2/7 |
+| text after the block | 4/16 runs (more than one line: 4) | 2/7 runs (more than one line: 0) |
+| reason line | 10/21 runs | 5/7 runs |
+
+- **Lost runs: none** (5 of 21 in Junie in 4.6). All three Junie `refund-untested` runs saved with
+  the deployment ER diagram (4.7). One draft was refused once, for an empty `questions` list, and
+  the retry fixed it from the refusal's wording (4.8); no run was refused for `focus` or for
+  `deployment` as an object.
+- **`diagrams`.** In `stock-check`, Junie drew the approach in 3 of 3 runs and its before in 2;
+  Claude Code drew both. `page-size` and `missing-order` got no diagram in either tool. Diagrams
+  appeared where a case leaves it open: an approach sequence in Claude Code's `discount-tested`
+  and in one Junie `refund-untested` run.
+- **`form`.** Claude Code's `page-size` is full again, for a `focus` point and a reviewer
+  question on a one-line change; Junie's three were short.
+- **Other misses.** `reviews-ui` had no `screenshots` in all three Junie runs and in Claude Code's,
+  whose risk was also `low` with an open major; Claude Code's `refund-untested` again had no
+  deployment notes, so no ER diagram; its `stock-check` cited `OrderServiceTest.java`, whose only
+  change is a removed test.
+- **`answer`.** Junie ended in its own summary in 5 runs and with a 4- or 5-line trailer in 4;
+  Claude Code had one line of 313 characters after the block.
+- **The reason line.** Junie wrote it in every `format-price` and `reviews-ui` run, 2 of 3
+  `discount-tested` and `refund-untested`, never in `missing-order` (whose commits give no reason)
+  and, as expected, never in `page-size` or `stock-check`. Claude Code as in 4.6.
+
+Where the numbers point: the diagram triggers and the refusal wording did what 4.7 to 4.9 meant;
+the misses left are screenshots for a new screen, a short form kept for one-line changes in
+Claude Code, and Junie's answer that is not the block.
 
 **The cases:**
 

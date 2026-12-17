@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "2.3",
+  "tool": {
+    "name": "tars",
+    "version": "0.1.3"
+  },
+  "createdAt": "2026-12-17T15:14:18-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "SHOP-90-page-size",
+    "branch": "SHOP-90-page-size",
+    "refs": {
+      "base": "main",
+      "head": "SHOP-90-page-size",
+      "baseSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "startSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "headSha": "114fac97c001683115ae43b8f60fa04581767a16"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/OrderController.java",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 1,
+      "additions": 1,
+      "deletions": 1
+    }
+  },
+  "ticket": {
+    "key": "SHOP-90",
+    "url": null,
+    "from": "branch",
+    "others": []
+  },
+  "review": null,
+  "form": "short",
+  "title": {
+    "type": "fix",
+    "summary": "Cap order page size at 50",
+    "text": "SHOP-90 fix: Cap order page size at 50"
+  },
+  "summary": "The mobile client requests at most 50 orders per page, while larger pages can time out. This lowers the maximum page size to 50 so oversized requests cannot exceed the mobile client's supported limit.",
+  "approach": "Order listing previously capped requested pages at 100. It now caps them at 50, while keeping the existing default page size and pagination behavior unchanged.",
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "src/main/java/example/orders/OrderController.java",
+        "note": "Check that the maximum requested page size is limited to 50."
+      }
+    ],
+    "focus": []
+  },
+  "testing": {
+    "evidence": []
+  },
+  "risk": {
+    "level": "low",
+    "reason": "Only the upper bound for order-list page size changes.",
+    "rollback": "Revert the change to restore the previous maximum of 100."
+  },
+  "warnings": []
+}

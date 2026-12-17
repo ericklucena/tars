@@ -1,0 +1,10 @@
+**MR description drafted.** fix · SHOP-77 · risk low
+Title: `[SHOP-77] fix: Return 404 when an order is missing`
+branch `fix/missing-order` against `main` · 2 files, +12 -0
+Short form: Summary, How it was tested, Risk and rollback
+Draft: `.tars/mr/2026-12-17T15-12-54-fix-missing-order.md`
+### Changes
+- Drafted the MR description for the branch, capturing the HTTP 404 handling and related test.
+- Saved the generated description at `.tars/mr/2026-12-17T15-12-54-fix-missing-order.md`.
+### Verification
+- The MR description script completed successfully.

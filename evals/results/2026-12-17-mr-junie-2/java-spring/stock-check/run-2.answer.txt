@@ -1,0 +1,6 @@
+Drafted the MR description for SHOP-201.
+### Changes
+- Described stock reservation and order placement behavior, with before/after flow diagrams.
+- Saved the generated description at `.tars/mr/2026-12-17T15-18-38-feature-shop-201-stock-check.md`.
+### Verification
+- The MR description script completed successfully.

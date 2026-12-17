@@ -1,0 +1,7 @@
+**MR description drafted.** fix · SHOP-77 · risk medium
+Title: `[SHOP-77] fix: Return 404 for a missing order`
+branch `fix/missing-order` against `main` · 2 files, +12 -0
+Full form: Summary, Approach, Reviewer guide, Known issues, How it was tested, Risk and rollback
+Draft: `.tars/mr/2026-12-17T15-11-41-fix-missing-order.md`
+
+The reason for this change is not in the commits, the branch or your note. To add it: /tars-mr-describe <the reason>.

@@ -1,0 +1,8 @@
+Drafted the merge request description for the branch.
+### Changes
+- Created `.tars/drafts/mr.json` and generated `.tars/mr/2026-12-17T15-11-50-feature-shop-142-discount-codes.md`.
+- Captured the discount application behavior, test evidence, reviewer focus, and risk.
+### Verification
+- The MR description script completed successfully.
+### Notes
+- The reason for the change was not stated in the branch or commits.

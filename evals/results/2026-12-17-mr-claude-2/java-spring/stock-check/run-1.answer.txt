@@ -1,0 +1,7 @@
+**MR description drafted.** feat · SHOP-201 · risk medium
+Title: `SHOP-201 feat: Check stock before placing an order so sold-out items are not oversold`
+branch `feature/SHOP-201-stock-check` against `main` · 7 files, +126 -16
+Full form: Summary, Approach (before and after), Reviewer guide, How it was tested, Risk and rollback
+Draft: `.tars/mr/2026-12-17T15-12-55-feature-shop-201-stock-check.md`
+
+The reason came from the first commit ("so sold-out items stop being oversold"), so I didn't ask. The description is ready to paste from that file.

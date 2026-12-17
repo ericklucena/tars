@@ -1,0 +1,7 @@
+**MR description drafted.** feat · risk medium
+Title: `feat: Add order refunds`
+branch `refund-endpoint` against `main` · 4 files, +61 -2
+Full form: Summary, Approach (diagram), Reviewer guide, How it was tested, Risk and rollback, Migrations and deployment (diagram)
+No evidence of testing found.
+Draft: `.tars/mr/2026-12-17T15-17-23-refund-endpoint.md`
+The reason for this change is not in the commits, the branch or your note. To add it: /tars-mr-describe <the reason>.
