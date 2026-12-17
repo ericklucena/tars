@@ -1,4 +1,4 @@
-export const DIAGRAM_SCHEMA_VERSION = "1.0";
+export const DIAGRAM_SCHEMA_VERSION = "1.1";
 
 export const DIAGRAM_KINDS = ["sequence", "component", "c4", "er"] as const;
 export type DiagramKind = (typeof DIAGRAM_KINDS)[number];

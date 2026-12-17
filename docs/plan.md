@@ -258,11 +258,14 @@ Decisions waiting on the user or on someone else.
   > `refund-untested` is the migration case; `page-size` and `stock-check` are new. The checker
   > adds `form` and `diagrams` and counts the reason line. `stock-check` was corrected after scoring
   > (only `OrderPlacementTest.java`, `fix` accepted); the rescore and the run findings go to 4.7–4.9.
-- [ ] **4.7 Accept SQL column types in ER diagrams (spec) (S).** `diagram.v1` refuses an
+- [x] **4.7 Accept SQL column types in ER diagrams (spec) (S).** `diagram.v1` refuses an
   attribute type with a space or a comma (`DECIMAL(12, 2)`), which lost every Junie
   `refund-untested` run in the 4.6 baseline; widen the type or normalise it for Mermaid's ER
   grammar, checked with `mmdc`, and bump the schema.
   [notes](../.case/notes.md#47-accept-sql-column-types-in-er-diagrams)
+  > The schema (1.1) takes the type as the code writes it, at most 60 characters; `erType` writes a
+  > form Mermaid parses (spaces dropped or `_`, `<` `>` as `~`). The comma, dot, `~` and final `?`
+  > rest on a check with `mmdc` 12.2.0, not on Mermaid's documentation.
 - [ ] **4.8 Make the draft rules on focus and empty lists hard to miss (spec) (S).** Runs were
   refused for a missing `reviewerGuide.focus`, empty `skip` or `questions` lists and `deployment`
   given as an object; say each rule once beside its key in the skill, and make the script's

@@ -16315,6 +16315,9 @@ var RIGHT = {
   "zero-or-more": "o{",
   "one-or-more": "|{"
 };
+function erType(type) {
+  return type.replace(/\s+/g, " ").trim().replace(/ ?([()[\],<>]) ?/g, "$1").replace(/[<>]/g, "~").replace(/ /g, "_");
+}
 function ids(prefix, names) {
   return new Map(names.map((name, i) => [name, `${prefix}${i + 1}`]));
 }
@@ -16437,7 +16440,7 @@ function er2(d) {
     }
     out.push(`${INDENT}${at(t, x.id)}[${quote(x.label)}] {`);
     for (const a of x.attributes) {
-      const parts2 = [a.type, a.name];
+      const parts2 = [erType(a.type), a.name];
       if (a.keys) parts2.push(a.keys.join(", "));
       if (a.comment !== void 0) parts2.push(quote(a.comment));
       out.push(`${INDENT}${INDENT}${parts2.join(" ")}`);
@@ -17608,7 +17611,7 @@ var diagram_v1_default = {
   $id: "https://tars.invalid/schemas/diagram.v1.json",
   title: "TARS diagram",
   description: "A diagram the model fills in; a script checks it and writes the Mermaid source (3.8). The model never writes Mermaid syntax.",
-  "x-schemaVersion": "1.0",
+  "x-schemaVersion": "1.1",
   oneOf: [
     {
       $ref: "#/$defs/sequence"
@@ -18160,9 +18163,10 @@ var diagram_v1_default = {
                   required: ["type", "name"],
                   properties: {
                     type: {
-                      description: "The type as written in the code.",
+                      description: "The type as written in the code, such as DECIMAL(12, 2) or List<String>; the renderer writes a form Mermaid parses.",
                       type: "string",
-                      pattern: "^[A-Za-z][A-Za-z0-9_()\\[\\]-]{0,39}$"
+                      maxLength: 60,
+                      pattern: "^[A-Za-z][A-Za-z0-9_()\\[\\],.<> -]{0,59}\\??$"
                     },
                     name: {
                       description: "The column or field name.",

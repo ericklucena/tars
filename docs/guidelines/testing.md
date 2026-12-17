@@ -81,7 +81,8 @@ are rendered by hand with Mermaid's CLI when a renderer or a vector changes
 (`mmdc -i <file>.mmd -o <scratch>/<file>.svg`, `@mermaid-js/mermaid-cli` installed globally, not a
 dependency of the repository), and the change says which version passed them. 3.8: all six
 rendered with `mmdc` 12.2.0, and the escaped characters (`"`, `#`, `;`, `<`, `>`, `|`) appear as
-themselves in the SVG.
+themselves in the SVG. 4.7: `er.mmd` again with `mmdc` 12.2.0, with the types of `erType`
+(`DECIMAL(12,2)`, `timestamp_with_time_zone`, `List~String~` drawn as `List<String>`).
 
 ## Evaluation suite
 

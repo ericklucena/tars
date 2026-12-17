@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Diagram } from "../types.ts";
-import { renderMermaid } from "./mermaid.ts";
+import { erType, renderMermaid } from "./mermaid.ts";
 import { c4Function, mermaidText } from "./text.ts";
 
 const VECTORS = ["sequence", "sequence-minimal", "component", "c4-context", "c4-container", "er"];
@@ -97,4 +97,24 @@ test("edge labels are quoted, so brackets do not end them", () => {
     edges: [{ ...first, label: "reads [directly] (x) {y}" }],
   } as Diagram);
   assert.ok(text.includes(`-->|"reads [directly] (x) {y}"| `));
+});
+
+test("erType: the type as the code writes it, in a form Mermaid parses", () => {
+  const cases: [string, string][] = [
+    ["DECIMAL(12, 2)", "DECIMAL(12,2)"],
+    ["DECIMAL( 12 , 2 )", "DECIMAL(12,2)"],
+    ["timestamp  with time zone", "timestamp_with_time_zone"],
+    ["character varying(80)", "character_varying(80)"],
+    ["List<String>", "List~String~"],
+    ["Map<String, List<Int>>", "Map~String,List~Int~~"],
+    ["string?", "string?"],
+    ["string[]", "string[]"],
+    ["int", "int"],
+    ["x ", "x"],
+  ];
+  for (const [type, want] of cases) {
+    const got = erType(type);
+    assert.equal(got, want, type);
+    assert.match(got, /^[A-Za-z][A-Za-z0-9_()[\],.~-]*\??$/, type);
+  }
 });

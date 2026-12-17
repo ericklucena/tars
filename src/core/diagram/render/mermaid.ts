@@ -27,6 +27,21 @@ const RIGHT: Record<Cardinality, string> = {
   "one-or-more": "|{",
 };
 
+/**
+ * An ER attribute type as Mermaid parses it. The schema takes the type as the code writes it
+ * (`DECIMAL(12, 2)`, `List<String>`); Mermaid refuses spaces and `<` `>` there. Checked with
+ * Mermaid's CLI 12.2.0: `,`, `.`, `~` (drawn as `<` `>`) and a final `?` parse, though the
+ * documentation lists only letters, digits, `-`, `_`, parentheses and square brackets.
+ */
+export function erType(type: string): string {
+  return type
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/ ?([()[\],<>]) ?/g, "$1")
+    .replace(/[<>]/g, "~")
+    .replace(/ /g, "_");
+}
+
 /** Ids the renderer makes: `p1`, `p2`, … in declaration order. */
 function ids(prefix: string, names: string[]): Map<string, string> {
   return new Map(names.map((name, i) => [name, `${prefix}${i + 1}`]));
@@ -157,7 +172,7 @@ function er(d: ErDiagram): string[] {
     }
     out.push(`${INDENT}${at(t, x.id)}[${quote(x.label)}] {`);
     for (const a of x.attributes) {
-      const parts = [a.type, a.name];
+      const parts = [erType(a.type), a.name];
       if (a.keys) parts.push(a.keys.join(", "));
       if (a.comment !== undefined) parts.push(quote(a.comment));
       out.push(`${INDENT}${INDENT}${parts.join(" ")}`);

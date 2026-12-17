@@ -1568,7 +1568,7 @@ escapes. Written against the Mermaid 12 documentation, which GitLab says it supp
 | `c4` | `C4Context`, `C4Container` or `C4Component`, from `level` | `C4Dynamic` overlaps `sequence`; `C4Deployment` waits for a need |
 | `er` | `erDiagram` | entities and relations |
 
-**Schema.** [schemas/diagram.v1.json](../../schemas/diagram.v1.json) (1.0) is a `oneOf` of the
+**Schema.** [schemas/diagram.v1.json](../../schemas/diagram.v1.json) (1.1) is a `oneOf` of the
 four kinds, each with `kind` as a constant. Every object refuses unknown keys. There is no
 `schemaVersion` key in a definition: the saved file of 3.9 will carry it. Every kind has `kind`,
 `title` (one line, 1–120) and an optional `description` (Markdown, 1–1000).
@@ -1584,7 +1584,7 @@ written to the Mermaid).
 | `sequence` | `participants` 2–20 `{ id, label, actor?, source? }`; `steps` 1–100 |
 | `component` | `direction` `LR` (default) or `TB`; `groups` 0–15 `{ id, label, source? }`, one level; `nodes` 1–40 `{ id, label, shape, group?, source? }`, `shape` `component`, `store` or `external`; `edges` 0–80 `{ from, to, label?, style }`, `style` `solid` or `dotted` |
 | `c4` | `level` `context`, `container` or `component`; `boundaries` 0–10 `{ id, label, source? }`, one level; `elements` 1–40 `{ id, type, label, technology?, description?, store?, external?, boundary?, source? }`, `type` `person`, `system`, `container` or `component`, `store` `db` or `queue`, `description` at most 300; `relations` 0–80 `{ from, to, label, technology? }` |
-| `er` | `entities` 1–30 `{ id, label, attributes, source? }`; `attributes` 0–40 `{ type, name, keys?, comment? }` (`type` and `name` use the characters Mermaid documents, `keys` 1–3 different of `PK`, `FK`, `UK`, `comment` at most 200); `relationships` 0–60 `{ from, to, fromCardinality, toCardinality, identifying, label }`, cardinality `zero-or-one`, `exactly-one`, `zero-or-more` or `one-or-more` |
+| `er` | `entities` 1–30 `{ id, label, attributes, source? }`; `attributes` 0–40 `{ type, name, keys?, comment? }` (`type` as the code writes it, 1.1: a letter, then letters, digits, `_ ( ) [ ] , . < > -` and spaces, an optional final `?`, at most 60; `name` uses the characters Mermaid documents; `keys` 1–3 different of `PK`, `FK`, `UK`, `comment` at most 200); `relationships` 0–60 `{ from, to, fromCardinality, toCardinality, identifying, label }`, cardinality `zero-or-one`, `exactly-one`, `zero-or-more` or `one-or-more` |
 
 A **step** has exactly one key: `message` `{ from, to, text, style }` (`style` `call`, `reply` or
 `async`; `from` may equal `to`); `note` `{ over, text }` (one participant or two); `block` `{ type,
@@ -1630,6 +1630,12 @@ boundary, entity body, block); LF line ends; one final newline.
   (`n1["…"]`, `subgraph g1 ["…"]`), and so is an edge label (`-->|"…"|`): unquoted, a bracket in
   it is a parse error.
 - **Text in C4 and ER** is quoted as given; the schema refused `"` and line breaks.
+- **ER attribute types** go through `erType` (4.7), since Mermaid refuses spaces and `<` `>` there:
+  runs of spaces become one and the ends are trimmed; a space next to `(`, `)`, `[`, `]`, `,`,
+  `<` or `>` is dropped; `<` and `>` become `~`, Mermaid's generic marker, drawn as `<` `>`; any
+  other space becomes `_`. So `DECIMAL(12, 2)` is written `DECIMAL(12,2)`, `timestamp with time
+  zone` `timestamp_with_time_zone`, `List<String>` `List~String~`. A nested generic parses but is
+  drawn with mismatched brackets.
 - **Order:** sequence, the definition's; component, each group with its nodes, ungrouped nodes,
   then edges; C4, each boundary with its elements, the rest, then relations; ER, entities then
   relationships. A node's shape is `["…"]` (component), `[("…")]` (store), `(["…"])` (external).
@@ -1640,7 +1646,10 @@ boundary, entity body, block); LF line ends; one final newline.
   description gets `""` there.
 - Confirmed with Mermaid's CLI 12.2.0 on every snapshot ([testing.md](testing.md#test-vectors)),
   including the forms the documentation shows only unquoted: the quoted `subgraph` title and edge
-  label, the `[("…")]` and `(["…"])` shapes with quotes, and a C4 `Boundary` block.
+  label, the `[("…")]` and `(["…"])` shapes with quotes, and a C4 `Boundary` block. The ER
+  attribute types of `erType` rest on that check too (4.7): the documentation lists letters,
+  digits, `-`, `_`, parentheses and square brackets, and a final `?` from 11.16.0; `,`, `.` and
+  `~` are not in it, but parse.
 
 **What a diagram describes** is the project as it is on disk, committed or not. It has no target
 and no diff: the subject is a path, a flow or a topic, not a change. So the `diagram` script
@@ -2114,7 +2123,7 @@ match `DEFAULT_CONFIG`.
 | `mr-draft.v2.json` | 2.2 | 4.1 (replaces `mr-draft.v1.json` 1.0, the same change), 4.4 (`diagrams`), 4.5 (`diagrams.deployment`) |
 | `test-gaps.v1.json` | 1.0 | 3.6 |
 | `test-gaps-draft.v1.json` | 1.0 | 3.7a |
-| `diagram.v1.json` | 1.0 | 3.8 |
+| `diagram.v1.json` | 1.1 | 3.8, 4.7 (attribute types as the code writes them) |
 | `diagram-draft.v1.json` | 1.0 | 3.9 |
 | `diagram-file.v1.json` | 1.0 | 3.9 |
 | `document.v1.json` | 1.2 | 3.10a, 3.11, 3.12 |

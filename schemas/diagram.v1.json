@@ -3,7 +3,7 @@
   "$id": "https://tars.invalid/schemas/diagram.v1.json",
   "title": "TARS diagram",
   "description": "A diagram the model fills in; a script checks it and writes the Mermaid source (3.8). The model never writes Mermaid syntax.",
-  "x-schemaVersion": "1.0",
+  "x-schemaVersion": "1.1",
   "oneOf": [
     {
       "$ref": "#/$defs/sequence"
@@ -555,9 +555,10 @@
                   "required": ["type", "name"],
                   "properties": {
                     "type": {
-                      "description": "The type as written in the code.",
+                      "description": "The type as written in the code, such as DECIMAL(12, 2) or List<String>; the renderer writes a form Mermaid parses.",
                       "type": "string",
-                      "pattern": "^[A-Za-z][A-Za-z0-9_()\\[\\]-]{0,39}$"
+                      "maxLength": 60,
+                      "pattern": "^[A-Za-z][A-Za-z0-9_()\\[\\],.<> -]{0,59}\\??$"
                     },
                     "name": {
                       "description": "The column or field name.",

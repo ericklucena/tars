@@ -16,12 +16,16 @@ erDiagram
     int id PK
     int customer_id FK
     string[] tags
+    DECIMAL(12,2) amount
+    timestamp_with_time_zone created_at
   }
   t3["Order line"] {
     int order_id PK, FK
     int item_id PK, FK
   }
-  t4["Item"]
+  t4["Item"] {
+    List~String~ labels
+  }
   t5["Note"]
   t1 ||--o{ t2 : "places"
   t2 ||--|{ t3 : "has"

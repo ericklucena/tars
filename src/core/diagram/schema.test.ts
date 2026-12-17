@@ -143,8 +143,37 @@ rejects("a double quote in an er relationship label", "er", (d) => {
 rejects("an id starting with a digit", "sequence", (d) => {
   d.participants[0].id = "1shopper";
 });
-rejects("an attribute type with a space", "er", (d) => {
-  d.entities[0].attributes[0].type = "big int";
+test("an attribute type is taken as the code writes it (4.7)", () => {
+  const withType = (type: string) => {
+    const d = vector("er");
+    d.entities[0].attributes[0].type = type;
+    return messages(d);
+  };
+  for (const type of [
+    "DECIMAL(12, 2)",
+    "timestamp with time zone",
+    "List<String>",
+    "Map<String, List<Int>>",
+    "java.math.BigDecimal",
+    "string?",
+    "int[]",
+    `T${"x".repeat(59)}`,
+  ]) {
+    assert.deepEqual(withType(type), [], type);
+  }
+  for (const type of [
+    "1x",
+    " int",
+    "a:b",
+    "a#b",
+    'a"b',
+    "a?b",
+    "a??",
+    `T${"x".repeat(60)}`,
+    `T${"x".repeat(59)}?`,
+  ]) {
+    assert.notDeepEqual(withType(type), [], type);
+  }
 });
 rejects("an attribute name starting with a digit", "er", (d) => {
   d.entities[0].attributes[0].name = "1id";

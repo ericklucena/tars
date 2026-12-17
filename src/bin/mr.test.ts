@@ -264,7 +264,12 @@ test("a deployment diagram: only with notes, checked against the project, render
       kind: "er",
       title: "Orders",
       entities: [
-        { id: "orders", label: "orders", attributes: [], source: { file } },
+        {
+          id: "orders",
+          label: "orders",
+          attributes: [{ type: "DECIMAL(12, 2)", name: "amount" }],
+          source: { file },
+        },
         { id: "customers", label: "customers", attributes: [] },
       ],
       relationships: [
@@ -298,6 +303,8 @@ test("a deployment diagram: only with notes, checked against the project, render
   const md = readFileSync(out.files[1], "utf8");
   assert.ok(md.includes(`## Migrations and deployment\n\n${notes}\n\n\`\`\`mermaid\nerDiagram\n`));
   assert.ok(out.chat.includes("Migrations and deployment (diagram)"));
+  // the 4.6 refund-untested failure: a SQL type as the migration writes it
+  assert.ok(md.includes("DECIMAL(12,2) amount"));
 });
 
 test("a draft without an approach is exit 1, naming it", () => {

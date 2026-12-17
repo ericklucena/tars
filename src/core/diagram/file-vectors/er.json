@@ -49,6 +49,14 @@
           {
             "type": "string[]",
             "name": "tags"
+          },
+          {
+            "type": "DECIMAL(12, 2)",
+            "name": "amount"
+          },
+          {
+            "type": "timestamp with time zone",
+            "name": "created_at"
           }
         ],
         "source": {
@@ -79,7 +87,12 @@
       {
         "id": "item",
         "label": "Item",
-        "attributes": []
+        "attributes": [
+          {
+            "type": "List<String>",
+            "name": "labels"
+          }
+        ]
       },
       {
         "id": "note",
