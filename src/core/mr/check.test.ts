@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import type { Diagram } from "../diagram/types.ts";
 import { checkMrDraft, isPlaceholder, TITLE_MAX } from "./check.ts";
+import { component, sequence } from "./diagram-data.ts";
 import { draft, SHA_A, SHA_B, target } from "./test-data.ts";
 
 const check = (d = draft(), t = target(), title = "ABC-123 feat: Add login form") =>
@@ -37,6 +40,44 @@ test("a skip file must be a changed file of the target, and not also a start fil
     "reviewerGuide.skip[1].file: not a changed file of the target: dist/bundle.js",
     "reviewerGuide.skip[2].file: also in reviewerGuide.start: src/app.ts",
   ]);
+});
+
+test("diagrams: a sequence or component, a before of the same kind, at most 10 parts", () => {
+  assert.deepEqual(check(draft({ diagrams: { approach: sequence() } })), []);
+  assert.deepEqual(check(draft({ diagrams: { approach: component(), before: component() } })), []);
+  const vector = (name: string): Diagram =>
+    JSON.parse(readFileSync(`src/core/diagram/vectors/${name}.json`, "utf8")) as Diagram;
+  assert.deepEqual(check(draft({ diagrams: { approach: vector("er") } })), [
+    "diagrams.approach.kind: a description's diagram is a sequence or component diagram, not er",
+  ]);
+  assert.deepEqual(check(draft({ diagrams: { approach: vector("c4-context") } })), [
+    "diagrams.approach.kind: a description's diagram is a sequence or component diagram, not c4",
+  ]);
+  assert.deepEqual(check(draft({ diagrams: { approach: sequence(), before: component() } })), [
+    "diagrams.before.kind: the before diagram is a sequence diagram, like the approach's, not component",
+  ]);
+  const many = sequence({
+    participants: Array.from({ length: 11 }, (_, i) => ({ id: `p${i}`, label: `P${i}` })),
+    steps: [],
+  });
+  assert.deepEqual(check(draft({ diagrams: { approach: many } })), [
+    "diagrams.approach: 11 parts; at most 10",
+  ]);
+  const unknown = sequence({
+    steps: [{ message: { from: "ui", to: "ghost", text: "x", style: "call" } }],
+  });
+  const found = check(draft({ diagrams: { approach: unknown } }));
+  assert.ok(
+    found.length > 0 && found.every((p) => p.startsWith("diagrams.approach.")),
+    found.join("\n"),
+  );
+  // the part limits of both come before the inner checks of either
+  const both = check(draft({ diagrams: { approach: unknown, before: many } }));
+  assert.equal(both[0], "diagrams.before: 11 parts; at most 10");
+  assert.ok(
+    both.slice(1).every((p) => p.startsWith("diagrams.approach.")),
+    both.join("\n"),
+  );
 });
 
 test("a draft without changes has no problems", () => {

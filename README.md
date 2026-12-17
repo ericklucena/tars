@@ -167,18 +167,20 @@ as it was: run `/tars-review` again to see what is left.
 
 Text that is not a target is your note about the change, used as context.
 
-A small change (at most 100 changed lines in at most 3 files, not counting binary files and
-files that `review.ignore` skips) gets a short description: **Summary**, **How it was tested** and **Risk and rollback**.
-Anything larger gets the full one: **Summary, Approach, Reviewer guide, How it was tested** and
-**Risk and rollback**, with **Known issues**, **Migrations and deployment notes** and
-**Screenshots** only when they matter and the list of changes folded under the approach; there
-are no "N/A" sections. The approach says how the change works and why it was built that way; the
+A small change (at most 100 changed lines in at most 3 files, not counting binary files and files
+that `review.ignore` skips) gets a short description: **Summary**, **How it was tested** and **Risk
+and rollback**. Anything larger gets the full one: **Summary, Approach, Reviewer guide, How it was
+tested** and **Risk and rollback**, with **Known issues**, **Migrations and deployment notes** and
+**Screenshots** only when they matter and the list of changes folded under the approach; there are
+no "N/A" sections. The approach says how the change works and why it was built that way; the
 reviewer guide gives a reading order, the files that can be skipped and the questions the author
-wants a second opinion on. The ticket is a line at the top of the summary. When nothing says
-why the change was made, TARS asks you once; `no questions` skips it. The title follows `mr.titleFormat` (`{key} {type}: {summary}` by default, with the type one of `feat`, `fix`, `refactor`, `chore`,
-`docs`, `test`, `perf`). "How it was tested" rests on evidence: changed tests and test commands in
-your commits, and it says so when there is none. If you reviewed the same commits with
-`/tars-review`, what the review left open becomes reviewer-guide points.
+wants a second opinion on. The ticket is a line at the top of the summary. A change that reshapes a
+flow or a component can get a diagram in the approach, with a before and after when it restructures
+one. When nothing says why the change was made, TARS asks you once; `no questions` skips it. The
+title follows `mr.titleFormat` (`{key} {type}: {summary}` by default, with the type one of `feat`,
+`fix`, `refactor`, `chore`, `docs`, `test`, `perf`). "How it was tested" rests on evidence: changed
+tests and test commands in your commits, and it says so when there is none. If you reviewed the same
+commits with `/tars-review`, what the review left open becomes reviewer-guide points.
 
 The ticket key is read from your branch name, then your commit subjects, using
 `tracker.keyPattern`; with `tracker.baseUrl` set it becomes a link.

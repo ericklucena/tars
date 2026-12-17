@@ -230,6 +230,33 @@ test("schema problems and text that is not JSON are exit 1 too", () => {
   assert.ok(existsSync(join(dir, DRAFT)));
 });
 
+test("an approach diagram: checked against the project and rendered as Mermaid", () => {
+  const { dir, testsSha } = repo();
+  const diagram = (file: string) => ({
+    approach: {
+      kind: "sequence",
+      title: "Login",
+      participants: [
+        { id: "ui", label: "Form" },
+        { id: "app", label: "App", source: { file } },
+      ],
+      steps: [{ message: { from: "ui", to: "app", text: "sign in", style: "call" } }],
+    },
+  });
+  write(dir, draft(testsSha, { diagrams: diagram("src/missing.ts") }));
+  const bad = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /^draft: diagrams\.approach\.participants\[1\]\.source\.file: /m);
+  write(dir, draft(testsSha, { diagrams: diagram("src/app.ts") }));
+  const ok = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(ok.status, 0, ok.stderr);
+  const out = JSON.parse(ok.stdout);
+  const mr = JSON.parse(readFileSync(out.files[0], "utf8"));
+  assert.equal(mr.form, "full");
+  assert.ok(readFileSync(out.files[1], "utf8").includes("```mermaid\nsequenceDiagram\n"));
+  assert.ok(out.chat.includes("Full form: Summary, Approach (diagram),"));
+});
+
 test("a draft without an approach is exit 1, naming it", () => {
   const { dir, testsSha } = repo();
   const { approach: _approach, ...noApproach } = draft(testsSha);

@@ -127,6 +127,12 @@ rejects("a skip note over 100 characters", (r) => {
 rejects("a skip path that leaves the project", (r) => {
   r.reviewerGuide.skip = [{ file: "../a.js", note: "n" }];
 });
+rejects("an empty diagrams object", (r) => {
+  r.diagrams = {};
+});
+rejects("a before diagram without an approach one", (r) => {
+  r.diagrams = { before: r.diagrams.approach };
+});
 rejects("no form", (r) => {
   delete r.form;
 });
@@ -220,6 +226,7 @@ accepts("no ticket and no review", (r) => {
 accepts("no optional section", (r) => {
   delete r.changes;
   delete r.knownIssues;
+  delete r.diagrams;
   delete r.reviewerGuide.skip;
   delete r.reviewerGuide.questions;
   delete r.deployment;

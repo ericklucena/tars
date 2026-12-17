@@ -18,6 +18,26 @@ A longer approach with *emphasis*, a `code span` and a | pipe.
 
 > a quote
 
+**Before**
+
+```mermaid
+flowchart LR
+  n1["Login *page*"]
+  n2[("Users #124; table")]
+  n1 -->|"reads [directly]"| n2
+```
+
+**After**
+
+```mermaid
+flowchart LR
+  n1["Login *page*"]
+  n2["User `service`"]
+  n3[("Users #124; table")]
+  n1 -->|"calls"| n2
+  n2 -.->|"reads"| n3
+```
+
 <details>
 <summary>Changes (10 areas)</summary>
 

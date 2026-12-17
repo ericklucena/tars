@@ -236,11 +236,14 @@ Decisions waiting on the user or on someone else.
   > The question uses the question tool only; with no tool (one-shot runs), `no questions` or
   > "Draft without it", the skill drafts and ends with the fixed reason line, which the eval
   > checker does not count. The example is a neutral login change, not TARS's own /tars-fix.
-- [ ] **4.4 An optional diagram in the approach, and its before (spec) (M).** An optional
+- [x] **4.4 An optional diagram in the approach, and its before (spec) (M).** An optional
   `approach.diagram` embeds a `diagram.v1` definition (`sequence` or `component`), and
   `approach.before`, only with it and of the same kind, renders the pair as Before / After; both
   are validated and file-checked as explanations do, and allowed only in the full form.
   [notes](../.case/notes.md#44-an-optional-diagram-in-the-approach-and-its-before)
+  > Diagrams sit in a top-level `diagrams` key (draft 2.1, saved 2.2), at most 10 parts each. A before
+  > may cite changed files, old paths of renames included, as they are; other files are read on disk.
+  > Edge labels are now quoted in every Mermaid flowchart: a bracket in one did not parse.
 - [ ] **4.5 An optional ER diagram for migrations (spec) (S).** An optional
   `deployment.diagram`, `er` only, shows the tables and relations a migration changes, in
   Migrations and deployment.

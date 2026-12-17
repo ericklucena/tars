@@ -3,7 +3,7 @@
   "$id": "https://tars.invalid/schemas/mr-draft.v2.json",
   "title": "TARS MR description draft",
   "description": "What the model writes to .tars/drafts/mr.json; the mr script builds the description from it.",
-  "x-schemaVersion": "2.0",
+  "x-schemaVersion": "2.1",
   "type": "object",
   "additionalProperties": false,
   "required": ["title", "summary", "approach", "reviewerGuide", "testing", "risk"],
@@ -166,6 +166,25 @@
         "minLength": 1,
         "maxLength": 300,
         "pattern": "^[^\\r\\n]+$"
+      }
+    },
+    "diagrams": {
+      "description": "The description's diagrams; absent when there are none. Each is a diagram definition of diagram.v1.json, which code validates.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "dependentRequired": {
+        "before": ["approach"]
+      },
+      "properties": {
+        "approach": {
+          "description": "How the change works now: a sequence or component diagram definition of diagram.v1.json; code validates it against that schema.",
+          "type": "object"
+        },
+        "before": {
+          "description": "How it worked before, only with approach and of the same kind, when the change restructured it; a diagram definition of diagram.v1.json.",
+          "type": "object"
+        }
       }
     },
     "testing": {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { sequence } from "./diagram-data.ts";
 import { buildMr } from "./draft.ts";
 import { draft, SHA_A, target } from "./test-data.ts";
 import { MR_SCHEMA_VERSION } from "./types.ts";
@@ -88,7 +89,10 @@ test("no review, and optional sections only when the draft has them", () => {
   const bare = build({ review: null });
   assert.equal(bare.review, null);
   assert.ok(!("deployment" in bare) && !("screenshots" in bare) && !("notes" in bare.testing));
-  assert.ok(!("knownIssues" in bare));
+  assert.ok(!("knownIssues" in bare) && !("diagrams" in bare));
+  assert.deepEqual(build({ draft: draft({ diagrams: { approach: sequence() } }) }).diagrams, {
+    approach: sequence(),
+  });
   assert.equal(bare.approach, draft().approach);
   const { changes: _changes, ...noChanges } = draft();
   assert.ok(!("changes" in build({ draft: noChanges })));

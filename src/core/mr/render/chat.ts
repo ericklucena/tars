@@ -8,7 +8,14 @@ export const CHAT_WARNINGS = 3;
 /** The sections of the saved Markdown, as the chat block names them. */
 function sections(mr: MrDescription): string[] {
   if (mr.form === "short") return ["Summary", "How it was tested", "Risk and rollback"];
-  const out = ["Summary", "Approach"];
+  const d = mr.diagrams;
+  const approach =
+    d?.before !== undefined
+      ? "Approach (before and after)"
+      : d?.approach !== undefined
+        ? "Approach (diagram)"
+        : "Approach";
+  const out = ["Summary", approach];
   if (mr.changes !== undefined) out.push(`Changes (${plural(mr.changes.length, "area")})`);
   out.push("Reviewer guide");
   if (mr.knownIssues !== undefined) out.push("Known issues");

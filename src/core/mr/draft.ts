@@ -7,6 +7,7 @@ import {
   type ChangeGroup,
   MR_SCHEMA_VERSION,
   type MrDescription,
+  type MrDiagrams,
   type MrReviewRef,
   type MrType,
   type ReviewerGuide,
@@ -26,6 +27,7 @@ export interface MrDraft {
   changes?: ChangeGroup[];
   reviewerGuide: ReviewerGuide;
   knownIssues?: string[];
+  diagrams?: MrDiagrams;
   testing: { evidence: DraftEvidence[]; notes?: string };
   risk: Risk;
   deployment?: string;
@@ -76,6 +78,7 @@ export function buildMr(opts: {
     ...(draft.changes === undefined ? {} : { changes: draft.changes }),
     reviewerGuide: draft.reviewerGuide,
     ...(draft.knownIssues === undefined ? {} : { knownIssues: draft.knownIssues }),
+    ...(draft.diagrams === undefined ? {} : { diagrams: draft.diagrams }),
     testing: {
       evidence: draft.testing.evidence.map((e) => expand(e, target)),
       ...(notes === undefined ? {} : { notes }),

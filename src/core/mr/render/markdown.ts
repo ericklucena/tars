@@ -1,9 +1,21 @@
-import { code, escapeText } from "../../markdown.ts";
+import { renderMermaid } from "../../diagram/render/mermaid.ts";
+import type { Diagram } from "../../diagram/types.ts";
+import { code, escapeText, fence } from "../../markdown.ts";
 import { plural } from "../../review/render/words.ts";
 import type { Ticket } from "../../ticket.ts";
 import type { MrDescription, TestEvidence } from "../types.ts";
 
 const sha7 = (sha: string): string => sha.slice(0, 7);
+
+const mermaid = (d: Diagram): string => fence(renderMermaid(d).trimEnd(), "", "mermaid");
+
+/** The approach's diagram, after a before diagram when there is one. */
+function diagramBlocks(mr: MrDescription): string[] {
+  const { approach, before } = mr.diagrams ?? {};
+  if (approach === undefined) return [];
+  if (before === undefined) return [mermaid(approach)];
+  return ["**Before**", mermaid(before), "**After**", mermaid(approach)];
+}
 
 /** The ticket as the first paragraph of the summary; null without a key. */
 function ticketLine(ticket: Ticket | null): string | null {
@@ -56,7 +68,7 @@ function renderShort(mr: MrDescription): string[] {
 function renderFull(mr: MrDescription): string[] {
   const out = [summarySection(mr)];
 
-  const approach = [mr.approach];
+  const approach = [mr.approach, ...diagramBlocks(mr)];
   if (mr.changes !== undefined) {
     const groups = mr.changes
       .map((g) => [`**${escapeText(g.area)}**`, ...g.items.map((i) => `- ${i}`)].join("\n"))

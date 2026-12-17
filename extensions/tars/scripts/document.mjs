@@ -16257,7 +16257,7 @@ function component2(d) {
   for (const x of d.nodes.filter((y) => y.group === void 0)) out.push(node(x, 1));
   for (const e of d.edges) {
     const arrow = e.style === "dotted" ? "-.->" : "-->";
-    const label = e.label === void 0 ? "" : `|${mermaidText(e.label)}|`;
+    const label = e.label === void 0 ? "" : `|${quote(mermaidText(e.label))}|`;
     out.push(`${INDENT}${at(n, e.from)} ${arrow}${label} ${at(n, e.to)}`);
   }
   return out;

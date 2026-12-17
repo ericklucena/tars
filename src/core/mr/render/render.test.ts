@@ -165,6 +165,21 @@ test("the reviewer guide: skip and questions blocks, each only when present", ()
   );
 });
 
+test("diagrams: one Mermaid block after the approach, or Before and After; none without", () => {
+  const full = renderMrMarkdown(vector("full"));
+  const approach = full.slice(full.indexOf("## Approach"), full.indexOf("## Reviewer guide"));
+  assert.equal(approach.split("```mermaid").length - 1, 1);
+  assert.ok(approach.indexOf("```mermaid") < approach.indexOf("<details>"));
+  assert.ok(approach.includes("sequenceDiagram"));
+  const worst = renderMrMarkdown(vector("worst"));
+  const at = (t: string) => worst.indexOf(t);
+  assert.ok(at("**Before**\n\n```mermaid") > 0);
+  assert.ok(at("**Before**") < at("**After**\n\n```mermaid"));
+  assert.equal(worst.split("```mermaid").length - 1, 2);
+  const { diagrams: _d, ...plain } = vector("full");
+  assert.ok(!renderMrMarkdown(plain).includes("```mermaid"));
+});
+
 test("Known issues and Changes appear only when present, in Markdown and chat", () => {
   const { changes: _changes, knownIssues: _known, ...rest } = vector("full");
   const md = renderMrMarkdown(rest);
@@ -175,12 +190,15 @@ test("Known issues and Changes appear only when present, in Markdown and chat", 
       .find((l) => / form: /.test(l));
   assert.equal(
     line(rest),
-    "Full form: Summary, Approach, Reviewer guide, How it was tested, Risk and rollback, Migrations and deployment, Screenshots",
+    "Full form: Summary, Approach (diagram), Reviewer guide, How it was tested, Risk and rollback, Migrations and deployment, Screenshots",
   );
   assert.equal(
     line(vector("full")),
-    "Full form: Summary, Approach, Changes (2 areas), Reviewer guide, Known issues, How it was tested, Risk and rollback, Migrations and deployment, Screenshots",
+    "Full form: Summary, Approach (diagram), Changes (2 areas), Reviewer guide, Known issues, How it was tested, Risk and rollback, Migrations and deployment, Screenshots",
   );
+  const { diagrams: _d, ...plain } = vector("full");
+  assert.ok(line(plain)?.startsWith("Full form: Summary, Approach, Changes (2 areas),"));
+  assert.ok(line(vector("worst"))?.startsWith("Full form: Summary, Approach (before and after),"));
   assert.equal(
     line(vector("minimal")),
     "Short form: Summary, How it was tested, Risk and rollback",

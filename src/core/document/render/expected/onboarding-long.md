@@ -43,9 +43,9 @@ flowchart LR
   end
   n3[("carts table")]
   n4(["Payment gateway"])
-  n1 -->|add(item)| n2
+  n1 -->|"add(item)"| n2
   n2 --> n3
-  n2 -.->|charge| n4
+  n2 -.->|"charge"| n4
 ```
 
 Where the parts are:

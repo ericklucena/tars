@@ -1143,8 +1143,8 @@ is still there: an earlier fix may have touched the lines.
 
 What `/tars-mr-describe` produces (M1–M5): a description to paste into the merge request, saved
 under `.tars/mr/`. Nothing is posted: that is slice 4. Code: `src/core/mr/` (`types.ts`, `form.ts`,
-`title.ts`, `draft.ts`, `check.ts`, `validate.ts`, `render/markdown.ts`, `render/chat.ts`),
-`src/core/review/latest.ts`, `src/bin/mr.ts`; vectors in `src/core/mr/vectors/`.
+`sources.ts`, `title.ts`, `draft.ts`, `check.ts`, `validate.ts`, `render/markdown.ts`,
+`render/chat.ts`), `src/core/review/latest.ts`, `src/bin/mr.ts`; vectors in `src/core/mr/vectors/`.
 
 **Flow.** The skill runs `scope` and reads the diff, the commits, the ticket and the latest
 review of the same commits; the model writes a **draft** to `.tars/drafts/mr.json`; the `mr`
@@ -1159,7 +1159,7 @@ the model.
 
 | Key | From | What it holds |
 |---|---|---|
-| `schemaVersion`, `tool`, `createdAt` | script | as in the [review](#review-schema); this version writes `2.1`, and a reader of 2.x accepts any 2.x |
+| `schemaVersion`, `tool`, `createdAt` | script | as in the [review](#review-schema); this version writes `2.2`, and a reader of 2.x accepts any 2.x |
 | `target` | script | the review's `target` definition, copied (a test keeps the two equal) |
 | `ticket` | script | the [ticket](#ticket-key) (`key`, `url`, `from`, `others`), or `null` |
 | `review` | script | the saved review used as input (M3): `file` (project-relative), `level`, `createdAt` and `open` (1.1: its `blocker` and `major` counts, what it left open); or `null`. The description does not print the review's findings or counts; `open` feeds the chat block |
@@ -1170,6 +1170,7 @@ the model.
 | `changes` | model | optional, absent when the approach covers the change: 1–10 groups, `area` (one line, at most 60) and 1–15 `items` (Markdown, at most 300) |
 | `reviewerGuide` | model | `start`: 1–5 `{ file, note }`, the reading order; `skip`: optional, 1–10 `{ file, note }` (note one line, at most 100), changed files a reviewer can skip, such as built bundles, generated files or wiring; `focus`: 0–5 one-line points; `questions`: optional, 1–3 one-line decisions the author wants a second opinion on, from the change's design, never from review findings |
 | `knownIssues` | model | optional, 1–5 one-line points: known problems left in the change, or work left out on purpose |
+| `diagrams` | model | optional (2.2), at least one key: `approach`, a [diagram](#diagrams) definition of how the change works now (a `sequence` or `component`), and `before`, only with `approach` and of its kind, of how it worked before when the change restructured it. The schema types each as an object; code validates it against `diagram.v1.json`, its problems under `diagrams.<key>.` |
 | `testing` | model and script | `evidence`: 0–10 items, a `test-file` (`file`, `note`) or a `commit` (`sha`, `subject`, `note`); `notes`: optional Markdown. The script fills the full `sha` and the `subject` from the commit of the target that the model's prefix names. No evidence is an empty list, and the description says so (M4) |
 | `risk` | model | `level` (`low`, `medium`, `high`), `reason`, `rollback` |
 | `deployment` | model | optional Markdown, 1–2000: migrations, config and deployment notes |
@@ -1212,8 +1213,8 @@ model never does. The description is `short` when all of these hold, otherwise `
   not leave out as `ignored` (`review.ignore`) or `binary`; a `too-large` file counts, so a huge
   change never looks small. Three files stand in for "one area", which the script cannot see;
 - the draft has no `changes`, `reviewerGuide.skip`, `reviewerGuide.questions`, `knownIssues`,
-  `deployment` or `screenshots`, and an empty `reviewerGuide.focus` (so an open review blocker or
-  major always gives the full form).
+  `diagrams`, `deployment` or `screenshots`, and an empty `reviewerGuide.focus` (so an open review
+  blocker or major always gives the full form).
 
 The short form leaves out only `reviewerGuide.start`, which stays required in the draft: with three
 files at most, a reading order adds nothing.
@@ -1234,7 +1235,7 @@ The **full form** has these sections, each `## <name>`, in this order:
 | Section | Content |
 |---|---|
 | Summary | the ticket line, then `summary` |
-| Approach | `approach`; then, only with `changes`, a `<details>` block whose `<summary>` is `Changes (<n> areas)` (`1 area`), with each group as a bold area and a bullet list. Blank lines around the groups let GitLab render the Markdown inside |
+| Approach | `approach`; then, with `diagrams.approach`, its Mermaid block, or with `before` too, `**Before**` and its block then `**After**` and the approach's block (diagram titles are not printed); then, only with `changes`, a `<details>` block whose `<summary>` is `Changes (<n> areas)` (`1 area`), with each group as a bold area and a bullet list. Blank lines around the groups let GitLab render the Markdown inside |
 | Reviewer guide | `Read in this order:` and the `start` files, numbered, with their notes; `Can be skipped:` and the files with their notes, only with `skip`; `What matters:` only with `focus`; `Questions for the reviewer:` and the questions, only with `questions` |
 | Known issues | a bullet list, only when `knownIssues` is present |
 | How it was tested | the evidence (`Test file …`, `Commit <7 characters> <subject>: <note>`), then `notes`; with no evidence: `No evidence of testing in the changed files or the commit messages.` (the short form's is the same) |
@@ -1252,16 +1253,17 @@ passed through. A link's URL has its parentheses and spaces percent-encoded.
 title in a code span, the target and its changes in the review's wording
 ([shared wording](#review-renderers)), the form and its sections in the Markdown's order:
 `Short form: Summary, How it was tested, Risk and rollback` or `Full form: Summary, Approach,
-Changes (2 areas), Reviewer guide, Known issues, …` (Changes only with `changes`),
+Changes (2 areas), Reviewer guide, Known issues, …` (Changes only with `changes`; `Approach
+(diagram)` with an approach diagram, `Approach (before and after)` with both),
 `No evidence of testing found.` only when there is none, `Based on review: <file>` only
 when a review was used, `Draft: <path of the saved Markdown>`, and the warnings, at most 3, then
 `… N more warnings in the saved file`. The description itself does not fit one screen, so chat
 points at the file.
 
-**The draft.** [schemas/mr-draft.v2.json](../../schemas/mr-draft.v2.json) (2.0) is what the model
+**The draft.** [schemas/mr-draft.v2.json](../../schemas/mr-draft.v2.json) (2.1) is what the model
 writes to `.tars/drafts/mr.json`: the saved description's model keys and nothing else, every
 object refusing unknown keys. `title`, `summary`, `approach`, `reviewerGuide`, `testing` and `risk`
-are required; `changes`, `knownIssues`, `deployment` and `screenshots` are optional and absent
+are required; `changes`, `knownIssues`, `diagrams`, `deployment` and `screenshots` are optional and absent
 when they do not apply. The
 definitions are the saved schema's (a test keeps them equal), except that `title` has no `text`,
 and a `commit` evidence item has no `subject` and names its commit by a `sha` prefix of 7 to 40
@@ -1273,9 +1275,23 @@ lower-case hex characters, so the model need not copy 40.
 |---|---|
 | a `reviewerGuide.start` file, a `reviewerGuide.skip` file and a `test-file` item's file are changed files of the target (the path the target lists; a deleted file counts) | `<path>: not a changed file of the target: <file>` |
 | a `reviewerGuide.skip` file is not also a `start` file | `reviewerGuide.skip[<i>].file: also in reviewerGuide.start: <file>` |
+| `diagrams.approach` is a `sequence` or `component` (`MR_DIAGRAM_KINDS`) | `diagrams.approach.kind: a description's diagram is a sequence or component diagram, not <kind>` |
+| `diagrams.before` is of the approach's kind | `diagrams.before.kind: the before diagram is a <kind> diagram, like the approach's, not <kind>` |
+| each diagram has at most `MR_DIAGRAM_MAX_PARTS` (10) participants or nodes | `diagrams.<key>: <n> parts; at most 10` |
+| each diagram of an allowed kind passes `checkDiagram` | its problems, under `diagrams.<key>.` |
 | a `commit` item's `sha` is the prefix of exactly one commit of the target; a working tree has none | `<path>: not a commit of the target: <sha>` (with ` (the working tree has no commits)`), `<path>: matches several commits of the target: <sha>` |
 | no text field is a placeholder: trimmed, one final `.` dropped, case ignored, it is not `n/a`, `na`, `none`, `not applicable`, `tbd` or `-` (M1) | `<path>: leave the section out instead of writing "<text>"` |
 | the built title, key included, is at most 200 characters | `title.summary: the title is <n> characters with the key; the limit is 200` |
+
+**Diagram sources** (`checkMrSources(draft, target, root)` in `src/core/mr/sources.ts`, run by the
+`mr` script once `checkMrDraft` passes, its problems reported the same way). The approach's diagram
+needs at least one item with a `source` (`diagrams.approach: no item says where it is in the code;
+give at least one a source`), and each of its sources is read in the working tree with
+`checkSourceRefs`, as a document's are. The before diagram needs none, and may cite code the
+change removed or moved: a source whose file is a changed file of the target (deleted or renamed
+included) is taken as it is, with no read and no line check; any other file was not changed, so it
+is read in the working tree like the approach's, and one that is neither changed nor there is
+refused.
 
 **What the script fills in.**
 
@@ -1522,7 +1538,8 @@ fenced (the fence tag is `fenceLang` of the file); `## Not examined`, `## Warnin
 
 ## Diagrams
 
-What `/tars-diagram` produces (D1), and what explanations and guides embed (E1, O1). This section
+What `/tars-diagram` produces (D1), and what explanations and guides embed (E1, O1); MR descriptions
+embed them too ([MR description](#mr-description), 4.4). This section
 is the schema, the checks and the Mermaid renderer (3.8), then the draft, the saved file, the
 `diagram` script, the Markdown and chat renderers, and the command and skill (3.9). Code:
 `src/core/diagram/` (`types.ts`, `validate.ts`, `check.ts`, `sources.ts`, `draft.ts`,
@@ -1604,8 +1621,8 @@ boundary, entity body, block); LF line ends; one final newline.
   starting with `o` or `x`, cannot break a diagram.
 - **Text in sequence and component** goes through `mermaidText` in one pass: `#` `#35;`, `"`
   `#quot;`, `;` `#59;`, `<` `#lt;`, `>` `#gt;`, `|` `#124;`. Node and group labels are quoted
-  (`n1["…"]`, `subgraph g1 ["…"]`); an edge label is written `-->|…|`, escaped and not quoted, since
-  the documentation shows only that form.
+  (`n1["…"]`, `subgraph g1 ["…"]`), and so is an edge label (`-->|"…"|`): unquoted, a bracket in
+  it is a parse error.
 - **Text in C4 and ER** is quoted as given; the schema refused `"` and line breaks.
 - **Order:** sequence, the definition's; component, each group with its nodes, ungrouped nodes,
   then edges; C4, each boundary with its elements, the rest, then relations; ER, entities then
@@ -1616,8 +1633,8 @@ boundary, entity body, block); LF line ends; one final newline.
   then `_Ext` (`c4Function`); `technology` is its third argument, so a container with only a
   description gets `""` there.
 - Confirmed with Mermaid's CLI 12.2.0 on every snapshot ([testing.md](testing.md#test-vectors)),
-  including the forms the documentation shows only unquoted: the quoted `subgraph` title, the
-  `[("…")]` and `(["…"])` shapes with quotes, and a C4 `Boundary` block.
+  including the forms the documentation shows only unquoted: the quoted `subgraph` title and edge
+  label, the `[("…")]` and `(["…"])` shapes with quotes, and a C4 `Boundary` block.
 
 **What a diagram describes** is the project as it is on disk, committed or not. It has no target
 and no diff: the subject is a path, a flow or a topic, not a change. So the `diagram` script
@@ -2087,8 +2104,8 @@ match `DEFAULT_CONFIG`.
 | `profile.v1.json` | 1.0 | 1.2 |
 | `review.v1.json` | 1.2 | 2.1, 2.4, 2.13 |
 | `review-draft.v1.json` | 1.1 | 2.2, 2.4 |
-| `mr.v2.json` | 2.1 | 4.1 (replaces `mr.v1.json` 1.1: `approach` required, `changes` optional), 4.2 (`form`) |
-| `mr-draft.v2.json` | 2.0 | 4.1 (replaces `mr-draft.v1.json` 1.0, the same change) |
+| `mr.v2.json` | 2.2 | 4.1 (replaces `mr.v1.json` 1.1: `approach` required, `changes` optional), 4.2 (`form`), 4.4 (`diagrams`) |
+| `mr-draft.v2.json` | 2.1 | 4.1 (replaces `mr-draft.v1.json` 1.0, the same change), 4.4 (`diagrams`) |
 | `test-gaps.v1.json` | 1.0 | 3.6 |
 | `test-gaps-draft.v1.json` | 1.0 | 3.7a |
 | `diagram.v1.json` | 1.0 | 3.8 |

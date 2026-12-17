@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ChangedFile } from "../target/resolve.ts";
+import { sequence } from "./diagram-data.ts";
 import type { MrDraft } from "./draft.ts";
 import { mrForm, SHORT_MAX_FILES, SHORT_MAX_LINES } from "./form.ts";
 import { draft as fullDraft } from "./test-data.ts";
@@ -63,6 +64,7 @@ test("anything only the full form shows makes it full, whatever the size", () =>
     ["knownIssues", { knownIssues: ["k"] }],
     ["deployment", { deployment: "d" }],
     ["screenshots", { screenshots: ["s"] }],
+    ["diagrams", { diagrams: { approach: sequence() } }],
   ];
   assert.equal(form(small), "short");
   for (const [name, over] of cases) assert.equal(form(small, bare(over)), "full", name);

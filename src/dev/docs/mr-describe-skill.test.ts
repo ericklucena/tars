@@ -52,6 +52,13 @@ test("the example is a valid draft with an approach, and names no stack", () => 
   }
 });
 
+test("the skill says when to draw, and names both diagram keys", () => {
+  for (const key of ["`diagrams.approach`", "`diagrams.before`", "at most 10"]) {
+    assert.ok(flat(skill).includes(key), key);
+  }
+  assert.match(flat(skill), /Most descriptions have none\./);
+});
+
 test("the skill's name is its folder's", () => {
   assert.equal(/^name: (.+)$/m.exec(skill)?.[1], "tars-mr-describe");
 });

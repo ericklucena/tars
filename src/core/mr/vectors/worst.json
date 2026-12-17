@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.1",
+  "schemaVersion": "2.2",
   "tool": {
     "name": "tars",
     "version": "0.3.0"
@@ -349,6 +349,73 @@
     "Issue 4",
     "Issue 5"
   ],
+  "diagrams": {
+    "approach": {
+      "kind": "component",
+      "title": "After: via _service_",
+      "nodes": [
+        {
+          "id": "ui",
+          "label": "Login *page*",
+          "shape": "component"
+        },
+        {
+          "id": "svc",
+          "label": "User `service`",
+          "shape": "component",
+          "source": {
+            "file": "src/we`ird|dir/File2.java"
+          }
+        },
+        {
+          "id": "db",
+          "label": "Users | table",
+          "shape": "store"
+        }
+      ],
+      "edges": [
+        {
+          "from": "ui",
+          "to": "svc",
+          "label": "calls",
+          "style": "solid"
+        },
+        {
+          "from": "svc",
+          "to": "db",
+          "label": "reads",
+          "style": "dotted"
+        }
+      ]
+    },
+    "before": {
+      "kind": "component",
+      "title": "Before: `login` | *direct*",
+      "nodes": [
+        {
+          "id": "ui",
+          "label": "Login *page*",
+          "shape": "component"
+        },
+        {
+          "id": "db",
+          "label": "Users | table",
+          "shape": "store",
+          "source": {
+            "file": "src/we`ird|dir/File1.java"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "from": "ui",
+          "to": "db",
+          "label": "reads [directly]",
+          "style": "solid"
+        }
+      ]
+    }
+  },
   "testing": {
     "evidence": [
       {

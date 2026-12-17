@@ -8,7 +8,7 @@ flowchart TB
     n4[("Orders DB")]
   end
   n5(["online payments"])
-  n1 -->|places order| n3
+  n1 -->|"places order"| n3
   n3 --> n4
-  n3 -.->|charges #124; refunds| n5
+  n3 -.->|"charges #124; refunds"| n5
   n2 -.-> n1

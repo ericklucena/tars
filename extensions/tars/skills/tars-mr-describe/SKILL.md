@@ -89,6 +89,25 @@ tasks. After the summary and the approach they can say why the change exists and
 - A small change gets a short description (summary, testing, risk): leave out the optional keys
   unless they matter, since any of them gives the full form.
 
+**A diagram, rarely.** Most descriptions have none. Add `diagrams.approach` only when a picture
+says what prose cannot: a `sequence` when a request or call path changes across three or more
+parts, a `component` when a component is added, removed or moved between parts. Not for a change
+within one module, a rename, configuration, dependencies or tests. Add `diagrams.before`, of the
+same kind, only when the change restructured that flow (a step moved, removed or replaced), not
+when it only added to it.
+
+- Show only the parts the change touches and their direct neighbours, at most 10.
+- Give at least one part of `approach` a `source` `{ file, startLine?, endLine? }`: a file of
+  the project now. In `before`, a source is a file the change touched or one it left as it is;
+  the parts the change removed keep their old file.
+- A `sequence` diagram is `kind`, `title`, `participants` `[{ id, label, actor?, source? }]` and
+  `steps`; a step is `{ "message": { from, to, text, style } }` (`style` `call`, `reply` or
+  `async`), `{ "note": { over: [id] or [id, id], text } }` or `{ "block": { type, label, steps,
+  branches? } }`. A `component` diagram is `kind`, `title`, `direction?` (`LR` or `TB`),
+  `groups?` `[{ id, label, source? }]`, `nodes` `[{ id, label, shape, group?, source? }]`
+  (`shape` `component`, `store` or `external`) and `edges` `[{ from, to, label?, style }]`
+  (`style` `solid` or `dotted`). The `id`s only name things inside the diagram.
+
 ```json
 {
   "title": { "type": "feat", "summary": "Add a login form to the web client" },

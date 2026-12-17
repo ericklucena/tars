@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.1",
+  "schemaVersion": "2.2",
   "tool": {
     "name": "tars",
     "version": "0.3.0"
@@ -105,6 +105,67 @@
     "questions": ["Should a locked account get the same reply as a wrong password?"]
   },
   "knownIssues": ["Failed logins are not rate-limited yet; ABC-130 tracks it."],
+  "diagrams": {
+    "approach": {
+      "kind": "sequence",
+      "title": "Sign-in",
+      "participants": [
+        {
+          "id": "form",
+          "label": "Login form",
+          "actor": true
+        },
+        {
+          "id": "svc",
+          "label": "UserService",
+          "source": {
+            "file": "src/main/java/app/UserService.java"
+          }
+        },
+        {
+          "id": "repo",
+          "label": "UserRepo",
+          "source": {
+            "file": "src/main/java/app/UserRepo.java"
+          }
+        }
+      ],
+      "steps": [
+        {
+          "message": {
+            "from": "form",
+            "to": "svc",
+            "text": "name and password",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "svc",
+            "to": "repo",
+            "text": "find by name",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "repo",
+            "to": "svc",
+            "text": "user or nothing",
+            "style": "reply"
+          }
+        },
+        {
+          "message": {
+            "from": "svc",
+            "to": "form",
+            "text": "session or the same refusal",
+            "style": "reply"
+          }
+        }
+      ]
+    }
+  },
   "testing": {
     "evidence": [
       {

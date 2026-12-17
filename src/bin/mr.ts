@@ -8,6 +8,7 @@ import { checkMrDraft } from "../core/mr/check.ts";
 import { buildMr, type MrDraft } from "../core/mr/draft.ts";
 import { renderMrChat } from "../core/mr/render/chat.ts";
 import { renderMrMarkdown } from "../core/mr/render/markdown.ts";
+import { checkMrSources } from "../core/mr/sources.ts";
 import { buildTitle } from "../core/mr/title.ts";
 import { validateMr, validateMrDraft } from "../core/mr/validate.ts";
 import { draftFile } from "../core/output/draft-file.ts";
@@ -82,6 +83,7 @@ async function main(): Promise<number> {
           ...draft.title,
         });
         problems = checkMrDraft(draft, target, title);
+        if (problems.length === 0) problems = await checkMrSources(draft, target, root);
       }
     } catch (e) {
       if (!(e instanceof SyntaxError)) throw e;

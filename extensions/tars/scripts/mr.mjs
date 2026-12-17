@@ -2987,7 +2987,7 @@ var require_compile = __commonJS({
       const schOrFunc = root.refs[ref];
       if (schOrFunc)
         return schOrFunc;
-      let _sch = resolve5.call(this, root, ref);
+      let _sch = resolve6.call(this, root, ref);
       if (_sch === void 0) {
         const schema = (_a = root.localRefs) === null || _a === void 0 ? void 0 : _a[ref];
         const { schemaId } = this.opts;
@@ -3014,7 +3014,7 @@ var require_compile = __commonJS({
     function sameSchemaEnv(s1, s2) {
       return s1.schema === s2.schema && s1.root === s2.root && s1.baseId === s2.baseId;
     }
-    function resolve5(root, ref) {
+    function resolve6(root, ref) {
       let sch;
       while (typeof (sch = this.refs[ref]) == "string")
         ref = sch;
@@ -3206,28 +3206,28 @@ var require_utils = __commonJS({
         if (left.length === 1 && left[0] === "") left.length = 0;
         if (right.length === 1 && right[0] === "") right.length = 0;
       }
-      const parts = left.concat(right);
+      const parts2 = left.concat(right);
       let hextetCount = 0;
-      for (let i = 0; i < parts.length; i++) {
-        const part = parts[i];
+      for (let i = 0; i < parts2.length; i++) {
+        const part = parts2[i];
         if (part === "") return void 0;
         if (part.indexOf(".") !== -1) {
-          if (i !== parts.length - 1 || compression !== -1 && right.length === 0 || !isIPv4(part)) return void 0;
+          if (i !== parts2.length - 1 || compression !== -1 && right.length === 0 || !isIPv4(part)) return void 0;
           hextetCount += 2;
           continue;
         }
         if (!isHextet(part)) return void 0;
-        parts[i] = parseInt(part, 16).toString(16);
+        parts2[i] = parseInt(part, 16).toString(16);
         hextetCount++;
       }
       if (compression === -1) {
         if (hextetCount !== 8) return void 0;
-        return compressIPv6ZeroRun(parts);
+        return compressIPv6ZeroRun(parts2);
       }
       if (hextetCount >= 8) return void 0;
-      const expanded = parts.slice(0, left.length);
+      const expanded = parts2.slice(0, left.length);
       for (let i = hextetCount; i < 8; i++) expanded.push("0");
-      for (let i = left.length; i < parts.length; i++) expanded.push(parts[i]);
+      for (let i = left.length; i < parts2.length; i++) expanded.push(parts2[i]);
       return compressIPv6ZeroRun(expanded);
     }
     function normalizeIPv6(host) {
@@ -3586,14 +3586,14 @@ var require_utils = __commonJS({
       }
       return output;
     }
-    function recomposeAuthority(component) {
+    function recomposeAuthority(component3) {
       const uriTokens = [];
-      if (component.userinfo !== void 0) {
-        uriTokens.push(encodeUserinfo(component.userinfo));
+      if (component3.userinfo !== void 0) {
+        uriTokens.push(encodeUserinfo(component3.userinfo));
         uriTokens.push("@");
       }
-      if (component.host !== void 0) {
-        let host = component.host;
+      if (component3.host !== void 0) {
+        let host = component3.host;
         if (!isIPv4(host)) {
           let ipV6res = normalizeIPv6(host);
           if (ipV6res.isIPV6 !== true && ipV6res.isIPVFuture !== true) {
@@ -3608,8 +3608,8 @@ var require_utils = __commonJS({
         }
         uriTokens.push(host);
       }
-      if (typeof component.port === "number" || typeof component.port === "string") {
-        const port = String(component.port);
+      if (typeof component3.port === "number" || typeof component3.port === "string") {
+        const port = String(component3.port);
         if (!isPort(port)) {
           throw new TypeError("URI port is malformed.");
         }
@@ -3674,21 +3674,21 @@ var require_schemes = __commonJS({
         return false;
       }
     }
-    function httpParse(component) {
-      if (!component.host) {
-        component.error = component.error || "HTTP URIs must have a host.";
+    function httpParse(component3) {
+      if (!component3.host) {
+        component3.error = component3.error || "HTTP URIs must have a host.";
       }
-      return component;
+      return component3;
     }
-    function httpSerialize(component) {
-      const secure = String(component.scheme).toLowerCase() === "https";
-      if (component.port === (secure ? 443 : 80) || component.port === "") {
-        component.port = void 0;
+    function httpSerialize(component3) {
+      const secure = String(component3.scheme).toLowerCase() === "https";
+      if (component3.port === (secure ? 443 : 80) || component3.port === "") {
+        component3.port = void 0;
       }
-      if (!component.path) {
-        component.path = "/";
+      if (!component3.path) {
+        component3.path = "/";
       }
-      return component;
+      return component3;
     }
     function wsParse(wsComponent) {
       wsComponent.secure = wsIsSecure(wsComponent);
@@ -3878,7 +3878,7 @@ var require_fast_uri = __commonJS({
       }
       return uri;
     }
-    function resolve5(baseURI, relativeURI, options) {
+    function resolve6(baseURI, relativeURI, options) {
       const schemelessOptions = options ? Object.assign({ scheme: "null" }, options) : { scheme: "null" };
       const {
         parsed: baseParsed,
@@ -3974,7 +3974,7 @@ var require_fast_uri = __commonJS({
       return normalizedA !== void 0 && normalizedB !== void 0 && normalizedA === normalizedB;
     }
     function serialize(cmpts, opts) {
-      const component = {
+      const component3 = {
         host: cmpts.host,
         scheme: cmpts.scheme,
         userinfo: cmpts.userinfo,
@@ -3992,37 +3992,37 @@ var require_fast_uri = __commonJS({
       };
       const options = Object.assign({}, opts);
       const uriTokens = [];
-      if (component.scheme) {
-        component.scheme = validateScheme(component.scheme);
+      if (component3.scheme) {
+        component3.scheme = validateScheme(component3.scheme);
       }
-      const schemeHandler = getSchemeHandler(options.scheme || component.scheme);
-      if (schemeHandler && schemeHandler.serialize) schemeHandler.serialize(component, options);
-      const hasAuthority = component.userinfo !== void 0 || component.host !== void 0 || component.port !== void 0;
-      const schemelessReference = (component.scheme === void 0 || options.reference === "suffix") && !hasAuthority;
+      const schemeHandler = getSchemeHandler(options.scheme || component3.scheme);
+      if (schemeHandler && schemeHandler.serialize) schemeHandler.serialize(component3, options);
+      const hasAuthority = component3.userinfo !== void 0 || component3.host !== void 0 || component3.port !== void 0;
+      const schemelessReference = (component3.scheme === void 0 || options.reference === "suffix") && !hasAuthority;
       const pathNoScheme = !options.skipEscape && schemelessReference;
-      if (component.path !== void 0) {
+      if (component3.path !== void 0) {
         if (!options.skipEscape) {
-          component.path = serializePathEncoding(component.path, pathNoScheme);
+          component3.path = serializePathEncoding(component3.path, pathNoScheme);
         } else {
-          component.path = normalizePercentEncoding(component.path);
+          component3.path = normalizePercentEncoding(component3.path);
         }
       }
-      if (options.reference !== "suffix" && component.scheme) {
-        component.scheme = validateScheme(component.scheme);
-        uriTokens.push(component.scheme, ":");
+      if (options.reference !== "suffix" && component3.scheme) {
+        component3.scheme = validateScheme(component3.scheme);
+        uriTokens.push(component3.scheme, ":");
       }
-      const authority = recomposeAuthority(component);
+      const authority = recomposeAuthority(component3);
       if (authority !== void 0) {
         if (options.reference !== "suffix") {
           uriTokens.push("//");
         }
         uriTokens.push(authority);
-        if (component.path && component.path[0] !== "/") {
+        if (component3.path && component3.path[0] !== "/") {
           uriTokens.push("/");
         }
       }
-      if (component.path !== void 0) {
-        let s = component.path;
+      if (component3.path !== void 0) {
+        let s = component3.path;
         if (!options.absolutePath && (!schemeHandler || !schemeHandler.absolutePath)) {
           s = schemelessReference && s[0] !== "/" ? removeDotSegmentsRelative(s) : removeDotSegments(s);
         }
@@ -4034,11 +4034,11 @@ var require_fast_uri = __commonJS({
         }
         uriTokens.push(s);
       }
-      if (component.query !== void 0) {
-        uriTokens.push("?", encodeQuery(component.query));
+      if (component3.query !== void 0) {
+        uriTokens.push("?", encodeQuery(component3.query));
       }
-      if (component.fragment !== void 0) {
-        uriTokens.push("#", encodeFragment(component.fragment));
+      if (component3.fragment !== void 0) {
+        uriTokens.push("#", encodeFragment(component3.fragment));
       }
       return uriTokens.join("");
     }
@@ -4054,14 +4054,14 @@ var require_fast_uri = __commonJS({
       }
       return void 0;
     }
-    function hasMalformedPercentEncoding(component) {
-      if (component === void 0) return false;
-      let percent = component.indexOf("%");
+    function hasMalformedPercentEncoding(component3) {
+      if (component3 === void 0) return false;
+      let percent = component3.indexOf("%");
       while (percent !== -1) {
-        if (percent + 2 >= component.length || !/^[\da-f]{2}$/iu.test(component.slice(percent + 1, percent + 3))) {
+        if (percent + 2 >= component3.length || !/^[\da-f]{2}$/iu.test(component3.slice(percent + 1, percent + 3))) {
           return true;
         }
-        percent = component.indexOf("%", percent + 3);
+        percent = component3.indexOf("%", percent + 3);
       }
       return false;
     }
@@ -4269,7 +4269,7 @@ var require_fast_uri = __commonJS({
     var fastUri = {
       SCHEMES,
       normalize,
-      resolve: resolve5,
+      resolve: resolve6,
       resolveComponent,
       equal,
       serialize,
@@ -7431,8 +7431,8 @@ var require_json_schema_2020_12 = __commonJS({
         with$data(this, validation)
       ].forEach((sch) => this.addMetaSchema(sch, void 0, false));
       return this;
-      function with$data(ajv4, sch) {
-        return $data ? ajv4.$dataMetaSchema(sch, META_SUPPORT_DATA) : sch;
+      function with$data(ajv5, sch) {
+        return $data ? ajv5.$dataMetaSchema(sch, META_SUPPORT_DATA) : sch;
       }
     }
     exports.default = addMetaSchema2020;
@@ -7450,7 +7450,7 @@ var require__ = __commonJS({
     var discriminator_1 = require_discriminator();
     var json_schema_2020_12_1 = require_json_schema_2020_12();
     var META_SCHEMA_ID = "https://json-schema.org/draft/2020-12/schema";
-    var Ajv20204 = class extends core_1.default {
+    var Ajv20205 = class extends core_1.default {
       constructor(opts = {}) {
         super({
           ...opts,
@@ -7477,11 +7477,11 @@ var require__ = __commonJS({
         return this.opts.defaultMeta = super.defaultMeta() || (this.getSchema(META_SCHEMA_ID) ? META_SCHEMA_ID : void 0);
       }
     };
-    exports.Ajv2020 = Ajv20204;
-    module.exports = exports = Ajv20204;
-    module.exports.Ajv2020 = Ajv20204;
+    exports.Ajv2020 = Ajv20205;
+    module.exports = exports = Ajv20205;
+    module.exports.Ajv2020 = Ajv20205;
     Object.defineProperty(exports, "__esModule", { value: true });
-    exports.default = Ajv20204;
+    exports.default = Ajv20205;
     var validate_1 = require_validate();
     Object.defineProperty(exports, "KeywordCxt", { enumerable: true, get: function() {
       return validate_1.KeywordCxt;
@@ -7789,26 +7789,26 @@ var require_directives = __commonJS({
           this.tags = Object.assign({}, _Directives.defaultTags);
           this.atNextDocument = false;
         }
-        const parts = line.trim().split(/[ \t]+/);
-        const name = parts.shift();
+        const parts2 = line.trim().split(/[ \t]+/);
+        const name = parts2.shift();
         switch (name) {
           case "%TAG": {
-            if (parts.length !== 2) {
+            if (parts2.length !== 2) {
               onError(0, "%TAG directive should contain exactly two parts");
-              if (parts.length < 2)
+              if (parts2.length < 2)
                 return false;
             }
-            const [handle, prefix] = parts;
+            const [handle, prefix] = parts2;
             this.tags[handle] = prefix;
             return true;
           }
           case "%YAML": {
             this.yaml.explicit = true;
-            if (parts.length !== 1) {
+            if (parts2.length !== 1) {
               onError(0, "%YAML directive should contain exactly one part");
               return false;
             }
-            const [version] = parts;
+            const [version] = parts2;
             if (version === "1.1" || version === "1.2") {
               this.yaml.version = version;
               return true;
@@ -10545,9 +10545,9 @@ var require_timestamp = __commonJS({
     var stringifyNumber = require_stringifyNumber();
     function parseSexagesimal(str, asBigInt) {
       const sign = str[0];
-      const parts = sign === "-" || sign === "+" ? str.substring(1) : str;
+      const parts2 = sign === "-" || sign === "+" ? str.substring(1) : str;
       const num2 = (n) => asBigInt ? BigInt(n) : Number(n);
-      const res = parts.replace(/_/g, "").split(":").reduce((res2, p) => res2 * num2(60) + num2(p), num2(0));
+      const res = parts2.replace(/_/g, "").split(":").reduce((res2, p) => res2 * num2(60) + num2(p), num2(0));
       return sign === "-" ? num2(-1) * res : res;
     }
     function stringifySexagesimal(node) {
@@ -10563,18 +10563,18 @@ var require_timestamp = __commonJS({
         value *= num2(-1);
       }
       const _60 = num2(60);
-      const parts = [value % _60];
+      const parts2 = [value % _60];
       if (value < 60) {
-        parts.unshift(0);
+        parts2.unshift(0);
       } else {
-        value = (value - parts[0]) / _60;
-        parts.unshift(value % _60);
+        value = (value - parts2[0]) / _60;
+        parts2.unshift(value % _60);
         if (value >= 60) {
-          value = (value - parts[0]) / _60;
-          parts.unshift(value);
+          value = (value - parts2[0]) / _60;
+          parts2.unshift(value);
         }
       }
-      return sign + parts.map((n) => String(n).padStart(2, "0")).join(":").replace(/000000\d*$/, "");
+      return sign + parts2.map((n) => String(n).padStart(2, "0")).join(":").replace(/000000\d*$/, "");
     }
     var intTime = {
       identify: (value) => typeof value === "bigint" || Number.isInteger(value),
@@ -11479,10 +11479,10 @@ var require_resolve_block_map = __commonJS({
       let offset = bm.offset;
       let commentEnd = null;
       for (const collItem of bm.items) {
-        const { start, key, sep: sep2, value } = collItem;
+        const { start, key, sep: sep3, value } = collItem;
         const keyProps = resolveProps.resolveProps(start, {
           indicator: "explicit-key-ind",
-          next: key ?? sep2?.[0],
+          next: key ?? sep3?.[0],
           offset,
           onError,
           parentIndent: bm.indent,
@@ -11496,7 +11496,7 @@ var require_resolve_block_map = __commonJS({
             else if ("indent" in key && key.indent !== bm.indent)
               onError(offset, "BAD_INDENT", startColMsg);
           }
-          if (!keyProps.anchor && !keyProps.tag && !sep2) {
+          if (!keyProps.anchor && !keyProps.tag && !sep3) {
             commentEnd = keyProps.end;
             if (keyProps.comment) {
               if (map.comment)
@@ -11520,7 +11520,7 @@ var require_resolve_block_map = __commonJS({
         ctx.atKey = false;
         if (utilMapIncludes.mapIncludes(ctx, map.items, keyNode))
           onError(keyStart, "DUPLICATE_KEY", "Map keys must be unique");
-        const valueProps = resolveProps.resolveProps(sep2 ?? [], {
+        const valueProps = resolveProps.resolveProps(sep3 ?? [], {
           indicator: "map-value-ind",
           next: value,
           offset: keyNode.range[2],
@@ -11536,7 +11536,7 @@ var require_resolve_block_map = __commonJS({
             if (ctx.options.strict && keyProps.start < valueProps.found.offset - 1024)
               onError(keyNode.range, "KEY_OVER_1024_CHARS", "The : indicator must be at most 1024 chars after the start of an implicit block mapping key");
           }
-          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : composeEmptyNode(ctx, offset, sep2, null, valueProps, onError);
+          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : composeEmptyNode(ctx, offset, sep3, null, valueProps, onError);
           if (ctx.schema.compat)
             utilFlowIndentCheck.flowIndentCheck(bm.indent, value, onError);
           offset = valueNode.range[2];
@@ -11627,7 +11627,7 @@ var require_resolve_end = __commonJS({
       let comment = "";
       if (end) {
         let hasSpace = false;
-        let sep2 = "";
+        let sep3 = "";
         for (const token of end) {
           const { source, type } = token;
           switch (type) {
@@ -11641,13 +11641,13 @@ var require_resolve_end = __commonJS({
               if (!comment)
                 comment = cb;
               else
-                comment += sep2 + cb;
-              sep2 = "";
+                comment += sep3 + cb;
+              sep3 = "";
               break;
             }
             case "newline":
               if (comment)
-                sep2 += source;
+                sep3 += source;
               hasSpace = true;
               break;
             default:
@@ -11690,18 +11690,18 @@ var require_resolve_flow_collection = __commonJS({
       let offset = fc.offset + fc.start.source.length;
       for (let i = 0; i < fc.items.length; ++i) {
         const collItem = fc.items[i];
-        const { start, key, sep: sep2, value } = collItem;
+        const { start, key, sep: sep3, value } = collItem;
         const props = resolveProps.resolveProps(start, {
           flow: fcName,
           indicator: "explicit-key-ind",
-          next: key ?? sep2?.[0],
+          next: key ?? sep3?.[0],
           offset,
           onError,
           parentIndent: fc.indent,
           startOnNewline: false
         });
         if (!props.found) {
-          if (!props.anchor && !props.tag && !sep2 && !value) {
+          if (!props.anchor && !props.tag && !sep3 && !value) {
             if (i === 0 && props.comma)
               onError(props.comma, "UNEXPECTED_TOKEN", `Unexpected , in ${fcName}`);
             else if (i < fc.items.length - 1)
@@ -11755,8 +11755,8 @@ var require_resolve_flow_collection = __commonJS({
             }
           }
         }
-        if (!isMap2 && !sep2 && !props.found) {
-          const valueNode = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, sep2, null, props, onError);
+        if (!isMap2 && !sep3 && !props.found) {
+          const valueNode = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, sep3, null, props, onError);
           coll.items.push(valueNode);
           offset = valueNode.range[2];
           if (isBlock(value))
@@ -11768,7 +11768,7 @@ var require_resolve_flow_collection = __commonJS({
           if (isBlock(key))
             onError(keyNode.range, "BLOCK_IN_FLOW", blockMsg);
           ctx.atKey = false;
-          const valueProps = resolveProps.resolveProps(sep2 ?? [], {
+          const valueProps = resolveProps.resolveProps(sep3 ?? [], {
             flow: fcName,
             indicator: "map-value-ind",
             next: value,
@@ -11779,8 +11779,8 @@ var require_resolve_flow_collection = __commonJS({
           });
           if (valueProps.found) {
             if (!isMap2 && !props.found && ctx.options.strict) {
-              if (sep2)
-                for (const st of sep2) {
+              if (sep3)
+                for (const st of sep3) {
                   if (st === valueProps.found)
                     break;
                   if (st.type === "newline") {
@@ -11797,7 +11797,7 @@ var require_resolve_flow_collection = __commonJS({
             else
               onError(valueProps.start, "MISSING_CHAR", `Missing , or : between ${fcName} items`);
           }
-          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : valueProps.found ? composeEmptyNode(ctx, valueProps.end, sep2, null, valueProps, onError) : null;
+          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : valueProps.found ? composeEmptyNode(ctx, valueProps.end, sep3, null, valueProps, onError) : null;
           if (valueNode) {
             if (isBlock(value))
               onError(valueNode.range, "BLOCK_IN_FLOW", blockMsg);
@@ -11977,7 +11977,7 @@ var require_resolve_block_scalar = __commonJS({
           chompStart = i + 1;
       }
       let value = "";
-      let sep2 = "";
+      let sep3 = "";
       let prevMoreIndented = false;
       for (let i = 0; i < contentStart; ++i)
         value += lines[i][0].slice(trimIndent) + "\n";
@@ -11994,24 +11994,24 @@ var require_resolve_block_scalar = __commonJS({
           indent = "";
         }
         if (type === Scalar.Scalar.BLOCK_LITERAL) {
-          value += sep2 + indent.slice(trimIndent) + content;
-          sep2 = "\n";
+          value += sep3 + indent.slice(trimIndent) + content;
+          sep3 = "\n";
         } else if (indent.length > trimIndent || content[0] === "	") {
-          if (sep2 === " ")
-            sep2 = "\n";
-          else if (!prevMoreIndented && sep2 === "\n")
-            sep2 = "\n\n";
-          value += sep2 + indent.slice(trimIndent) + content;
-          sep2 = "\n";
+          if (sep3 === " ")
+            sep3 = "\n";
+          else if (!prevMoreIndented && sep3 === "\n")
+            sep3 = "\n\n";
+          value += sep3 + indent.slice(trimIndent) + content;
+          sep3 = "\n";
           prevMoreIndented = true;
         } else if (content === "") {
-          if (sep2 === "\n")
+          if (sep3 === "\n")
             value += "\n";
           else
-            sep2 = "\n";
+            sep3 = "\n";
         } else {
-          value += sep2 + content;
-          sep2 = " ";
+          value += sep3 + content;
+          sep3 = " ";
           prevMoreIndented = false;
         }
       }
@@ -12194,25 +12194,25 @@ var require_resolve_flow_scalar = __commonJS({
         trimBoth = /^[ \t]+|[ \t]+$/g;
       }
       let res = match[1].replace(trimEnd, "");
-      let sep2 = " ";
+      let sep3 = " ";
       let pos = line.lastIndex;
       while (match = line.exec(source)) {
         const lm = match[1].replace(trimBoth, "");
         if (lm === "") {
-          if (sep2 === "\n")
-            res += sep2;
+          if (sep3 === "\n")
+            res += sep3;
           else
-            sep2 = "\n";
+            sep3 = "\n";
         } else {
-          res += sep2 + lm;
-          sep2 = " ";
+          res += sep3 + lm;
+          sep3 = " ";
         }
         pos = line.lastIndex;
       }
       const last = /[ \t]*(.*)/sy;
       last.lastIndex = pos;
       match = last.exec(source);
-      return res + sep2 + (match?.[1] ?? "");
+      return res + sep3 + (match?.[1] ?? "");
     }
     function doubleQuotedValue(source, onError) {
       let res = "";
@@ -13022,14 +13022,14 @@ var require_cst_stringify = __commonJS({
         }
       }
     }
-    function stringifyItem({ start, key, sep: sep2, value }) {
+    function stringifyItem({ start, key, sep: sep3, value }) {
       let res = "";
       for (const st of start)
         res += st.source;
       if (key)
         res += stringifyToken(key);
-      if (sep2)
-        for (const st of sep2)
+      if (sep3)
+        for (const st of sep3)
           res += st.source;
       if (value)
         res += stringifyToken(value);
@@ -13521,9 +13521,9 @@ var require_lexer = __commonJS({
         }
       }
       *parseQuotedScalar() {
-        const quote = this.charAt(0);
-        let end = this.buffer.indexOf(quote, this.pos + 1);
-        if (quote === "'") {
+        const quote2 = this.charAt(0);
+        let end = this.buffer.indexOf(quote2, this.pos + 1);
+        if (quote2 === "'") {
           while (end !== -1 && this.buffer[end + 1] === "'")
             end = this.buffer.indexOf("'", end + 2);
         } else {
@@ -14196,18 +14196,18 @@ var require_parser = __commonJS({
         if (this.type === "map-value-ind") {
           const prev = getPrevProps(this.peek(2));
           const start = getFirstKeyStartProps(prev);
-          let sep2;
+          let sep3;
           if (scalar.end) {
-            sep2 = scalar.end;
-            sep2.push(this.sourceToken);
+            sep3 = scalar.end;
+            sep3.push(this.sourceToken);
             delete scalar.end;
           } else
-            sep2 = [this.sourceToken];
+            sep3 = [this.sourceToken];
           const map = {
             type: "block-map",
             offset: scalar.offset,
             indent: scalar.indent,
-            items: [{ start, key: scalar, sep: sep2 }]
+            items: [{ start, key: scalar, sep: sep3 }]
           };
           this.onKeyLine = true;
           this.stack[this.stack.length - 1] = map;
@@ -14360,15 +14360,15 @@ var require_parser = __commonJS({
                 } else if (isFlowToken(it.key) && !includesToken(it.sep, "newline")) {
                   const start2 = getFirstKeyStartProps(it.start);
                   const key = it.key;
-                  const sep2 = it.sep;
-                  sep2.push(this.sourceToken);
+                  const sep3 = it.sep;
+                  sep3.push(this.sourceToken);
                   delete it.key;
                   delete it.sep;
                   this.stack.push({
                     type: "block-map",
                     offset: this.offset,
                     indent: this.indent,
-                    items: [{ start: start2, key, sep: sep2 }]
+                    items: [{ start: start2, key, sep: sep3 }]
                   });
                 } else if (start.length > 0) {
                   it.sep = it.sep.concat(start, this.sourceToken);
@@ -14562,13 +14562,13 @@ var require_parser = __commonJS({
             const prev = getPrevProps(parent);
             const start = getFirstKeyStartProps(prev);
             fixFlowSeqItems(fc);
-            const sep2 = fc.end.splice(1, fc.end.length);
-            sep2.push(this.sourceToken);
+            const sep3 = fc.end.splice(1, fc.end.length);
+            sep3.push(this.sourceToken);
             const map = {
               type: "block-map",
               offset: fc.offset,
               indent: fc.indent,
-              items: [{ start, key: fc, sep: sep2 }]
+              items: [{ start, key: fc, sep: sep3 }]
             };
             this.onKeyLine = true;
             this.stack[this.stack.length - 1] = map;
@@ -14847,7 +14847,7 @@ var require_dist = __commonJS({
 });
 
 // src/bin/mr.ts
-import { readFile as readFile7, unlink as unlink2 } from "node:fs/promises";
+import { readFile as readFile8, unlink as unlink2 } from "node:fs/promises";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -15338,15 +15338,15 @@ import { dirname as dirname2, isAbsolute as isAbsolute2, join as join3, relative
 var import_yaml3 = __toESM(require_dist(), 1);
 function findImports(text) {
   const kept = [];
-  let fence = null;
+  let fence2 = null;
   for (const line of text.split(/\r?\n/)) {
     const marker = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
-    if (fence) {
-      if (marker && marker[0] === fence[0] && marker.length >= fence.length) fence = null;
+    if (fence2) {
+      if (marker && marker[0] === fence2[0] && marker.length >= fence2.length) fence2 = null;
       continue;
     }
     if (marker) {
-      fence = marker;
+      fence2 = marker;
       continue;
     }
     kept.push(line.replace(/`[^`]*`/g, " "));
@@ -15455,19 +15455,19 @@ async function projectSources(root, extra) {
   let queue = claude.map((s) => ({ file: s.path, hop: 0 }));
   while (queue.length > 0) {
     const next = [];
-    for (const { file, hop } of queue) {
-      const real = await realpath(file).catch(() => null);
+    for (const { file: file2, hop } of queue) {
+      const real = await realpath(file2).catch(() => null);
       if (real === null || expanded.has(real)) continue;
       expanded.add(real);
       const text = await readFile2(real, "utf8").catch(() => null);
       if (text === null) continue;
       for (const target of findImports(text)) {
-        const where = idOf(file);
+        const where = idOf(file2);
         if (hop >= MAX_IMPORT_HOPS) {
           warnings.push(`${where}: import deeper than ${MAX_IMPORT_HOPS} hops: ${target}`);
           continue;
         }
-        const abs = resolve2(dirname2(file), target);
+        const abs = resolve2(dirname2(file2), target);
         if (target.startsWith("~") || isAbsolute2(target) || !inside2(root, abs)) {
           warnings.push(`${where}: import outside the project: ${target}`);
           continue;
@@ -15726,6 +15726,30 @@ async function loadContext(opts) {
   };
 }
 
+// src/core/diagram/render/text.ts
+var CODES = {
+  "#": "#35;",
+  '"': "#quot;",
+  ";": "#59;",
+  "<": "#lt;",
+  ">": "#gt;",
+  "|": "#124;"
+};
+function mermaidText(text) {
+  return text.replace(/[#";<>|]/g, (c) => CODES[c] ?? c);
+}
+var BASE = {
+  person: "Person",
+  system: "System",
+  container: "Container",
+  component: "Component"
+};
+function c4Function(type, store, external) {
+  if (type === "person" && store !== void 0) return void 0;
+  const kind = store === "db" ? "Db" : store === "queue" ? "Queue" : "";
+  return `${BASE[type]}${kind}${external ? "_Ext" : ""}`;
+}
+
 // src/core/guidelines/rules.ts
 var GENERAL_REF = `${BASELINE}/general`;
 var WORDS = "[a-z0-9]+(?:-[a-z0-9]+)*";
@@ -15737,6 +15761,187 @@ function parseRuleRef(ref) {
   const [, folder, area, id] = m;
   if (id === void 0) return ref === GENERAL_REF ? { folder, area } : void 0;
   return { folder, area, id };
+}
+
+// src/core/markdown.ts
+function code(text) {
+  const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map((m) => m[0].length));
+  const fence2 = "`".repeat(longest + 1);
+  const pad = text.startsWith("`") || text.endsWith("`") ? " " : "";
+  return `${fence2}${pad}${text}${pad}${fence2}`;
+}
+function fence(text, indent = "", lang = "") {
+  const longest = Math.max(0, ...[...text.matchAll(/`{3,}/g)].map((m) => m[0].length));
+  const mark = "`".repeat(Math.max(3, longest + 1));
+  return [`${mark}${lang}`, ...text.split("\n"), mark].map((l) => l === "" ? "" : indent + l).join("\n");
+}
+function escapeText(text) {
+  return text.replace(/[\\`*_[\]<>|~]/g, "\\$&");
+}
+
+// src/core/review/render/words.ts
+function targetText(t) {
+  const { base, head } = t.refs;
+  if (t.kind === "worktree") return "the working tree";
+  if (t.kind === "branch") {
+    return base !== null ? `branch ${code(t.branch ?? t.label)} against ${code(base)}` : `branch ${code(t.label)}`;
+  }
+  return base !== null && head !== null ? `range ${code(`${base}..${head}`)}` : `commit ${code(head ?? t.label)}`;
+}
+function statsText(t) {
+  const { files, additions, deletions } = t.stats;
+  return `${files} ${files === 1 ? "file" : "files"}, +${additions} -${deletions}`;
+}
+var plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+// src/core/diagram/render/words.ts
+function countSteps(steps) {
+  let n = 0;
+  for (const s of steps) {
+    n++;
+    if ("block" in s) {
+      n += countSteps(s.block.steps);
+      for (const b of s.block.branches ?? []) n += countSteps(b.steps);
+    }
+  }
+  return n;
+}
+
+// src/core/diagram/check.ts
+var MAX_DEPTH2 = 3;
+var MAX_STEPS = 150;
+var ALLOWED = {
+  context: ["person", "system"],
+  container: ["person", "system", "container"],
+  component: ["person", "system", "container", "component"]
+};
+var BRANCHING = ["alt", "par", "critical"];
+var Problems = class {
+  list = [];
+  seen = /* @__PURE__ */ new Set();
+  add(path, message2) {
+    this.list.push({ path, message: message2 });
+  }
+  /** An id may be declared once in the whole diagram. */
+  declare(id, path) {
+    if (this.seen.has(id)) this.add(path, `id ${id} is used twice`);
+    this.seen.add(id);
+  }
+  source(source, path) {
+    if (source?.startLine !== void 0 && source.endLine !== void 0 && source.startLine > source.endLine) {
+      this.add(path, `startLine ${source.startLine} is after endLine ${source.endLine}`);
+    }
+  }
+  /** A reference must name something declared, of the right sort. */
+  ref(known, id, sort, path) {
+    if (!known.has(id)) this.add(path, `no ${sort} ${id}`);
+  }
+};
+function sequence(d, p) {
+  const known = new Set(d.participants.map((x) => x.id));
+  for (const [i, x] of d.participants.entries()) {
+    p.declare(x.id, `participants[${i}].id`);
+    p.source(x.source, `participants[${i}].source`);
+  }
+  const walk2 = (steps, at2, depth) => {
+    for (const [i, s] of steps.entries()) {
+      const here = `${at2}[${i}]`;
+      if ("message" in s) {
+        p.ref(known, s.message.from, "participant", `${here}.message.from`);
+        p.ref(known, s.message.to, "participant", `${here}.message.to`);
+      } else if ("note" in s) {
+        for (const [k, id] of s.note.over.entries()) {
+          p.ref(known, id, "participant", `${here}.note.over[${k}]`);
+        }
+        const [a, b] = s.note.over;
+        if (b !== void 0 && a === b)
+          p.add(`${here}.note.over`, "note over the same participant twice");
+      } else {
+        const b = s.block;
+        if (depth === MAX_DEPTH2) {
+          p.add(`${here}.block`, `blocks nested more than ${MAX_DEPTH2} deep`);
+        }
+        if (b.branches && !BRANCHING.includes(b.type)) {
+          p.add(`${here}.block.branches`, `a ${b.type} block has no branches`);
+        }
+        walk2(b.steps, `${here}.block.steps`, depth + 1);
+        for (const [j, br] of (b.branches ?? []).entries()) {
+          walk2(br.steps, `${here}.block.branches[${j}].steps`, depth + 1);
+        }
+      }
+    }
+  };
+  walk2(d.steps, "steps", 0);
+  const count = countSteps(d.steps);
+  if (count > MAX_STEPS) p.add("steps", `${count} steps; at most ${MAX_STEPS}`);
+}
+function component(d, p) {
+  const groups = d.groups ?? [];
+  const groupIds = new Set(groups.map((x) => x.id));
+  const nodeIds = new Set(d.nodes.map((x) => x.id));
+  for (const [i, x] of groups.entries()) {
+    p.declare(x.id, `groups[${i}].id`);
+    p.source(x.source, `groups[${i}].source`);
+    if (!d.nodes.some((n) => n.group === x.id)) p.add(`groups[${i}]`, `group ${x.id} is empty`);
+  }
+  for (const [i, x] of d.nodes.entries()) {
+    p.declare(x.id, `nodes[${i}].id`);
+    p.source(x.source, `nodes[${i}].source`);
+    if (x.group !== void 0) p.ref(groupIds, x.group, "group", `nodes[${i}].group`);
+  }
+  for (const [i, e] of d.edges.entries()) {
+    p.ref(nodeIds, e.from, "node", `edges[${i}].from`);
+    p.ref(nodeIds, e.to, "node", `edges[${i}].to`);
+  }
+}
+function c4(d, p) {
+  const boundaries = d.boundaries ?? [];
+  const boundaryIds = new Set(boundaries.map((x) => x.id));
+  const elementIds = new Set(d.elements.map((x) => x.id));
+  for (const [i, x] of boundaries.entries()) {
+    p.declare(x.id, `boundaries[${i}].id`);
+    p.source(x.source, `boundaries[${i}].source`);
+    if (!d.elements.some((e) => e.boundary === x.id))
+      p.add(`boundaries[${i}]`, `boundary ${x.id} is empty`);
+  }
+  for (const [i, x] of d.elements.entries()) {
+    const at2 = `elements[${i}]`;
+    p.declare(x.id, `${at2}.id`);
+    p.source(x.source, `${at2}.source`);
+    if (!ALLOWED[d.level].includes(x.type)) {
+      p.add(`${at2}.type`, `a ${x.type} does not belong in a ${d.level} diagram`);
+    }
+    if (x.store !== void 0 && c4Function(x.type, x.store, false) === void 0) {
+      p.add(`${at2}.store`, `${x.type} has no ${x.store} form`);
+    }
+    if (x.technology !== void 0 && (x.type === "person" || x.type === "system")) {
+      p.add(`${at2}.technology`, `a ${x.type} has no technology`);
+    }
+    if (x.boundary !== void 0) p.ref(boundaryIds, x.boundary, "boundary", `${at2}.boundary`);
+  }
+  for (const [i, r] of d.relations.entries()) {
+    p.ref(elementIds, r.from, "element", `relations[${i}].from`);
+    p.ref(elementIds, r.to, "element", `relations[${i}].to`);
+  }
+}
+function er(d, p) {
+  const entityIds = new Set(d.entities.map((x) => x.id));
+  for (const [i, x] of d.entities.entries()) {
+    p.declare(x.id, `entities[${i}].id`);
+    p.source(x.source, `entities[${i}].source`);
+  }
+  for (const [i, r] of d.relationships.entries()) {
+    p.ref(entityIds, r.from, "entity", `relationships[${i}].from`);
+    p.ref(entityIds, r.to, "entity", `relationships[${i}].to`);
+  }
+}
+function checkDiagram(d) {
+  const p = new Problems();
+  if (d.kind === "sequence") sequence(d, p);
+  else if (d.kind === "component") component(d, p);
+  else if (d.kind === "c4") c4(d, p);
+  else er(d, p);
+  return p.list;
 }
 
 // src/core/review/types.ts
@@ -15803,26 +16008,26 @@ function reviewScope(files, ignore) {
   const globs = ignore.map((glob) => ({ glob, re: globToRegExp(glob) }));
   const notReviewed = [];
   const chunks = [];
-  for (const file of [...files].sort(byPath)) {
-    const lines = file.additions + file.deletions;
-    const hit = globs.find((g) => g.re.test(file.path));
+  for (const file2 of [...files].sort(byPath)) {
+    const lines = file2.additions + file2.deletions;
+    const hit = globs.find((g) => g.re.test(file2.path));
     if (hit) {
-      notReviewed.push({ path: file.path, reason: "ignored", detail: hit.glob });
-    } else if (file.binary) {
-      notReviewed.push({ path: file.path, reason: "binary" });
+      notReviewed.push({ path: file2.path, reason: "ignored", detail: hit.glob });
+    } else if (file2.binary) {
+      notReviewed.push({ path: file2.path, reason: "binary" });
     } else if (lines > MAX_FILE_LINES) {
       notReviewed.push({
-        path: file.path,
+        path: file2.path,
         reason: "too-large",
         detail: `${lines} changed lines; the limit is ${MAX_FILE_LINES}`
       });
     } else {
       const last = chunks[chunks.length - 1];
       if (last && last.lines + lines <= CHUNK_LINES) {
-        last.files.push(file.path);
+        last.files.push(file2.path);
         last.lines += lines;
       } else {
-        chunks.push({ files: [file.path], lines });
+        chunks.push({ files: [file2.path], lines });
       }
     }
   }
@@ -15834,10 +16039,10 @@ var SHORT_MAX_LINES = 100;
 var SHORT_MAX_FILES = 3;
 function needsFull(d) {
   const g = d.reviewerGuide;
-  return d.changes !== void 0 || g.skip !== void 0 || g.questions !== void 0 || g.focus.length > 0 || d.knownIssues !== void 0 || d.deployment !== void 0 || d.screenshots !== void 0;
+  return d.changes !== void 0 || g.skip !== void 0 || g.questions !== void 0 || g.focus.length > 0 || d.knownIssues !== void 0 || d.diagrams !== void 0 || d.deployment !== void 0 || d.screenshots !== void 0;
 }
-function mrForm(draft2, files, ignore) {
-  if (needsFull(draft2)) return "full";
+function mrForm(draft3, files, ignore) {
+  if (needsFull(draft3)) return "full";
   const left = new Set(
     reviewScope(files, ignore).notReviewed.filter((n) => n.reason === "ignored" || n.reason === "binary").map((n) => n.path)
   );
@@ -15847,21 +16052,23 @@ function mrForm(draft2, files, ignore) {
 }
 
 // src/core/mr/title.ts
-function buildTitle(format, parts) {
+function buildTitle(format, parts2) {
   let template = format;
-  if (parts.key === null) {
+  if (parts2.key === null) {
     template = template.replace(/\[\s*\{key\}\s*\]|\(\s*\{key\}\s*\)/g, "").replaceAll("{key}", "").replace(/\s+/g, " ").replace(/^[\s:|-]+|[\s:|-]+$/g, "");
   }
   const values = {
-    key: parts.key ?? "",
-    type: parts.type,
-    summary: parts.summary
+    key: parts2.key ?? "",
+    type: parts2.type,
+    summary: parts2.summary
   };
   return template.replace(/\{(key|type|summary)\}/g, (_, name) => values[name]);
 }
 
 // src/core/mr/types.ts
-var MR_SCHEMA_VERSION = "2.1";
+var MR_SCHEMA_VERSION = "2.2";
+var MR_DIAGRAM_KINDS = ["sequence", "component"];
+var MR_DIAGRAM_MAX_PARTS = 10;
 
 // src/core/mr/draft.ts
 function commitsByPrefix(target, prefix) {
@@ -15874,9 +16081,9 @@ function expand(e, target) {
   return { kind: "commit", sha: commit.sha, subject: commit.subject, note: e.note };
 }
 function buildMr(opts) {
-  const { draft: draft2, target, ticket } = opts;
+  const { draft: draft3, target, ticket } = opts;
   const { root: _root, commits: _commits, warnings, ...kept } = target;
-  const { notes } = draft2.testing;
+  const { notes } = draft3.testing;
   return {
     schemaVersion: MR_SCHEMA_VERSION,
     tool: { name: "tars", version: opts.version },
@@ -15884,28 +16091,67 @@ function buildMr(opts) {
     target: kept,
     ticket,
     review: opts.review,
-    form: mrForm(draft2, target.files, opts.ignore),
+    form: mrForm(draft3, target.files, opts.ignore),
     title: {
-      ...draft2.title,
-      text: buildTitle(opts.titleFormat, { key: ticket?.key ?? null, ...draft2.title })
+      ...draft3.title,
+      text: buildTitle(opts.titleFormat, { key: ticket?.key ?? null, ...draft3.title })
     },
-    summary: draft2.summary,
-    approach: draft2.approach,
-    ...draft2.changes === void 0 ? {} : { changes: draft2.changes },
-    reviewerGuide: draft2.reviewerGuide,
-    ...draft2.knownIssues === void 0 ? {} : { knownIssues: draft2.knownIssues },
+    summary: draft3.summary,
+    approach: draft3.approach,
+    ...draft3.changes === void 0 ? {} : { changes: draft3.changes },
+    reviewerGuide: draft3.reviewerGuide,
+    ...draft3.knownIssues === void 0 ? {} : { knownIssues: draft3.knownIssues },
+    ...draft3.diagrams === void 0 ? {} : { diagrams: draft3.diagrams },
     testing: {
-      evidence: draft2.testing.evidence.map((e) => expand(e, target)),
+      evidence: draft3.testing.evidence.map((e) => expand(e, target)),
       ...notes === void 0 ? {} : { notes }
     },
-    risk: draft2.risk,
-    ...draft2.deployment === void 0 ? {} : { deployment: draft2.deployment },
-    ...draft2.screenshots === void 0 ? {} : { screenshots: draft2.screenshots },
+    risk: draft3.risk,
+    ...draft3.deployment === void 0 ? {} : { deployment: draft3.deployment },
+    ...draft3.screenshots === void 0 ? {} : { screenshots: draft3.screenshots },
     warnings
   };
 }
 
 // src/core/mr/check.ts
+var parts = (d) => d.kind === "sequence" ? d.participants.length : d.kind === "component" ? d.nodes.length : 0;
+function diagramChecks(draft3) {
+  const out = [];
+  const { approach, before } = draft3.diagrams ?? {};
+  if (approach && !MR_DIAGRAM_KINDS.includes(approach.kind)) {
+    out.push({
+      path: "diagrams.approach.kind",
+      message: `a description's diagram is a sequence or component diagram, not ${approach.kind}`
+    });
+  }
+  if (approach && before && before.kind !== approach.kind) {
+    out.push({
+      path: "diagrams.before.kind",
+      message: `the before diagram is a ${approach.kind} diagram, like the approach's, not ${before.kind}`
+    });
+  }
+  const looked = [
+    ["approach", approach],
+    ["before", before]
+  ].filter(
+    (e) => e[1] !== void 0 && MR_DIAGRAM_KINDS.includes(e[1].kind) && (e[0] === "approach" || approach === void 0 || e[1].kind === approach.kind)
+  );
+  for (const [key, d] of looked) {
+    const n = parts(d);
+    if (n > MR_DIAGRAM_MAX_PARTS) {
+      out.push({ path: `diagrams.${key}`, message: `${n} parts; at most ${MR_DIAGRAM_MAX_PARTS}` });
+    }
+  }
+  for (const [key, d] of looked) {
+    for (const p of checkDiagram(d)) {
+      out.push({
+        path: p.path === "" ? `diagrams.${key}` : `diagrams.${key}.${p.path}`,
+        message: p.message
+      });
+    }
+  }
+  return out;
+}
 var PLACEHOLDERS2 = /* @__PURE__ */ new Set(["n/a", "na", "none", "not applicable", "tbd", "-"]);
 var TITLE_MAX = 200;
 function isPlaceholder(text) {
@@ -15942,26 +16188,26 @@ function texts(d) {
   for (const [i, s] of (d.screenshots ?? []).entries()) out.push([`screenshots[${i}]`, s]);
   return out;
 }
-function checkMrDraft(draft2, target, titleText) {
+function checkMrDraft(draft3, target, titleText) {
   const problems = [];
   const changed = new Set(target.files.map((f) => f.path));
-  const notChanged = (path, file) => {
-    if (!changed.has(file)) {
-      problems.push({ path, message: `not a changed file of the target: ${file}` });
+  const notChanged = (path, file2) => {
+    if (!changed.has(file2)) {
+      problems.push({ path, message: `not a changed file of the target: ${file2}` });
     }
   };
-  for (const [i, s] of draft2.reviewerGuide.start.entries()) {
+  for (const [i, s] of draft3.reviewerGuide.start.entries()) {
     notChanged(`reviewerGuide.start[${i}].file`, s.file);
   }
-  const starts = new Set(draft2.reviewerGuide.start.map((s) => s.file));
-  for (const [i, s] of (draft2.reviewerGuide.skip ?? []).entries()) {
+  const starts = new Set(draft3.reviewerGuide.start.map((s) => s.file));
+  for (const [i, s] of (draft3.reviewerGuide.skip ?? []).entries()) {
     const path = `reviewerGuide.skip[${i}].file`;
     notChanged(path, s.file);
     if (starts.has(s.file)) {
       problems.push({ path, message: `also in reviewerGuide.start: ${s.file}` });
     }
   }
-  for (const [i, e] of draft2.testing.evidence.entries()) {
+  for (const [i, e] of draft3.testing.evidence.entries()) {
     if (e.kind === "test-file") {
       notChanged(`testing.evidence[${i}].file`, e.file);
       continue;
@@ -15975,7 +16221,8 @@ function checkMrDraft(draft2, target, titleText) {
       problems.push({ path, message: `matches several commits of the target: ${e.sha}` });
     }
   }
-  for (const [path, text] of texts(draft2)) {
+  problems.push(...diagramChecks(draft3));
+  for (const [path, text] of texts(draft3)) {
     if (isPlaceholder(text)) {
       problems.push({ path, message: `leave the section out instead of writing "${text.trim()}"` });
     }
@@ -15989,37 +16236,13 @@ function checkMrDraft(draft2, target, titleText) {
   return problems;
 }
 
-// src/core/markdown.ts
-function code(text) {
-  const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map((m) => m[0].length));
-  const fence = "`".repeat(longest + 1);
-  const pad = text.startsWith("`") || text.endsWith("`") ? " " : "";
-  return `${fence}${pad}${text}${pad}${fence}`;
-}
-function escapeText(text) {
-  return text.replace(/[\\`*_[\]<>|~]/g, "\\$&");
-}
-
-// src/core/review/render/words.ts
-function targetText(t) {
-  const { base, head } = t.refs;
-  if (t.kind === "worktree") return "the working tree";
-  if (t.kind === "branch") {
-    return base !== null ? `branch ${code(t.branch ?? t.label)} against ${code(base)}` : `branch ${code(t.label)}`;
-  }
-  return base !== null && head !== null ? `range ${code(`${base}..${head}`)}` : `commit ${code(head ?? t.label)}`;
-}
-function statsText(t) {
-  const { files, additions, deletions } = t.stats;
-  return `${files} ${files === 1 ? "file" : "files"}, +${additions} -${deletions}`;
-}
-var plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
 // src/core/mr/render/chat.ts
 var CHAT_WARNINGS = 3;
 function sections(mr2) {
   if (mr2.form === "short") return ["Summary", "How it was tested", "Risk and rollback"];
-  const out = ["Summary", "Approach"];
+  const d = mr2.diagrams;
+  const approach = d?.before !== void 0 ? "Approach (before and after)" : d?.approach !== void 0 ? "Approach (diagram)" : "Approach";
+  const out = ["Summary", approach];
   if (mr2.changes !== void 0) out.push(`Changes (${plural(mr2.changes.length, "area")})`);
   out.push("Reviewer guide");
   if (mr2.knownIssues !== void 0) out.push("Known issues");
@@ -16058,8 +16281,174 @@ function renderMrChat(mr2, savedMd) {
 `;
 }
 
+// src/core/diagram/render/mermaid.ts
+var INDENT = "  ";
+var ARROWS = { call: "->>", reply: "-->>", async: "-)" };
+var BRANCH_WORD = { alt: "else", par: "and", critical: "option" };
+var LEFT = {
+  "zero-or-one": "|o",
+  "exactly-one": "||",
+  "zero-or-more": "}o",
+  "one-or-more": "}|"
+};
+var RIGHT = {
+  "zero-or-one": "o|",
+  "exactly-one": "||",
+  "zero-or-more": "o{",
+  "one-or-more": "|{"
+};
+function ids(prefix, names) {
+  return new Map(names.map((name, i) => [name, `${prefix}${i + 1}`]));
+}
+var at = (map, name) => map.get(name) ?? name;
+var quote = (text) => `"${text}"`;
+function sequence2(d) {
+  const p = ids(
+    "p",
+    d.participants.map((x) => x.id)
+  );
+  const out = ["sequenceDiagram"];
+  for (const x of d.participants) {
+    out.push(
+      `${INDENT}${x.actor ? "actor" : "participant"} ${at(p, x.id)} as ${mermaidText(x.label)}`
+    );
+  }
+  const steps = (list, depth) => {
+    const pad = INDENT.repeat(depth);
+    for (const s of list) {
+      if ("message" in s) {
+        const m = s.message;
+        out.push(`${pad}${at(p, m.from)}${ARROWS[m.style]}${at(p, m.to)}: ${mermaidText(m.text)}`);
+      } else if ("note" in s) {
+        const over = s.note.over.map((x) => at(p, x)).join(",");
+        out.push(`${pad}Note over ${over}: ${mermaidText(s.note.text)}`);
+      } else {
+        const b = s.block;
+        out.push(`${pad}${b.type} ${mermaidText(b.label)}`);
+        steps(b.steps, depth + 1);
+        for (const br of b.branches ?? []) {
+          const word = BRANCH_WORD[b.type];
+          out.push(`${pad}${word} ${mermaidText(br.label)}`);
+          steps(br.steps, depth + 1);
+        }
+        out.push(`${pad}end`);
+      }
+    }
+  };
+  steps(d.steps, 1);
+  return out;
+}
+function nodeText(shape, label) {
+  const t = quote(mermaidText(label));
+  return shape === "store" ? `[(${t})]` : shape === "external" ? `([${t}])` : `[${t}]`;
+}
+function component2(d) {
+  const groups = d.groups ?? [];
+  const g = ids(
+    "g",
+    groups.map((x) => x.id)
+  );
+  const n = ids(
+    "n",
+    d.nodes.map((x) => x.id)
+  );
+  const out = [`flowchart ${d.direction ?? "LR"}`];
+  const node = (x, depth) => `${INDENT.repeat(depth)}${at(n, x.id)}${nodeText(x.shape, x.label)}`;
+  for (const grp of groups) {
+    out.push(`${INDENT}subgraph ${at(g, grp.id)} [${quote(mermaidText(grp.label))}]`);
+    for (const x of d.nodes.filter((y) => y.group === grp.id)) out.push(node(x, 2));
+    out.push(`${INDENT}end`);
+  }
+  for (const x of d.nodes.filter((y) => y.group === void 0)) out.push(node(x, 1));
+  for (const e of d.edges) {
+    const arrow = e.style === "dotted" ? "-.->" : "-->";
+    const label = e.label === void 0 ? "" : `|${quote(mermaidText(e.label))}|`;
+    out.push(`${INDENT}${at(n, e.from)} ${arrow}${label} ${at(n, e.to)}`);
+  }
+  return out;
+}
+var C4_KEYWORD = {
+  context: "C4Context",
+  container: "C4Container",
+  component: "C4Component"
+};
+function c42(d) {
+  const boundaries = d.boundaries ?? [];
+  const b = ids(
+    "b",
+    boundaries.map((x) => x.id)
+  );
+  const e = ids(
+    "e",
+    d.elements.map((x) => x.id)
+  );
+  const out = [C4_KEYWORD[d.level]];
+  const element = (x, depth) => {
+    const fn = c4Function(x.type, x.store, x.external ?? false) ?? "";
+    const args = [at(e, x.id), quote(x.label)];
+    if (x.type === "container" || x.type === "component") {
+      if (x.technology !== void 0 || x.description !== void 0)
+        args.push(quote(x.technology ?? ""));
+    }
+    if (x.description !== void 0) args.push(quote(x.description));
+    return `${INDENT.repeat(depth)}${fn}(${args.join(", ")})`;
+  };
+  for (const bd of boundaries) {
+    out.push(`${INDENT}Boundary(${at(b, bd.id)}, ${quote(bd.label)}) {`);
+    for (const x of d.elements.filter((y) => y.boundary === bd.id)) out.push(element(x, 2));
+    out.push(`${INDENT}}`);
+  }
+  for (const x of d.elements.filter((y) => y.boundary === void 0)) out.push(element(x, 1));
+  for (const r of d.relations) {
+    const args = [at(e, r.from), at(e, r.to), quote(r.label)];
+    if (r.technology !== void 0) args.push(quote(r.technology));
+    out.push(`${INDENT}Rel(${args.join(", ")})`);
+  }
+  return out;
+}
+function er2(d) {
+  const t = ids(
+    "t",
+    d.entities.map((x) => x.id)
+  );
+  const out = ["erDiagram"];
+  for (const x of d.entities) {
+    if (x.attributes.length === 0) {
+      out.push(`${INDENT}${at(t, x.id)}[${quote(x.label)}]`);
+      continue;
+    }
+    out.push(`${INDENT}${at(t, x.id)}[${quote(x.label)}] {`);
+    for (const a of x.attributes) {
+      const parts2 = [a.type, a.name];
+      if (a.keys) parts2.push(a.keys.join(", "));
+      if (a.comment !== void 0) parts2.push(quote(a.comment));
+      out.push(`${INDENT}${INDENT}${parts2.join(" ")}`);
+    }
+    out.push(`${INDENT}}`);
+  }
+  for (const r of d.relationships) {
+    const line = r.identifying ? "--" : "..";
+    out.push(
+      `${INDENT}${at(t, r.from)} ${LEFT[r.fromCardinality]}${line}${RIGHT[r.toCardinality]} ${at(t, r.to)} : ${quote(r.label)}`
+    );
+  }
+  return out;
+}
+function renderMermaid(d) {
+  const lines = d.kind === "sequence" ? sequence2(d) : d.kind === "component" ? component2(d) : d.kind === "c4" ? c42(d) : er2(d);
+  return `${lines.join("\n")}
+`;
+}
+
 // src/core/mr/render/markdown.ts
 var sha7 = (sha) => sha.slice(0, 7);
+var mermaid = (d) => fence(renderMermaid(d).trimEnd(), "", "mermaid");
+function diagramBlocks(mr2) {
+  const { approach, before } = mr2.diagrams ?? {};
+  if (approach === void 0) return [];
+  if (before === void 0) return [mermaid(approach)];
+  return ["**Before**", mermaid(before), "**After**", mermaid(approach)];
+}
 function ticketLine(ticket) {
   if (ticket === null) return null;
   const key = escapeText(ticket.key);
@@ -16099,7 +16488,7 @@ function renderShort(mr2) {
 }
 function renderFull(mr2) {
   const out = [summarySection(mr2)];
-  const approach = [mr2.approach];
+  const approach = [mr2.approach, ...diagramBlocks(mr2)];
   if (mr2.changes !== void 0) {
     const groups = mr2.changes.map((g) => [`**${escapeText(g.area)}**`, ...g.items.map((i) => `- ${i}`)].join("\n")).join("\n\n");
     approach.push(
@@ -16148,8 +16537,106 @@ function renderMrMarkdown(mr2) {
 `;
 }
 
+// src/core/diagram/sources.ts
+import { readFile as readFile5, realpath as realpath2, stat as stat7 } from "node:fs/promises";
+import { resolve as resolve4, sep } from "node:path";
+
+// src/core/review/rule-ref.ts
+function suggestRuleRef(ref) {
+  const hash = ref.indexOf("#");
+  if (hash < 0) return void 0;
+  const segments = ref.slice(0, hash).replace(/\.md$/, "").split("/");
+  if (segments.length < 2) return void 0;
+  const guess = `${segments.slice(-2).join("/")}${ref.slice(hash)}`;
+  return parseRuleRef(guess) && guess !== ref ? guess : void 0;
+}
+
+// src/core/review/check.ts
+var lineCount = (text) => text === "" ? 0 : text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+
+// src/core/diagram/sources.ts
+function sourcesOf(d) {
+  const lists = d.kind === "sequence" ? [{ name: "participants", items: d.participants }] : d.kind === "component" ? [
+    { name: "groups", items: d.groups ?? [] },
+    { name: "nodes", items: d.nodes }
+  ] : d.kind === "c4" ? [
+    { name: "boundaries", items: d.boundaries ?? [] },
+    { name: "elements", items: d.elements }
+  ] : [{ name: "entities", items: d.entities }];
+  const out = [];
+  for (const { name, items } of lists) {
+    for (const [i, item] of items.entries()) {
+      if (item.source) out.push({ path: `${name}[${i}]`, label: item.label, source: item.source });
+    }
+  }
+  return out;
+}
+async function read(root, file2) {
+  const top = await realpath2(root);
+  const real = await realpath2(resolve4(root, file2)).catch(() => null);
+  if (real === null) return { problem: `${file2} does not exist` };
+  if (!real.startsWith(top + sep)) return { problem: `${file2} is outside the project` };
+  if (real.startsWith(resolve4(top, ".tars") + sep)) {
+    return { problem: `${file2} is TARS output, not code` };
+  }
+  if (!(await stat7(real)).isFile()) return { problem: `${file2} is not a file` };
+  return { text: await readFile5(real, "utf8") };
+}
+async function checkSourceRefs(items, root) {
+  const files = /* @__PURE__ */ new Map();
+  const out = [];
+  for (const { path, source } of items) {
+    let pending = files.get(source.file);
+    if (!pending) {
+      pending = read(root, source.file);
+      files.set(source.file, pending);
+    }
+    const r = await pending;
+    if ("problem" in r) {
+      out.push({ path: `${path}.source.file`, message: r.problem });
+    } else if (source.endLine !== void 0 && source.startLine !== void 0) {
+      const total = lineCount(r.text);
+      if (source.startLine <= source.endLine && source.endLine > total) {
+        out.push({
+          path: `${path}.source`,
+          message: `endLine ${source.endLine} is past the end of ${source.file} (${total} lines)`
+        });
+      }
+    }
+  }
+  return out;
+}
+
+// src/core/mr/sources.ts
+async function checkMrSources(draft3, target, root) {
+  const { approach, before } = draft3.diagrams ?? {};
+  const out = [];
+  const items = [];
+  if (approach) {
+    const cited = sourcesOf(approach);
+    if (cited.length === 0) {
+      out.push({
+        path: "diagrams.approach",
+        message: "no item says where it is in the code; give at least one a source"
+      });
+    }
+    items.push(...cited.map((s) => ({ path: `diagrams.approach.${s.path}`, source: s.source })));
+  }
+  if (before) {
+    const changed = new Set(
+      target.files.flatMap((f) => f.oldPath ? [f.path, f.oldPath] : [f.path])
+    );
+    for (const s of sourcesOf(before)) {
+      if (!changed.has(s.source.file)) {
+        items.push({ path: `diagrams.before.${s.path}`, source: s.source });
+      }
+    }
+  }
+  return [...out, ...await checkSourceRefs(items, root)];
+}
+
 // src/core/mr/validate.ts
-var import__3 = __toESM(require__(), 1);
+var import__4 = __toESM(require__(), 1);
 
 // schemas/mr.v2.json
 var mr_v2_default = {
@@ -16157,7 +16644,7 @@ var mr_v2_default = {
   $id: "https://tars.invalid/schemas/mr.v2.json",
   title: "TARS MR description",
   description: "A saved merge request description: .tars/mr/<timestamp>-<slug>.json.",
-  "x-schemaVersion": "2.1",
+  "x-schemaVersion": "2.2",
   type: "object",
   additionalProperties: false,
   required: [
@@ -16551,6 +17038,25 @@ var mr_v2_default = {
         pattern: "^[^\\r\\n]+$"
       }
     },
+    diagrams: {
+      description: "The description's diagrams; absent when there are none. Each is a diagram definition of diagram.v1.json, which code validates.",
+      type: "object",
+      additionalProperties: false,
+      minProperties: 1,
+      dependentRequired: {
+        before: ["approach"]
+      },
+      properties: {
+        approach: {
+          description: "How the change works now: a sequence or component diagram definition of diagram.v1.json; code validates it against that schema.",
+          type: "object"
+        },
+        before: {
+          description: "How it worked before, only with approach and of the same kind, when the change restructured it; a diagram definition of diagram.v1.json.",
+          type: "object"
+        }
+      }
+    },
     testing: {
       description: "How the change was tested (M4).",
       type: "object",
@@ -16753,7 +17259,7 @@ var mr_draft_v2_default = {
   $id: "https://tars.invalid/schemas/mr-draft.v2.json",
   title: "TARS MR description draft",
   description: "What the model writes to .tars/drafts/mr.json; the mr script builds the description from it.",
-  "x-schemaVersion": "2.0",
+  "x-schemaVersion": "2.1",
   type: "object",
   additionalProperties: false,
   required: ["title", "summary", "approach", "reviewerGuide", "testing", "risk"],
@@ -16918,6 +17424,25 @@ var mr_draft_v2_default = {
         pattern: "^[^\\r\\n]+$"
       }
     },
+    diagrams: {
+      description: "The description's diagrams; absent when there are none. Each is a diagram definition of diagram.v1.json, which code validates.",
+      type: "object",
+      additionalProperties: false,
+      minProperties: 1,
+      dependentRequired: {
+        before: ["approach"]
+      },
+      properties: {
+        approach: {
+          description: "How the change works now: a sequence or component diagram definition of diagram.v1.json; code validates it against that schema.",
+          type: "object"
+        },
+        before: {
+          description: "How it worked before, only with approach and of the same kind, when the change restructured it; a diagram definition of diagram.v1.json.",
+          type: "object"
+        }
+      }
+    },
     testing: {
       description: "How the change was tested (M4).",
       type: "object",
@@ -17041,15 +17566,752 @@ var mr_draft_v2_default = {
   }
 };
 
-// src/core/review/rule-ref.ts
-function suggestRuleRef(ref) {
-  const hash = ref.indexOf("#");
-  if (hash < 0) return void 0;
-  const segments = ref.slice(0, hash).replace(/\.md$/, "").split("/");
-  if (segments.length < 2) return void 0;
-  const guess = `${segments.slice(-2).join("/")}${ref.slice(hash)}`;
-  return parseRuleRef(guess) && guess !== ref ? guess : void 0;
-}
+// src/core/diagram/validate.ts
+var import__3 = __toESM(require__(), 1);
+
+// schemas/diagram.v1.json
+var diagram_v1_default = {
+  $schema: "https://json-schema.org/draft/2020-12/schema",
+  $id: "https://tars.invalid/schemas/diagram.v1.json",
+  title: "TARS diagram",
+  description: "A diagram the model fills in; a script checks it and writes the Mermaid source (3.8). The model never writes Mermaid syntax.",
+  "x-schemaVersion": "1.0",
+  oneOf: [
+    {
+      $ref: "#/$defs/sequence"
+    },
+    {
+      $ref: "#/$defs/component"
+    },
+    {
+      $ref: "#/$defs/c4"
+    },
+    {
+      $ref: "#/$defs/er"
+    }
+  ],
+  $defs: {
+    id: {
+      description: "A name for this item, used only to refer to it inside the diagram; the Mermaid text gets its own ids.",
+      type: "string",
+      pattern: "^[A-Za-z][A-Za-z0-9_]{0,39}$"
+    },
+    label: {
+      description: "One line of text, shown as written.",
+      type: "string",
+      minLength: 1,
+      maxLength: 120,
+      pattern: "^[^\\r\\n]+$"
+    },
+    plainLabel: {
+      description: "One line of text with no double quote, shown as written.",
+      type: "string",
+      minLength: 1,
+      maxLength: 120,
+      pattern: '^[^"\\r\\n]+$'
+    },
+    relPath: {
+      description: "Project-relative path with / separators, no leading / and no .. segment.",
+      type: "string",
+      minLength: 1,
+      pattern: "^(?!/)(?!.*\\\\)(?!(?:.*/)?\\.\\.(?:/|$)).+$"
+    },
+    source: {
+      description: "Where in the code the item is; not written to the Mermaid text.",
+      type: "object",
+      additionalProperties: false,
+      required: ["file"],
+      properties: {
+        file: {
+          description: "Project-relative path.",
+          $ref: "#/$defs/relPath"
+        },
+        startLine: {
+          description: "First line.",
+          type: "integer",
+          minimum: 1
+        },
+        endLine: {
+          description: "Last line, not before startLine.",
+          type: "integer",
+          minimum: 1
+        }
+      },
+      dependentRequired: {
+        startLine: ["endLine"],
+        endLine: ["startLine"]
+      }
+    },
+    step: {
+      description: "One thing that happens: a message, a note or a block. Exactly one key.",
+      type: "object",
+      additionalProperties: false,
+      required: [],
+      properties: {
+        message: {
+          description: "A message between two participants.",
+          type: "object",
+          additionalProperties: false,
+          required: ["from", "to", "text", "style"],
+          properties: {
+            from: {
+              description: "The sending participant.",
+              $ref: "#/$defs/id"
+            },
+            to: {
+              description: "The receiving participant; may be the sender.",
+              $ref: "#/$defs/id"
+            },
+            text: {
+              description: "What is sent.",
+              $ref: "#/$defs/label"
+            },
+            style: {
+              description: "call is a request, reply is the answer to one, async is a send that is not waited for.",
+              enum: ["call", "reply", "async"]
+            }
+          }
+        },
+        note: {
+          description: "A note over one participant or two.",
+          type: "object",
+          additionalProperties: false,
+          required: ["over", "text"],
+          properties: {
+            over: {
+              description: "One participant, or two different ones.",
+              type: "array",
+              minItems: 1,
+              maxItems: 2,
+              items: {
+                $ref: "#/$defs/id"
+              }
+            },
+            text: {
+              description: "The note.",
+              $ref: "#/$defs/label"
+            }
+          }
+        },
+        block: {
+          description: "A group of steps: a loop, an option, alternatives and so on.",
+          type: "object",
+          additionalProperties: false,
+          required: ["type", "label", "steps"],
+          properties: {
+            type: {
+              description: "loop repeats, opt may happen, alt chooses between branches, par runs in parallel, critical must succeed, break leaves the flow.",
+              enum: ["loop", "opt", "alt", "par", "critical", "break"]
+            },
+            label: {
+              description: "The condition or the name.",
+              $ref: "#/$defs/label"
+            },
+            steps: {
+              description: "The steps of the block, or of its first branch.",
+              type: "array",
+              minItems: 1,
+              maxItems: 50,
+              items: {
+                $ref: "#/$defs/step"
+              }
+            },
+            branches: {
+              description: "More branches: else for alt, and for par, option for critical.",
+              type: "array",
+              minItems: 1,
+              maxItems: 5,
+              items: {
+                description: "A further branch of the block.",
+                type: "object",
+                additionalProperties: false,
+                required: ["label", "steps"],
+                properties: {
+                  label: {
+                    description: "The condition or the name of the branch.",
+                    $ref: "#/$defs/label"
+                  },
+                  steps: {
+                    description: "The steps of the branch.",
+                    type: "array",
+                    minItems: 1,
+                    maxItems: 50,
+                    items: {
+                      $ref: "#/$defs/step"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      minProperties: 1,
+      maxProperties: 1
+    },
+    sequence: {
+      description: "A sequence diagram: who calls whom, in order.",
+      type: "object",
+      additionalProperties: false,
+      required: ["kind", "title", "participants", "steps"],
+      properties: {
+        kind: {
+          description: "The kind of diagram.",
+          const: "sequence"
+        },
+        title: {
+          description: "One line: what the diagram shows.",
+          type: "string",
+          minLength: 1,
+          maxLength: 120,
+          pattern: "^[^\\r\\n]+$"
+        },
+        description: {
+          description: "Markdown: what the diagram shows and leaves out.",
+          type: "string",
+          minLength: 1,
+          maxLength: 1e3
+        },
+        participants: {
+          description: "Who takes part, in display order.",
+          type: "array",
+          minItems: 2,
+          maxItems: 20,
+          items: {
+            description: "A participant.",
+            type: "object",
+            additionalProperties: false,
+            required: ["id", "label"],
+            properties: {
+              id: {
+                description: "Name used by the steps.",
+                $ref: "#/$defs/id"
+              },
+              label: {
+                description: "Shown in the diagram.",
+                $ref: "#/$defs/label"
+              },
+              actor: {
+                description: "Drawn as a person instead of a box.",
+                type: "boolean",
+                default: false
+              },
+              source: {
+                description: "Where it is in the code.",
+                $ref: "#/$defs/source"
+              }
+            }
+          }
+        },
+        steps: {
+          description: "What happens, in order.",
+          type: "array",
+          minItems: 1,
+          maxItems: 100,
+          items: {
+            $ref: "#/$defs/step"
+          }
+        }
+      }
+    },
+    component: {
+      description: "A component diagram: parts and how they connect, as a flowchart.",
+      type: "object",
+      additionalProperties: false,
+      required: ["kind", "title", "nodes", "edges"],
+      properties: {
+        kind: {
+          description: "The kind of diagram.",
+          const: "component"
+        },
+        title: {
+          description: "One line: what the diagram shows.",
+          type: "string",
+          minLength: 1,
+          maxLength: 120,
+          pattern: "^[^\\r\\n]+$"
+        },
+        description: {
+          description: "Markdown: what the diagram shows and leaves out.",
+          type: "string",
+          minLength: 1,
+          maxLength: 1e3
+        },
+        direction: {
+          description: "Left to right, or top to bottom.",
+          enum: ["LR", "TB"],
+          default: "LR"
+        },
+        groups: {
+          description: "Boxes around related nodes; one level.",
+          type: "array",
+          minItems: 0,
+          maxItems: 15,
+          items: {
+            description: "A group.",
+            type: "object",
+            additionalProperties: false,
+            required: ["id", "label"],
+            properties: {
+              id: {
+                description: "Name used by the nodes.",
+                $ref: "#/$defs/id"
+              },
+              label: {
+                description: "Shown in the diagram.",
+                $ref: "#/$defs/label"
+              },
+              source: {
+                description: "Where it is in the code.",
+                $ref: "#/$defs/source"
+              }
+            }
+          }
+        },
+        nodes: {
+          description: "The parts.",
+          type: "array",
+          minItems: 1,
+          maxItems: 40,
+          items: {
+            description: "A part.",
+            type: "object",
+            additionalProperties: false,
+            required: ["id", "label", "shape"],
+            properties: {
+              id: {
+                description: "Name used by the edges.",
+                $ref: "#/$defs/id"
+              },
+              label: {
+                description: "Shown in the diagram.",
+                $ref: "#/$defs/label"
+              },
+              shape: {
+                description: "component is a box, store holds data, external is outside the system.",
+                enum: ["component", "store", "external"]
+              },
+              group: {
+                description: "The group it belongs to.",
+                $ref: "#/$defs/id"
+              },
+              source: {
+                description: "Where it is in the code.",
+                $ref: "#/$defs/source"
+              }
+            }
+          }
+        },
+        edges: {
+          description: "How the parts connect.",
+          type: "array",
+          minItems: 0,
+          maxItems: 80,
+          items: {
+            description: "An arrow.",
+            type: "object",
+            additionalProperties: false,
+            required: ["from", "to", "style"],
+            properties: {
+              from: {
+                description: "The node it starts at.",
+                $ref: "#/$defs/id"
+              },
+              to: {
+                description: "The node it points to.",
+                $ref: "#/$defs/id"
+              },
+              label: {
+                description: "What flows or what it does.",
+                $ref: "#/$defs/label"
+              },
+              style: {
+                description: "solid is a direct dependency, dotted an indirect one.",
+                enum: ["solid", "dotted"]
+              }
+            }
+          }
+        }
+      }
+    },
+    c4: {
+      description: "A C4 diagram at one level.",
+      type: "object",
+      additionalProperties: false,
+      required: ["kind", "title", "level", "elements", "relations"],
+      properties: {
+        kind: {
+          description: "The kind of diagram.",
+          const: "c4"
+        },
+        title: {
+          description: "One line: what the diagram shows.",
+          type: "string",
+          minLength: 1,
+          maxLength: 120,
+          pattern: "^[^\\r\\n]+$"
+        },
+        description: {
+          description: "Markdown: what the diagram shows and leaves out.",
+          type: "string",
+          minLength: 1,
+          maxLength: 1e3
+        },
+        level: {
+          description: "context shows people and systems, container the parts of one system, component the parts of one container.",
+          enum: ["context", "container", "component"]
+        },
+        boundaries: {
+          description: "Boxes around elements; one level.",
+          type: "array",
+          minItems: 0,
+          maxItems: 10,
+          items: {
+            description: "A boundary.",
+            type: "object",
+            additionalProperties: false,
+            required: ["id", "label"],
+            properties: {
+              id: {
+                description: "Name used by the elements.",
+                $ref: "#/$defs/id"
+              },
+              label: {
+                description: "Shown in the diagram.",
+                $ref: "#/$defs/plainLabel"
+              },
+              source: {
+                description: "Where it is in the code.",
+                $ref: "#/$defs/source"
+              }
+            }
+          }
+        },
+        elements: {
+          description: "The people, systems, containers and components.",
+          type: "array",
+          minItems: 1,
+          maxItems: 40,
+          items: {
+            description: "An element.",
+            type: "object",
+            additionalProperties: false,
+            required: ["id", "type", "label"],
+            properties: {
+              id: {
+                description: "Name used by the relations.",
+                $ref: "#/$defs/id"
+              },
+              type: {
+                description: "What it is.",
+                enum: ["person", "system", "container", "component"]
+              },
+              label: {
+                description: "Shown in the diagram.",
+                $ref: "#/$defs/plainLabel"
+              },
+              technology: {
+                description: "What it is built with; only for a container or a component.",
+                $ref: "#/$defs/plainLabel"
+              },
+              description: {
+                description: "What it does, one line.",
+                type: "string",
+                minLength: 1,
+                maxLength: 300,
+                pattern: '^[^"\\r\\n]+$'
+              },
+              store: {
+                description: "A database or a queue; not for a person.",
+                enum: ["db", "queue"]
+              },
+              external: {
+                description: "Outside the system being described.",
+                type: "boolean",
+                default: false
+              },
+              boundary: {
+                description: "The boundary it is in.",
+                $ref: "#/$defs/id"
+              },
+              source: {
+                description: "Where it is in the code.",
+                $ref: "#/$defs/source"
+              }
+            }
+          }
+        },
+        relations: {
+          description: "How the elements use each other.",
+          type: "array",
+          minItems: 0,
+          maxItems: 80,
+          items: {
+            description: "A relation.",
+            type: "object",
+            additionalProperties: false,
+            required: ["from", "to", "label"],
+            properties: {
+              from: {
+                description: "The element it starts at.",
+                $ref: "#/$defs/id"
+              },
+              to: {
+                description: "The element it points to.",
+                $ref: "#/$defs/id"
+              },
+              label: {
+                description: "What it does.",
+                $ref: "#/$defs/plainLabel"
+              },
+              technology: {
+                description: "The protocol or format.",
+                $ref: "#/$defs/plainLabel"
+              }
+            }
+          }
+        }
+      }
+    },
+    er: {
+      description: "An entity-relationship diagram.",
+      type: "object",
+      additionalProperties: false,
+      required: ["kind", "title", "entities", "relationships"],
+      properties: {
+        kind: {
+          description: "The kind of diagram.",
+          const: "er"
+        },
+        title: {
+          description: "One line: what the diagram shows.",
+          type: "string",
+          minLength: 1,
+          maxLength: 120,
+          pattern: "^[^\\r\\n]+$"
+        },
+        description: {
+          description: "Markdown: what the diagram shows and leaves out.",
+          type: "string",
+          minLength: 1,
+          maxLength: 1e3
+        },
+        entities: {
+          description: "The entities.",
+          type: "array",
+          minItems: 1,
+          maxItems: 30,
+          items: {
+            description: "An entity.",
+            type: "object",
+            additionalProperties: false,
+            required: ["id", "label", "attributes"],
+            properties: {
+              id: {
+                description: "Name used by the relationships.",
+                $ref: "#/$defs/id"
+              },
+              label: {
+                description: "Shown in the diagram.",
+                $ref: "#/$defs/plainLabel"
+              },
+              attributes: {
+                description: "Its columns or fields.",
+                type: "array",
+                minItems: 0,
+                maxItems: 40,
+                items: {
+                  description: "An attribute.",
+                  type: "object",
+                  additionalProperties: false,
+                  required: ["type", "name"],
+                  properties: {
+                    type: {
+                      description: "The type as written in the code.",
+                      type: "string",
+                      pattern: "^[A-Za-z][A-Za-z0-9_()\\[\\]-]{0,39}$"
+                    },
+                    name: {
+                      description: "The column or field name.",
+                      type: "string",
+                      pattern: "^[A-Za-z_][A-Za-z0-9_-]{0,39}$"
+                    },
+                    keys: {
+                      description: "PK primary key, FK foreign key, UK unique.",
+                      type: "array",
+                      minItems: 1,
+                      maxItems: 3,
+                      items: {
+                        description: "A key.",
+                        enum: ["PK", "FK", "UK"]
+                      },
+                      uniqueItems: true
+                    },
+                    comment: {
+                      description: "One line.",
+                      type: "string",
+                      minLength: 1,
+                      maxLength: 200,
+                      pattern: '^[^"\\r\\n]+$'
+                    }
+                  }
+                }
+              },
+              source: {
+                description: "Where it is in the code.",
+                $ref: "#/$defs/source"
+              }
+            }
+          }
+        },
+        relationships: {
+          description: "How the entities relate.",
+          type: "array",
+          minItems: 0,
+          maxItems: 60,
+          items: {
+            description: "A relationship.",
+            type: "object",
+            additionalProperties: false,
+            required: ["from", "to", "fromCardinality", "toCardinality", "identifying", "label"],
+            properties: {
+              from: {
+                description: "The entity on the left.",
+                $ref: "#/$defs/id"
+              },
+              to: {
+                description: "The entity on the right.",
+                $ref: "#/$defs/id"
+              },
+              fromCardinality: {
+                description: "Cardinality on the left.",
+                $ref: "#/$defs/cardinality"
+              },
+              toCardinality: {
+                description: "Cardinality on the right.",
+                $ref: "#/$defs/cardinality"
+              },
+              identifying: {
+                description: "The child cannot exist without the parent (solid line); otherwise dashed.",
+                type: "boolean"
+              },
+              label: {
+                description: "The verb: what the left does to the right.",
+                $ref: "#/$defs/plainLabel"
+              }
+            }
+          }
+        }
+      }
+    },
+    cardinality: {
+      description: "How many of this entity take part.",
+      enum: ["zero-or-one", "exactly-one", "zero-or-more", "one-or-more"]
+    }
+  }
+};
+
+// schemas/diagram-draft.v1.json
+var diagram_draft_v1_default = {
+  $schema: "https://json-schema.org/draft/2020-12/schema",
+  $id: "https://tars.invalid/schemas/diagram-draft.v1.json",
+  title: "TARS diagram draft",
+  description: "What the model writes to .tars/drafts/diagram.json; the diagram script validates and saves it.",
+  "x-schemaVersion": "1.0",
+  type: "object",
+  additionalProperties: false,
+  required: ["subject", "diagram"],
+  properties: {
+    subject: {
+      description: "What the user asked to draw, in their words: a path, a flow or a topic. One line.",
+      type: "string",
+      minLength: 1,
+      maxLength: 200,
+      pattern: "^[^\\r\\n]+$"
+    },
+    diagram: {
+      description: "What to save. The diagram definition of diagram.v1.json; the script validates it against that schema, so it is not repeated here.",
+      type: "object"
+    }
+  }
+};
+
+// schemas/diagram-file.v1.json
+var diagram_file_v1_default = {
+  $schema: "https://json-schema.org/draft/2020-12/schema",
+  $id: "https://tars.invalid/schemas/diagram-file.v1.json",
+  title: "TARS saved diagram",
+  description: "A diagram saved by the diagram script as .tars/diagrams/<timestamp>-<slug>.json.",
+  "x-schemaVersion": "1.0",
+  type: "object",
+  additionalProperties: false,
+  required: ["schemaVersion", "tool", "createdAt", "subject", "diagram", "sources", "warnings"],
+  properties: {
+    schemaVersion: {
+      description: "Version of this schema; a reader of 1.x accepts any 1.x.",
+      type: "string",
+      pattern: "^1\\.[0-9]+$"
+    },
+    tool: {
+      description: "The TARS that wrote the review.",
+      type: "object",
+      additionalProperties: false,
+      required: ["name", "version"],
+      properties: {
+        name: {
+          description: "Always tars.",
+          const: "tars"
+        },
+        version: {
+          description: "TARS version, semver.",
+          type: "string",
+          pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+        }
+      }
+    },
+    createdAt: {
+      description: "ISO 8601 time with seconds and a zone offset.",
+      type: "string",
+      pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    subject: {
+      description: "What the user asked to draw, in their words: a path, a flow or a topic. One line.",
+      type: "string",
+      minLength: 1,
+      maxLength: 200,
+      pattern: "^[^\\r\\n]+$"
+    },
+    diagram: {
+      description: "The diagram, as the model wrote it. The diagram definition of diagram.v1.json; the script validates it against that schema, so it is not repeated here.",
+      type: "object"
+    },
+    sources: {
+      description: "Every file the diagram says it is about, each once, sorted.",
+      type: "array",
+      uniqueItems: true,
+      items: {
+        description: "Project-relative path.",
+        $ref: "#/$defs/relPath"
+      }
+    },
+    warnings: {
+      description: "Warnings of the config and guideline scripts, unchanged.",
+      type: "array",
+      items: {
+        type: "string",
+        minLength: 1
+      }
+    }
+  },
+  $defs: {
+    relPath: {
+      description: "Project-relative path with / separators, no leading / and no .. segment.",
+      type: "string",
+      minLength: 1,
+      pattern: "^(?!/)(?!.*\\\\)(?!(?:.*/)?\\.\\.(?:/|$)).+$"
+    }
+  }
+};
 
 // src/core/review/errors.ts
 var MAX_LINES = 20;
@@ -17111,27 +18373,62 @@ function formatProblems(problems, draftPath, script = "review") {
 `;
 }
 
-// src/core/mr/validate.ts
+// src/core/diagram/types.ts
+var DIAGRAM_KINDS = ["sequence", "component", "c4", "er"];
+
+// src/core/diagram/validate.ts
 var ajv3 = new import__3.Ajv2020({ strict: true, allErrors: true, verbose: true });
 ajv3.addKeyword({ keyword: "x-schemaVersion", schemaType: "string" });
-var draft = ajv3.compile(mr_draft_v2_default);
-var mr = ajv3.compile(mr_v2_default);
+ajv3.addSchema(diagram_v1_default);
+var whole = ajv3.getSchema(diagram_v1_default.$id);
+var variants = Object.fromEntries(
+  DIAGRAM_KINDS.map((k) => [k, ajv3.getSchema(`${diagram_v1_default.$id}#/$defs/${k}`)])
+);
+function validateDiagram(value) {
+  const kind = value?.kind;
+  const validate = typeof kind === "string" && DIAGRAM_KINDS.includes(kind) ? variants[kind] : whole;
+  if (!validate) throw new Error("diagram schema did not compile");
+  return validate(value) ? [] : schemaProblems(validate.errors ?? []);
+}
+var draft = ajv3.compile(diagram_draft_v1_default);
+var file = ajv3.compile(diagram_file_v1_default);
+
+// src/core/mr/validate.ts
+var ajv4 = new import__4.Ajv2020({ strict: true, allErrors: true, verbose: true });
+ajv4.addKeyword({ keyword: "x-schemaVersion", schemaType: "string" });
+var draft2 = ajv4.compile(mr_draft_v2_default);
+var mr = ajv4.compile(mr_v2_default);
+var isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+function diagramProblems(value) {
+  const diagrams = isObject(value) ? value.diagrams : void 0;
+  if (!isObject(diagrams)) return [];
+  return ["approach", "before"].flatMap((key) => {
+    const d = diagrams[key];
+    if (!isObject(d)) return [];
+    return validateDiagram(d).map((p) => ({
+      path: p.path === "" ? `diagrams.${key}` : `diagrams.${key}.${p.path}`,
+      message: p.message
+    }));
+  });
+}
 function validateMrDraft(value) {
-  return draft(value) ? [] : schemaProblems(draft.errors ?? []);
+  const own = draft2(value) ? [] : schemaProblems(draft2.errors ?? []);
+  return [...own, ...diagramProblems(value)];
 }
 function validateMr(value) {
-  return mr(value) ? [] : schemaProblems(mr.errors ?? []);
+  const own = mr(value) ? [] : schemaProblems(mr.errors ?? []);
+  return [...own, ...diagramProblems(value)];
 }
 
 // src/core/output/draft-file.ts
-import { realpath as realpath2 } from "node:fs/promises";
-import { resolve as resolve4, sep } from "node:path";
+import { realpath as realpath3 } from "node:fs/promises";
+import { resolve as resolve5, sep as sep2 } from "node:path";
 async function draftFile(root, given) {
-  const real = await realpath2(resolve4(root, given)).catch(() => null);
+  const real = await realpath3(resolve5(root, given)).catch(() => null);
   if (real === null) return { error: `draft not found: ${given}` };
-  const drafts = await realpath2(resolve4(root, ".tars/drafts")).catch(() => null);
-  if (drafts === null || !real.startsWith(drafts + sep)) {
-    return { error: `the draft must be inside ${resolve4(root, ".tars/drafts")}: ${given}` };
+  const drafts = await realpath3(resolve5(root, ".tars/drafts")).catch(() => null);
+  if (drafts === null || !real.startsWith(drafts + sep2)) {
+    return { error: `the draft must be inside ${resolve5(root, ".tars/drafts")}: ${given}` };
   }
   return { real };
 }
@@ -17189,10 +18486,10 @@ async function ensureDir(path, shown2) {
     throw new OutputError(`${shown2} exists and is not a folder`);
   }
 }
-async function create(file, content) {
+async function create(file2, content) {
   let handle;
   try {
-    handle = await open(file, "wx");
+    handle = await open(file2, "wx");
   } catch (e) {
     if (code2(e) === "EEXIST") return false;
     throw e;
@@ -17255,7 +18552,7 @@ async function writeOutput(opts) {
 }
 
 // src/core/review/latest.ts
-import { readdir as readdir4, readFile as readFile5 } from "node:fs/promises";
+import { readdir as readdir4, readFile as readFile6 } from "node:fs/promises";
 import { join as join8 } from "node:path";
 var MAX_REVIEWS_READ = 50;
 var num = (v) => typeof v === "number" && Number.isFinite(v) ? v : 0;
@@ -17266,16 +18563,16 @@ async function latestReview(root, target) {
   const names = (await readdir4(dir).catch(() => [])).filter((n) => n.endsWith(".json")).sort().reverse().slice(0, MAX_REVIEWS_READ);
   let best = null;
   for (const name of names) {
-    const ref = await read(join8(dir, name), `.tars/reviews/${name}`, target.kind, baseSha, headSha2);
+    const ref = await read2(join8(dir, name), `.tars/reviews/${name}`, target.kind, baseSha, headSha2);
     if (ref === null) continue;
-    const at = Date.parse(ref.createdAt);
-    if (best === null || at > best.at) best = { ref, at };
+    const at2 = Date.parse(ref.createdAt);
+    if (best === null || at2 > best.at) best = { ref, at: at2 };
   }
   return best?.ref ?? null;
 }
-async function read(path, file, kind, baseSha, headSha2) {
+async function read2(path, file2, kind, baseSha, headSha2) {
   try {
-    const review = JSON.parse(await readFile5(path, "utf8"));
+    const review = JSON.parse(await readFile6(path, "utf8"));
     const t = review.target;
     if (t?.kind !== kind || t.refs?.baseSha !== baseSha || t.refs?.headSha !== headSha2) return null;
     const level = LEVELS.find((l) => l === review.level);
@@ -17283,7 +18580,7 @@ async function read(path, file, kind, baseSha, headSha2) {
     if (Number.isNaN(Date.parse(review.createdAt))) return null;
     const counts = review.summary?.counts;
     return {
-      file,
+      file: file2,
       level,
       createdAt: review.createdAt,
       open: { blocker: num(counts?.blocker), major: num(counts?.major) }
@@ -17308,7 +18605,7 @@ var GitError = class extends Error {
   }
 };
 function git(cwd, args, opts = {}) {
-  return new Promise((resolve5, reject) => {
+  return new Promise((resolve6, reject) => {
     execFile(
       "git",
       ["--no-pager", "-c", "core.quotePath=false", "-c", "color.ui=never", ...args],
@@ -17319,11 +18616,11 @@ function git(cwd, args, opts = {}) {
         env: { ...process.env, GIT_PAGER: "cat", LC_ALL: "C", GIT_OPTIONAL_LOCKS: "0" }
       },
       (error, stdout, stderr) => {
-        if (!error) return resolve5(stdout);
+        if (!error) return resolve6(stdout);
         const code3 = error.code;
         if (code3 === "ENOENT") return reject(new GitMissingError("git not found"));
         const status = typeof code3 === "number" ? code3 : null;
-        if (status !== null && opts.okCodes?.includes(status)) return resolve5(stdout);
+        if (status !== null && opts.okCodes?.includes(status)) return resolve6(stdout);
         const first = stderr.trim().split("\n")[0] ?? "";
         reject(new GitError(`git ${args[0]} failed: ${first}`, status, stderr));
       }
@@ -17361,7 +18658,7 @@ function targetOptions(values) {
 }
 
 // src/core/target/resolve.ts
-import { lstat as lstat2, readFile as readFile6 } from "node:fs/promises";
+import { lstat as lstat2, readFile as readFile7 } from "node:fs/promises";
 import { join as join9 } from "node:path";
 
 // src/core/target/base.ts
@@ -17395,35 +18692,35 @@ var STATUS = {
   T: "type-changed"
 };
 function parseNameStatus(z) {
-  const parts = z.split("\0");
+  const parts2 = z.split("\0");
   const out = [];
   let i = 0;
-  while (i < parts.length) {
-    const code3 = parts[i++];
+  while (i < parts2.length) {
+    const code3 = parts2[i++];
     if (code3 === "") continue;
     const letter = code3.charAt(0);
     if (letter === "R" || letter === "C") {
-      const oldPath = parts[i++];
-      const path = parts[i++];
+      const oldPath = parts2[i++];
+      const path = parts2[i++];
       out.push({ path, oldPath, status: STATUS[letter] });
     } else {
-      out.push({ path: parts[i++], status: STATUS[letter] ?? "modified" });
+      out.push({ path: parts2[i++], status: STATUS[letter] ?? "modified" });
     }
   }
   return out;
 }
 function parseNumstat(z) {
-  const parts = z.split("\0");
+  const parts2 = z.split("\0");
   const out = /* @__PURE__ */ new Map();
   let i = 0;
-  while (i < parts.length) {
-    const entry = parts[i++];
+  while (i < parts2.length) {
+    const entry = parts2[i++];
     const m = /^(\d+|-)\t(\d+|-)\t([\s\S]*)$/.exec(entry);
     if (!m) continue;
     let path = m[3];
     if (path === "") {
       i++;
-      path = parts[i++];
+      path = parts2[i++];
     }
     const binary = m[1] === "-";
     out.set(path, {
@@ -17443,9 +18740,9 @@ async function diffFiles(root, revs) {
   const numbers = parseNumstat(counts);
   return parseNameStatus(names).map((f) => {
     const n = numbers.get(f.path) ?? { additions: 0, deletions: 0, binary: false };
-    const file = { path: f.path, status: f.status, ...n };
-    if (f.oldPath !== void 0) file.oldPath = f.oldPath;
-    return file;
+    const file2 = { path: f.path, status: f.status, ...n };
+    if (f.oldPath !== void 0) file2.oldPath = f.oldPath;
+    return file2;
   });
 }
 async function untracked(root, paths = []) {
@@ -17456,15 +18753,15 @@ async function untrackedFile(root, path) {
   const full = join9(root, path);
   const info = await lstat2(full).catch(() => null);
   if (info === null) return void 0;
-  const file = { path, status: "added", additions: 0, deletions: 0, binary: false };
-  if (info.isSymbolicLink()) return { ...file, additions: 1 };
+  const file2 = { path, status: "added", additions: 0, deletions: 0, binary: false };
+  if (info.isSymbolicLink()) return { ...file2, additions: 1 };
   if (!info.isFile()) return void 0;
-  const bytes = await readFile6(full);
-  if (bytes.subarray(0, 8192).includes(0)) return { ...file, binary: true };
+  const bytes = await readFile7(full);
+  if (bytes.subarray(0, 8192).includes(0)) return { ...file2, binary: true };
   let lines = 0;
   for (const b of bytes) if (b === 10) lines++;
   if (bytes.length > 0 && bytes[bytes.length - 1] !== 10) lines++;
-  return { ...file, additions: lines };
+  return { ...file2, additions: lines };
 }
 var byPath2 = (a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
 function stats(files) {
@@ -17678,32 +18975,33 @@ async function main() {
     const real = found.real;
     const target = await resolveTarget({ root, ...chosen });
     if (target.files.length === 0) return fail(`the target has no changes: ${target.label}`, 2);
-    const text = await readFile7(real, "utf8").catch((e) => e);
+    const text = await readFile8(real, "utf8").catch((e) => e);
     if (text instanceof Error) return fail(`cannot read ${values.draft}: ${text.message}`, 2);
     const ticket = ticketOf(target, ctx.config.tracker);
     let problems;
-    let draft2;
+    let draft3;
     try {
       const json = JSON.parse(text);
       problems = validateMrDraft(json);
       if (problems.length === 0) {
-        draft2 = json;
+        draft3 = json;
         const title = buildTitle(ctx.config.mr.titleFormat, {
           key: ticket?.key ?? null,
-          ...draft2.title
+          ...draft3.title
         });
-        problems = checkMrDraft(draft2, target, title);
+        problems = checkMrDraft(draft3, target, title);
+        if (problems.length === 0) problems = await checkMrSources(draft3, target, root);
       }
     } catch (e) {
       if (!(e instanceof SyntaxError)) throw e;
       problems = [{ path: "", message: `not valid JSON: ${e.message}` }];
     }
-    if (problems.length > 0 || draft2 === void 0) {
+    if (problems.length > 0 || draft3 === void 0) {
       process.stderr.write(formatProblems(problems, values.draft, "mr"));
       return 1;
     }
     const mr2 = buildMr({
-      draft: draft2,
+      draft: draft3,
       target,
       ticket,
       review: await latestReview(root, target),

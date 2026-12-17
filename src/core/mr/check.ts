@@ -1,6 +1,58 @@
+import { checkDiagram } from "../diagram/check.ts";
+import type { Diagram } from "../diagram/types.ts";
 import type { DraftProblem } from "../review/check.ts";
 import type { Target } from "../target/resolve.ts";
 import { commitsByPrefix, type MrDraft } from "./draft.ts";
+import { MR_DIAGRAM_KINDS, MR_DIAGRAM_MAX_PARTS } from "./types.ts";
+
+const parts = (d: Diagram): number =>
+  d.kind === "sequence" ? d.participants.length : d.kind === "component" ? d.nodes.length : 0;
+
+/** The kinds, sizes and inner checks of the description's diagrams. */
+function diagramChecks(draft: MrDraft): DraftProblem[] {
+  const out: DraftProblem[] = [];
+  const { approach, before } = draft.diagrams ?? {};
+  if (approach && !(MR_DIAGRAM_KINDS as readonly string[]).includes(approach.kind)) {
+    out.push({
+      path: "diagrams.approach.kind",
+      message: `a description's diagram is a sequence or component diagram, not ${approach.kind}`,
+    });
+  }
+  if (approach && before && before.kind !== approach.kind) {
+    out.push({
+      path: "diagrams.before.kind",
+      message: `the before diagram is a ${approach.kind} diagram, like the approach's, not ${before.kind}`,
+    });
+  }
+  // a kind refused above, or a before of another kind, is not looked into
+  const looked = (
+    [
+      ["approach", approach],
+      ["before", before],
+    ] as const
+  ).filter(
+    (e): e is readonly ["approach" | "before", Diagram] =>
+      e[1] !== undefined &&
+      (MR_DIAGRAM_KINDS as readonly string[]).includes(e[1].kind) &&
+      (e[0] === "approach" || approach === undefined || e[1].kind === approach.kind),
+  );
+  // the Spec's order: the part limits of both, then the inner checks of each
+  for (const [key, d] of looked) {
+    const n = parts(d);
+    if (n > MR_DIAGRAM_MAX_PARTS) {
+      out.push({ path: `diagrams.${key}`, message: `${n} parts; at most ${MR_DIAGRAM_MAX_PARTS}` });
+    }
+  }
+  for (const [key, d] of looked) {
+    for (const p of checkDiagram(d)) {
+      out.push({
+        path: p.path === "" ? `diagrams.${key}` : `diagrams.${key}.${p.path}`,
+        message: p.message,
+      });
+    }
+  }
+  return out;
+}
 
 /** What a model writes when a section does not apply; the section must be left out (M1). */
 const PLACEHOLDERS = new Set(["n/a", "na", "none", "not applicable", "tbd", "-"]);
@@ -83,6 +135,7 @@ export function checkMrDraft(draft: MrDraft, target: Target, titleText: string):
       problems.push({ path, message: `matches several commits of the target: ${e.sha}` });
     }
   }
+  problems.push(...diagramChecks(draft));
   for (const [path, text] of texts(draft)) {
     if (isPlaceholder(text)) {
       problems.push({ path, message: `leave the section out instead of writing "${text.trim()}"` });

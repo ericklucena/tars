@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { component, sequence } from "./diagram-data.ts";
 import { draft } from "./test-data.ts";
 import { validateMrDraft } from "./validate.ts";
 
@@ -17,6 +18,7 @@ test("the draft's model keys are the saved description's, apart from what the sc
     "changes",
     "reviewerGuide",
     "knownIssues",
+    "diagrams",
     "risk",
     "deployment",
     "screenshots",
@@ -58,8 +60,8 @@ test("testing: a commit is named by a prefix and has no subject", () => {
   );
 });
 
-test("the draft schema is 2.0 and its top level is as agreed", () => {
-  assert.equal(draftSchema["x-schemaVersion"], "2.0");
+test("the draft schema is 2.1 and its top level is as agreed", () => {
+  assert.equal(draftSchema["x-schemaVersion"], "2.1");
   assert.deepEqual(draftSchema.required, [
     "title",
     "summary",
@@ -72,6 +74,7 @@ test("the draft schema is 2.0 and its top level is as agreed", () => {
     "approach",
     "changes",
     "deployment",
+    "diagrams",
     "knownIssues",
     "reviewerGuide",
     "risk",
@@ -157,6 +160,33 @@ rejects("an empty known issues list", (d) => {
 });
 rejects("an empty skip list", (d) => {
   d.reviewerGuide.skip = [];
+});
+rejects("an empty diagrams object", (d) => {
+  d.diagrams = {};
+});
+rejects("a before diagram without an approach one", (d) => {
+  d.diagrams = { before: sequence() };
+});
+rejects("an unknown key in diagrams", (d) => {
+  d.diagrams = { approach: sequence(), after: sequence() };
+});
+
+test("a diagram that breaks the diagram schema is refused under its key", () => {
+  const { title: _title, ...noTitle } = sequence();
+  const found = problems({ ...draft(), diagrams: { approach: noTitle } });
+  assert.ok(found.length > 0);
+  assert.ok(
+    found.every((p) => p.startsWith("diagrams.approach")),
+    found.join("\n"),
+  );
+});
+
+test("a draft with an approach diagram, and with a before and after, validates", () => {
+  assert.deepEqual(problems({ ...draft(), diagrams: { approach: sequence() } }), []);
+  assert.deepEqual(
+    problems({ ...draft(), diagrams: { approach: component(), before: component() } }),
+    [],
+  );
 });
 
 test("a draft without changes validates", () => {

@@ -1,7 +1,8 @@
+import type { Diagram } from "../diagram/types.ts";
 import type { Level, ReviewTarget } from "../review/types.ts";
 import type { Ticket } from "../ticket.ts";
 
-export const MR_SCHEMA_VERSION = "2.1";
+export const MR_SCHEMA_VERSION = "2.2";
 
 export const MR_TYPES = ["feat", "fix", "refactor", "chore", "docs", "test", "perf"] as const;
 export type MrType = (typeof MR_TYPES)[number];
@@ -9,6 +10,17 @@ export type MrType = (typeof MR_TYPES)[number];
 /** How much of the description is rendered (M1); the script chooses. */
 export const MR_FORMS = ["short", "full"] as const;
 export type MrForm = (typeof MR_FORMS)[number];
+
+/** The diagram kinds a description may carry. */
+export const MR_DIAGRAM_KINDS = ["sequence", "component"] as const;
+/** At most this many participants or nodes in one diagram. */
+export const MR_DIAGRAM_MAX_PARTS = 10;
+
+/** How the change works now, and how it worked before when it restructured something. */
+export interface MrDiagrams {
+  approach?: Diagram;
+  before?: Diagram;
+}
 
 export const RISK_LEVELS = ["low", "medium", "high"] as const;
 export type RiskLevel = (typeof RISK_LEVELS)[number];
@@ -79,6 +91,8 @@ export interface MrDescription {
   reviewerGuide: ReviewerGuide;
   /** 1 to 5 one-line known problems or work left out; absent when none. */
   knownIssues?: string[];
+  /** Absent when there are none. */
+  diagrams?: MrDiagrams;
   testing: { evidence: TestEvidence[]; notes?: string };
   risk: Risk;
   /** Migrations, config and deployment notes; absent when not relevant. */

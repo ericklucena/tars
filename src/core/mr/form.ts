@@ -17,6 +17,7 @@ function needsFull(d: MrDraft): boolean {
     g.questions !== undefined ||
     g.focus.length > 0 ||
     d.knownIssues !== undefined ||
+    d.diagrams !== undefined ||
     d.deployment !== undefined ||
     d.screenshots !== undefined
   );

@@ -10,6 +10,17 @@ Before, the web client had no sign-in screen, so a session could only start from
 
 An unknown user and a wrong password take the same path and the same time, so the reply does not reveal which accounts exist. A separate "user not found" message was set aside for that reason.
 
+```mermaid
+sequenceDiagram
+  actor p1 as Login form
+  participant p2 as UserService
+  participant p3 as UserRepo
+  p1->>p2: name and password
+  p2->>p3: find by name
+  p3-->>p2: user or nothing
+  p2-->>p1: session or the same refusal
+```
+
 <details>
 <summary>Changes (2 areas)</summary>
 

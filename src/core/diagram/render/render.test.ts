@@ -86,3 +86,15 @@ test("ids are the renderer's: a participant or a node called end stays safe", ()
   assert.ok(comp.includes('n2["end"]'));
   assert.ok(!/^\s+end\[/m.test(comp));
 });
+
+test("edge labels are quoted, so brackets do not end them", () => {
+  const d = vector("component");
+  const edges = d.kind === "component" ? d.edges : [];
+  const first = edges[0];
+  assert.ok(first);
+  const text = renderMermaid({
+    ...d,
+    edges: [{ ...first, label: "reads [directly] (x) {y}" }],
+  } as Diagram);
+  assert.ok(text.includes(`-->|"reads [directly] (x) {y}"| `));
+});
