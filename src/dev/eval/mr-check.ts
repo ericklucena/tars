@@ -39,14 +39,7 @@ export interface Failure {
 
 export const NO_EVIDENCE = "No evidence of testing in the changed files or the commit messages.";
 const DEFAULT_TITLE_FORMAT = "{key} {type}: {summary}";
-const REQUIRED = [
-  "Summary",
-  "Ticket",
-  "Approach",
-  "Reviewer guide",
-  "How it was tested",
-  "Risk and rollback",
-];
+const SHORT = ["Summary", "How it was tested", "Risk and rollback"];
 
 /** The case's `mr.titleFormat`, or the default. */
 export function titleFormatOf(c: MrCase): string {
@@ -105,15 +98,19 @@ export function checkRun(
 
   // sections
   const headings = lines.filter((l) => l.startsWith("## ")).map((l) => l.slice(3).trim());
-  const wanted = [
-    ...REQUIRED.slice(0, 3),
-    ...(mr.changes === undefined ? [] : ["Changes"]),
-    "Reviewer guide",
-    ...(mr.knownIssues === undefined ? [] : ["Known issues"]),
-    ...REQUIRED.slice(4),
-    ...(mr.deployment === undefined ? [] : ["Migrations and deployment"]),
-    ...(mr.screenshots === undefined ? [] : ["Screenshots"]),
-  ];
+  const wanted =
+    mr.form === "short"
+      ? SHORT
+      : [
+          "Summary",
+          "Approach",
+          "Reviewer guide",
+          ...(mr.knownIssues === undefined ? [] : ["Known issues"]),
+          "How it was tested",
+          "Risk and rollback",
+          ...(mr.deployment === undefined ? [] : ["Migrations and deployment"]),
+          ...(mr.screenshots === undefined ? [] : ["Screenshots"]),
+        ];
   if (headings.join("|") !== wanted.join("|")) {
     fail("sections", `headings are ${headings.join(", ")}; expected ${wanted.join(", ")}`);
   }

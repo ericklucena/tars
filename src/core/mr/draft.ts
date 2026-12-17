@@ -1,6 +1,7 @@
 import { localIso } from "../review/draft.ts";
 import type { Target } from "../target/resolve.ts";
 import type { Ticket } from "../ticket.ts";
+import { mrForm } from "./form.ts";
 import { buildTitle } from "./title.ts";
 import {
   type ChangeGroup,
@@ -50,6 +51,8 @@ export function buildMr(opts: {
   ticket: Ticket | null;
   review: MrReviewRef | null;
   titleFormat: string;
+  /** `review.ignore`: files the form does not count. */
+  ignore: string[];
   version: string;
   now: Date;
 }): MrDescription {
@@ -63,6 +66,7 @@ export function buildMr(opts: {
     target: kept,
     ticket,
     review: opts.review,
+    form: mrForm(draft, target.files, opts.ignore),
     title: {
       ...draft.title,
       text: buildTitle(opts.titleFormat, { key: ticket?.key ?? null, ...draft.title }),

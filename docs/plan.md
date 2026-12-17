@@ -221,10 +221,13 @@ Decisions waiting on the user or on someone else.
   > Schemas moved to v2 (2.0) and v1 was deleted. Questions live in the reviewer guide, and skip
   > entries carry a note. The Ticket section stays until 4.2. The roadmap still calls GitLab
   > "Slice 4"; renumbering it was left out of this step.
-- [ ] **4.2 Render a description sized to the change (spec) (M).** The Markdown and chat renderers
+- [x] **4.2 Render a description sized to the change (spec) (M).** The Markdown and chat renderers
   write the new sections and choose a short form for small changes: summary, testing and one line
   of risk, the ticket inline, with no empty Ticket section and `changes` folded into `<details>`
   when present. [notes](../.case/notes.md#42-render-a-description-sized-to-the-change)
+  > The script saves the form (schema 2.1): short at most 100 lines in 3 files, ignored and binary
+  > files not counted, and only when the draft has nothing beyond summary, approach and testing.
+  > The Ticket section is gone in both forms; the ticket is a line at the top of the summary.
 - [ ] **4.3 The skill writes for a reader and asks for the reason (spec) (M).** Rewrite
   `tars-mr-describe` around the reader: who reads it, a realistic example, the approach and
   questions, and one question to the author when the commits and note give no reason, with a

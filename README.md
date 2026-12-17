@@ -167,12 +167,14 @@ as it was: run `/tars-review` again to see what is left.
 
 Text that is not a target is your note about the change, used as context.
 
-The description always has **Summary, Ticket, Approach, Reviewer guide, How it was tested** and
-**Risk and rollback**. **Changes**, **Known issues**, **Migrations and deployment notes** and
-**Screenshots** appear only when they matter; there are no "N/A" sections. The approach says how
-the change works and why it was built that way; the reviewer guide gives a reading order, the
-files that can be skipped and the questions the author wants a second opinion on. The title
-follows `mr.titleFormat` (`{key} {type}: {summary}` by default, with the type one of `feat`, `fix`, `refactor`, `chore`,
+A small change (at most 100 changed lines in at most 3 files, not counting binary files and
+files that `review.ignore` skips) gets a short description: **Summary**, **How it was tested** and **Risk and rollback**.
+Anything larger gets the full one: **Summary, Approach, Reviewer guide, How it was tested** and
+**Risk and rollback**, with **Known issues**, **Migrations and deployment notes** and
+**Screenshots** only when they matter and the list of changes folded under the approach; there
+are no "N/A" sections. The approach says how the change works and why it was built that way; the
+reviewer guide gives a reading order, the files that can be skipped and the questions the author
+wants a second opinion on. The ticket is a line at the top of the summary. The title follows `mr.titleFormat` (`{key} {type}: {summary}` by default, with the type one of `feat`, `fix`, `refactor`, `chore`,
 `docs`, `test`, `perf`). "How it was tested" rests on evidence: changed tests and test commands in
 your commits, and it says so when there is none. If you reviewed the same commits with
 `/tars-review`, what the review left open becomes reviewer-guide points.

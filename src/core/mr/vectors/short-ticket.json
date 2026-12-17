@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "2.1",
+  "tool": {
+    "name": "tars",
+    "version": "0.3.0"
+  },
+  "createdAt": "2026-12-12T10:00:00+01:00",
+  "target": {
+    "kind": "branch",
+    "label": "fix/ABC-7-readme",
+    "branch": "fix/ABC-7-readme",
+    "refs": {
+      "base": "origin/main",
+      "head": "fix/ABC-7-readme",
+      "baseSha": "1111111111111111111111111111111111111111",
+      "startSha": null,
+      "headSha": "3333333333333333333333333333333333333333"
+    },
+    "files": [
+      {
+        "path": "README.md",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 1,
+      "additions": 1,
+      "deletions": 1
+    }
+  },
+  "ticket": {
+    "key": "ABC-7",
+    "url": "https://jira.example.test/browse/ABC-7",
+    "from": "branch",
+    "others": ["ABC-8"]
+  },
+  "review": null,
+  "form": "short",
+  "title": {
+    "type": "docs",
+    "summary": "Fix a typo in the README",
+    "text": "ABC-7 docs: Fix a typo in the README"
+  },
+  "summary": "The README named the wrong command.",
+  "approach": "The README now names `npm run check`, the command the scripts actually define.",
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "README.md",
+        "note": "the only change"
+      }
+    ],
+    "focus": []
+  },
+  "testing": {
+    "evidence": []
+  },
+  "risk": {
+    "level": "low",
+    "reason": "Documentation only.",
+    "rollback": "Revert the commit."
+  },
+  "warnings": []
+}

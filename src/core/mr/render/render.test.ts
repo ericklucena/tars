@@ -5,7 +5,7 @@ import type { MrDescription } from "../types.ts";
 import { CHAT_WARNINGS, renderMrChat } from "./chat.ts";
 import { renderMrMarkdown } from "./markdown.ts";
 
-const VECTORS = ["full", "minimal", "worst"];
+const VECTORS = ["full", "minimal", "worst", "short-ticket"];
 const POINTER = ".tars/mr/2026-12-12T10-00-00-x.md";
 
 function vector(name: string): MrDescription {
@@ -40,28 +40,26 @@ for (const name of VECTORS) {
   });
 }
 
-test("minimal: the six fixed sections, the no-ticket and no-evidence sentences", () => {
-  const md = renderMrMarkdown(vector("minimal"));
-  assert.deepEqual(headings(md), [
-    "Summary",
-    "Ticket",
-    "Approach",
-    "Reviewer guide",
-    "How it was tested",
-    "Risk and rollback",
-  ]);
-  assert.ok(md.includes("No ticket key found in the branch name or the commits."));
+test("short form: three sections, the approach in the summary, the risk on one line", () => {
+  const mr = vector("minimal");
+  const md = renderMrMarkdown(mr);
+  assert.deepEqual(headings(md), ["Summary", "How it was tested", "Risk and rollback"]);
+  assert.ok(md.startsWith(`## Summary\n\n${mr.summary}\n\n${mr.approach}\n\n## How it was tested`));
   assert.ok(md.includes("No evidence of testing in the changed files or the commit messages."));
-  assert.ok(!md.includes("What matters:"));
-  assert.ok(!md.includes("Can be skipped:") && !md.includes("Questions for the reviewer:"));
+  assert.ok(
+    md.endsWith(
+      `## Risk and rollback\n\n**Risk: low.** ${mr.risk.reason} **Rollback:** ${mr.risk.rollback}\n`,
+    ),
+  );
+  assert.ok(
+    !md.includes("Ticket") && !md.includes("Read in this order:") && !md.includes("<details>"),
+  );
 });
 
-test("full: the ten sections, in order", () => {
+test("full form: the sections in order, with no Ticket section", () => {
   assert.deepEqual(headings(renderMrMarkdown(vector("full"))), [
     "Summary",
-    "Ticket",
     "Approach",
-    "Changes",
     "Reviewer guide",
     "Known issues",
     "How it was tested",
@@ -71,21 +69,49 @@ test("full: the ten sections, in order", () => {
   ]);
 });
 
+test("full form: a numbered reading order, and Changes folded under the approach", () => {
+  const mr = vector("full");
+  const md = renderMrMarkdown(mr);
+  assert.ok(
+    md.includes(
+      "Read in this order:\n1. `src/main/java/app/UserService.java`: the login flow, top to bottom\n2. `src/main/java/app/UserRepo.java`: the query",
+    ),
+  );
+  assert.ok(md.includes("<details>\n<summary>Changes (2 areas)</summary>\n\n**User lookup**\n"));
+  assert.ok(md.includes("\n\n</details>\n\n## Reviewer guide"));
+  const { changes: _changes, ...rest } = mr;
+  assert.ok(!renderMrMarkdown(rest).includes("<details>"));
+  const one = renderMrMarkdown({ ...mr, changes: mr.changes?.slice(0, 1) });
+  assert.ok(one.includes("<summary>Changes (1 area)</summary>"));
+});
+
 test("the title is not in the Markdown body", () => {
   const md = renderMrMarkdown(vector("full"));
   assert.ok(!md.includes("ABC-123 feat: Add login form"));
   assert.ok(!md.startsWith("# "));
 });
 
-test("the ticket: a link, a bare key without a link, and other keys", () => {
-  const mr = vector("full");
-  assert.ok(renderMrMarkdown(mr).includes("[ABC-123](https://jira.example.test/browse/ABC-123)"));
-  assert.ok(renderMrMarkdown(mr).includes("Also named: ABC-124, ABC-130"));
+test("the ticket: a line in the summary, in both forms; none without a key", () => {
+  const full = vector("full");
+  assert.ok(
+    renderMrMarkdown(full).startsWith(
+      "## Summary\n\n**Ticket:** [ABC-123](https://jira.example.test/browse/ABC-123) (also ABC-124, ABC-130)\n\nUsers",
+    ),
+  );
+  const short = renderMrMarkdown(vector("short-ticket"));
+  assert.ok(
+    short.startsWith(
+      "## Summary\n\n**Ticket:** [ABC-7](https://jira.example.test/browse/ABC-7) (also ABC-8)\n\n",
+    ),
+  );
   const bare = renderMrMarkdown({
-    ...mr,
-    ticket: { ...(mr.ticket as NonNullable<typeof mr.ticket>), url: null, others: [] },
+    ...full,
+    ticket: { ...(full.ticket as NonNullable<typeof full.ticket>), url: null, others: [] },
   });
-  assert.ok(bare.includes("## Ticket\n\nABC-123\n\n## Approach"));
+  assert.ok(bare.startsWith("## Summary\n\n**Ticket:** ABC-123\n\nUsers"));
+  for (const mr of [{ ...full, ticket: null }, vector("minimal")]) {
+    assert.ok(!renderMrMarkdown(mr).includes("Ticket"));
+  }
 });
 
 test("a ticket URL with parentheses or spaces cannot end the link early", () => {
@@ -97,7 +123,7 @@ test("a ticket URL with parentheses or spaces cannot end the link early", () => 
 test("worst: paths and areas are escaped, the model's Markdown is passed through", () => {
   const md = renderMrMarkdown(vector("worst"));
   assert.ok(md.includes("**Area \\`1\\` \\| x\\_1**"));
-  assert.ok(md.includes("- ``src/we`ird|dir/File1.java``: note 1"));
+  assert.ok(md.includes("1. ``src/we`ird|dir/File1.java``: note 1"));
   assert.ok(
     md.includes("- Commit `1111111` commit\\_1 with \\*stars\\* and \\[brackets\\]: ran them"),
   );
@@ -142,19 +168,22 @@ test("the reviewer guide: skip and questions blocks, each only when present", ()
 test("Known issues and Changes appear only when present, in Markdown and chat", () => {
   const { changes: _changes, knownIssues: _known, ...rest } = vector("full");
   const md = renderMrMarkdown(rest);
-  assert.ok(!headings(md).includes("Changes") && !headings(md).includes("Known issues"));
-  const sections = renderMrChat(rest, POINTER)
-    .split("\n")
-    .find((l) => l.startsWith("Sections: "));
+  assert.ok(!md.includes("Changes (") && !headings(md).includes("Known issues"));
+  const line = (mr: MrDescription) =>
+    renderMrChat(mr, POINTER)
+      .split("\n")
+      .find((l) => / form: /.test(l));
   assert.equal(
-    sections,
-    "Sections: Summary, Ticket, Approach, Reviewer guide, How it was tested, Risk and rollback, Migrations and deployment, Screenshots",
+    line(rest),
+    "Full form: Summary, Approach, Reviewer guide, How it was tested, Risk and rollback, Migrations and deployment, Screenshots",
   );
-  const full = renderMrChat(vector("full"), POINTER);
-  assert.ok(
-    full.includes(
-      "Sections: Summary, Ticket, Approach, Changes (2 areas), Reviewer guide, Known issues, How it was tested,",
-    ),
+  assert.equal(
+    line(vector("full")),
+    "Full form: Summary, Approach, Changes (2 areas), Reviewer guide, Known issues, How it was tested, Risk and rollback, Migrations and deployment, Screenshots",
+  );
+  assert.equal(
+    line(vector("minimal")),
+    "Short form: Summary, How it was tested, Risk and rollback",
   );
 });
 

@@ -1,18 +1,19 @@
 import { code, escapeText } from "../../markdown.ts";
+import { plural } from "../../review/render/words.ts";
 import type { Ticket } from "../../ticket.ts";
 import type { MrDescription, TestEvidence } from "../types.ts";
 
 const sha7 = (sha: string): string => sha.slice(0, 7);
 
-function ticketSection(ticket: Ticket | null): string {
-  if (ticket === null) return "No ticket key found in the branch name or the commits.";
+/** The ticket as the first paragraph of the summary; null without a key. */
+function ticketLine(ticket: Ticket | null): string | null {
+  if (ticket === null) return null;
   const key = escapeText(ticket.key);
   const url = ticket.url?.replaceAll("(", "%28").replaceAll(")", "%29").replaceAll(" ", "%20");
-  const out = [url === undefined ? key : `[${key}](${url})`];
-  if (ticket.others.length > 0) {
-    out.push("", `Also named: ${ticket.others.map(escapeText).join(", ")}`);
-  }
-  return out.join("\n");
+  const link = url === undefined ? key : `[${key}](${url})`;
+  const others =
+    ticket.others.length > 0 ? ` (also ${ticket.others.map(escapeText).join(", ")})` : "";
+  return `**Ticket:** ${link}${others}`;
 }
 
 function evidenceLine(e: TestEvidence): string {
@@ -21,57 +22,86 @@ function evidenceLine(e: TestEvidence): string {
   return `- Commit ${code(sha7(e.sha))}${subject}: ${e.note}`;
 }
 
-/**
- * The description body, ready to paste into the MR (M1). The title is not in it: it has its own
- * field. A pure function of the saved JSON; no humor, no footer.
- */
-export function renderMrMarkdown(mr: MrDescription): string {
-  const sections: string[] = [];
-  const add = (name: string, body: string): void => {
-    sections.push(`## ${name}\n\n${body}`);
-  };
-
-  add("Summary", mr.summary);
-  add("Ticket", ticketSection(mr.ticket));
-  add("Approach", mr.approach);
-  if (mr.changes !== undefined) {
-    add(
-      "Changes",
-      mr.changes
-        .map((g) => [`**${escapeText(g.area)}**`, ...g.items.map((i) => `- ${i}`)].join("\n"))
-        .join("\n\n"),
-    );
-  }
-
-  const { start, skip, focus, questions } = mr.reviewerGuide;
-  const guide = ["Start with:", ...start.map((s) => `- ${code(s.file)}: ${s.note}`)];
-  if (skip !== undefined) {
-    guide.push("", "Can be skipped:", ...skip.map((s) => `- ${code(s.file)}: ${s.note}`));
-  }
-  if (focus.length > 0) guide.push("", "What matters:", ...focus.map((f) => `- ${f}`));
-  if (questions !== undefined) {
-    guide.push("", "Questions for the reviewer:", ...questions.map((q) => `- ${q}`));
-  }
-  add("Reviewer guide", guide.join("\n"));
-  if (mr.knownIssues !== undefined) {
-    add("Known issues", mr.knownIssues.map((k) => `- ${k}`).join("\n"));
-  }
-
+function testedSection(mr: MrDescription): string {
   const { evidence, notes } = mr.testing;
   const tested: string[] =
     evidence.length > 0
       ? evidence.map(evidenceLine)
       : ["No evidence of testing in the changed files or the commit messages."];
   if (notes !== undefined) tested.push("", notes);
-  add("How it was tested", tested.join("\n"));
+  return tested.join("\n");
+}
 
-  add(
-    "Risk and rollback",
-    `**Risk: ${mr.risk.level}.** ${mr.risk.reason}\n\n**Rollback:** ${mr.risk.rollback}`,
+const section = (name: string, body: string): string => `## ${name}\n\n${body}`;
+
+/** Summary, with the ticket line first when there is a key. */
+function summarySection(mr: MrDescription, extra: string[] = []): string {
+  const ticket = ticketLine(mr.ticket);
+  return section(
+    "Summary",
+    [...(ticket === null ? [] : [ticket]), mr.summary, ...extra].join("\n\n"),
   );
-  if (mr.deployment !== undefined) add("Migrations and deployment", mr.deployment);
-  if (mr.screenshots !== undefined) {
-    add("Screenshots", mr.screenshots.map((s) => `- [ ] ${s}`).join("\n"));
+}
+
+/** A small change: summary and approach, testing, risk in one line. */
+function renderShort(mr: MrDescription): string[] {
+  const { level, reason, rollback } = mr.risk;
+  return [
+    summarySection(mr, [mr.approach]),
+    section("How it was tested", testedSection(mr)),
+    section("Risk and rollback", `**Risk: ${level}.** ${reason} **Rollback:** ${rollback}`),
+  ];
+}
+
+function renderFull(mr: MrDescription): string[] {
+  const out = [summarySection(mr)];
+
+  const approach = [mr.approach];
+  if (mr.changes !== undefined) {
+    const groups = mr.changes
+      .map((g) => [`**${escapeText(g.area)}**`, ...g.items.map((i) => `- ${i}`)].join("\n"))
+      .join("\n\n");
+    approach.push(
+      `<details>\n<summary>Changes (${plural(mr.changes.length, "area")})</summary>\n\n${groups}\n\n</details>`,
+    );
   }
+  out.push(section("Approach", approach.join("\n\n")));
+
+  const { start, skip, focus, questions } = mr.reviewerGuide;
+  const guide = [
+    ["Read in this order:", ...start.map((s, i) => `${i + 1}. ${code(s.file)}: ${s.note}`)],
+  ];
+  if (skip !== undefined) {
+    guide.push(["Can be skipped:", ...skip.map((s) => `- ${code(s.file)}: ${s.note}`)]);
+  }
+  if (focus.length > 0) guide.push(["What matters:", ...focus.map((f) => `- ${f}`)]);
+  if (questions !== undefined) {
+    guide.push(["Questions for the reviewer:", ...questions.map((q) => `- ${q}`)]);
+  }
+  out.push(section("Reviewer guide", guide.map((b) => b.join("\n")).join("\n\n")));
+
+  if (mr.knownIssues !== undefined) {
+    out.push(section("Known issues", mr.knownIssues.map((k) => `- ${k}`).join("\n")));
+  }
+  out.push(section("How it was tested", testedSection(mr)));
+  out.push(
+    section(
+      "Risk and rollback",
+      `**Risk: ${mr.risk.level}.** ${mr.risk.reason}\n\n**Rollback:** ${mr.risk.rollback}`,
+    ),
+  );
+  if (mr.deployment !== undefined) out.push(section("Migrations and deployment", mr.deployment));
+  if (mr.screenshots !== undefined) {
+    out.push(section("Screenshots", mr.screenshots.map((s) => `- [ ] ${s}`).join("\n")));
+  }
+  return out;
+}
+
+/**
+ * The description body, ready to paste into the MR (M1), in the form the script chose. The title
+ * is not in it: it has its own field. A pure function of the saved JSON; no humor, no footer.
+ */
+export function renderMrMarkdown(mr: MrDescription): string {
+  const sections = mr.form === "short" ? renderShort(mr) : renderFull(mr);
   return `${sections.join("\n\n")}\n`;
 }

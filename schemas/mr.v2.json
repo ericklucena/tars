@@ -3,7 +3,7 @@
   "$id": "https://tars.invalid/schemas/mr.v2.json",
   "title": "TARS MR description",
   "description": "A saved merge request description: .tars/mr/<timestamp>-<slug>.json.",
-  "x-schemaVersion": "2.0",
+  "x-schemaVersion": "2.1",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -13,6 +13,7 @@
     "target",
     "ticket",
     "review",
+    "form",
     "title",
     "summary",
     "approach",
@@ -224,6 +225,10 @@
           "type": "null"
         }
       ]
+    },
+    "form": {
+      "description": "The form the Markdown is rendered in, chosen by the script: short for a small change with nothing beyond a summary, an approach and its testing; full otherwise.",
+      "enum": ["short", "full"]
     },
     "title": {
       "description": "The title: type and summary from the model, text built from mr.titleFormat.",

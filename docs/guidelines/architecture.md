@@ -1142,7 +1142,7 @@ is still there: an earlier fix may have touched the lines.
 ## MR description
 
 What `/tars-mr-describe` produces (M1–M5): a description to paste into the merge request, saved
-under `.tars/mr/`. Nothing is posted: that is slice 4. Code: `src/core/mr/` (`types.ts`,
+under `.tars/mr/`. Nothing is posted: that is slice 4. Code: `src/core/mr/` (`types.ts`, `form.ts`,
 `title.ts`, `draft.ts`, `check.ts`, `validate.ts`, `render/markdown.ts`, `render/chat.ts`),
 `src/core/review/latest.ts`, `src/bin/mr.ts`; vectors in `src/core/mr/vectors/`.
 
@@ -1159,10 +1159,11 @@ the model.
 
 | Key | From | What it holds |
 |---|---|---|
-| `schemaVersion`, `tool`, `createdAt` | script | as in the [review](#review-schema); this version writes `2.0`, and a reader of 2.x accepts any 2.x |
+| `schemaVersion`, `tool`, `createdAt` | script | as in the [review](#review-schema); this version writes `2.1`, and a reader of 2.x accepts any 2.x |
 | `target` | script | the review's `target` definition, copied (a test keeps the two equal) |
 | `ticket` | script | the [ticket](#ticket-key) (`key`, `url`, `from`, `others`), or `null` |
 | `review` | script | the saved review used as input (M3): `file` (project-relative), `level`, `createdAt` and `open` (1.1: its `blocker` and `major` counts, what it left open); or `null`. The description does not print the review's findings or counts; `open` feeds the chat block |
+| `form` | script | `short` or `full` (2.1): the form the Markdown is rendered in, see **Form** below |
 | `title` | model and script | `type` and `summary` (one line, at most 100 characters) from the model; `text` from the script, below |
 | `summary` | model | Markdown, 1–2000 characters: why the change exists |
 | `approach` | model | Markdown, 1–3000 characters: how the change works, how it behaved before and how it behaves now, the key decision and why, and the alternative set aside when there was one |
@@ -1203,20 +1204,40 @@ is done to the format, not the finished title, so a summary such as `Fix foo()` 
 The default `{key} {type}: {summary}`, `[{key}] {type}: {summary}` and `{type}({key}): {summary}`
 all give `feat: Add login` without a key.
 
+**Form (M1).** `mrForm` in `src/core/mr/form.ts` chooses `short` or `full`; the
+model never does. The description is `short` when all of these hold, otherwise `full`:
+
+- at most `SHORT_MAX_LINES` (100) counted lines, added plus deleted, in at most
+  `SHORT_MAX_FILES` (3) counted files. A counted file is a changed file that `reviewScope` does
+  not leave out as `ignored` (`review.ignore`) or `binary`; a `too-large` file counts, so a huge
+  change never looks small. Three files stand in for "one area", which the script cannot see;
+- the draft has no `changes`, `reviewerGuide.skip`, `reviewerGuide.questions`, `knownIssues`,
+  `deployment` or `screenshots`, and an empty `reviewerGuide.focus` (so an open review blocker or
+  major always gives the full form).
+
+The short form leaves out only `reviewerGuide.start`, which stays required in the draft: with three
+files at most, a reading order adds nothing.
+
 **Markdown** (`renderMrMarkdown`, saved as `<base>.md`): the description body, ready to paste into
-the MR. The title is not in it: it has its own field, and is in the chat block and the JSON. A
-pure function of the saved JSON (R6, N6); no humor, no footer. Sections, each `## <name>`, in this
-order:
+the MR, in the saved `form`. The title is not in it: it has its own field, and is in the chat block
+and the JSON. A pure function of the saved JSON (R6, N6); no humor, no footer. There is no Ticket
+section: with a key, the first paragraph of Summary is `**Ticket:** [ABC-123](link)` (the key
+alone without a link), followed by ` (also ABC-124, ABC-130)` when there are other keys; with no
+key there is no ticket line.
+
+The **short form** has three sections: Summary (the ticket line, `summary`, then `approach`), How
+it was tested, and Risk and rollback on one line,
+`**Risk: <level>.** <reason> **Rollback:** <rollback>`.
+
+The **full form** has these sections, each `## <name>`, in this order:
 
 | Section | Content |
 |---|---|
-| Summary | `summary` |
-| Ticket | ``[ABC-123](link)`` (the key alone without a link), then `Also named: …` when there are other keys; with no key: `No ticket key found in the branch name or the commits.` |
-| Approach | `approach` |
-| Changes | each group as a bold area and a bullet list, only when `changes` is present |
-| Reviewer guide | `Start with:` and the files with their notes; `Can be skipped:` and the files with their notes, only with `skip`; `What matters:` only with `focus`; `Questions for the reviewer:` and the questions, only with `questions` |
+| Summary | the ticket line, then `summary` |
+| Approach | `approach`; then, only with `changes`, a `<details>` block whose `<summary>` is `Changes (<n> areas)` (`1 area`), with each group as a bold area and a bullet list. Blank lines around the groups let GitLab render the Markdown inside |
+| Reviewer guide | `Read in this order:` and the `start` files, numbered, with their notes; `Can be skipped:` and the files with their notes, only with `skip`; `What matters:` only with `focus`; `Questions for the reviewer:` and the questions, only with `questions` |
 | Known issues | a bullet list, only when `knownIssues` is present |
-| How it was tested | the evidence (`Test file …`, `Commit <7 characters> <subject>: <note>`), then `notes`; with no evidence: `No evidence of testing in the changed files or the commit messages.` |
+| How it was tested | the evidence (`Test file …`, `Commit <7 characters> <subject>: <note>`), then `notes`; with no evidence: `No evidence of testing in the changed files or the commit messages.` (the short form's is the same) |
 | Risk and rollback | `**Risk: <level>.** <reason>` and `**Rollback:** <rollback>` |
 | Migrations and deployment | `deployment`, only when present |
 | Screenshots | `- [ ] <screen>` task list, only when present |
@@ -1229,8 +1250,9 @@ passed through. A link's URL has its parentheses and spaces percent-encoded.
 **Chat block** (`renderMrChat(mr, savedMd)`, at most 24 lines, N9): the first line is
 `**MR description drafted.** <type> · <key> · risk <level>` (no key part without a key), then the
 title in a code span, the target and its changes in the review's wording
-([shared wording](#review-renderers)), `Sections:` with the sections the file has, in the Markdown's
-order (`Summary, Ticket, Approach, Changes (2 areas), Reviewer guide, Known issues, …`),
+([shared wording](#review-renderers)), the form and its sections in the Markdown's order:
+`Short form: Summary, How it was tested, Risk and rollback` or `Full form: Summary, Approach,
+Changes (2 areas), Reviewer guide, Known issues, …` (Changes only with `changes`),
 `No evidence of testing found.` only when there is none, `Based on review: <file>` only
 when a review was used, `Draft: <path of the saved Markdown>`, and the warnings, at most 3, then
 `… N more warnings in the saved file`. The description itself does not fit one screen, so chat
@@ -1263,6 +1285,7 @@ lower-case hex characters, so the model need not copy 40.
 | `target` | the resolved target without `root`, `commits` and `warnings` |
 | `ticket` | `ticketOf` ([Ticket key](#ticket-key)) |
 | `review` | `latestReview` |
+| `form` | `mrForm(draft, target.files, review.ignore)`, see **Form** above |
 | `title.text` | `buildTitle(mr.titleFormat, …)` with the ticket key |
 | `testing.evidence[].sha`, `.subject` | the commit the model's prefix names |
 | `warnings` | the target's |
@@ -2042,7 +2065,7 @@ match `DEFAULT_CONFIG`.
 | `profile.v1.json` | 1.0 | 1.2 |
 | `review.v1.json` | 1.2 | 2.1, 2.4, 2.13 |
 | `review-draft.v1.json` | 1.1 | 2.2, 2.4 |
-| `mr.v2.json` | 2.0 | 4.1 (replaces `mr.v1.json` 1.1: `approach` required, `changes` optional) |
+| `mr.v2.json` | 2.1 | 4.1 (replaces `mr.v1.json` 1.1: `approach` required, `changes` optional), 4.2 (`form`) |
 | `mr-draft.v2.json` | 2.0 | 4.1 (replaces `mr-draft.v1.json` 1.0, the same change) |
 | `test-gaps.v1.json` | 1.0 | 3.6 |
 | `test-gaps-draft.v1.json` | 1.0 | 3.7a |

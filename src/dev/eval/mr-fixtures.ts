@@ -47,6 +47,7 @@ export function passingRun(edit: (mr: MrDescription) => void = () => {}): {
     ticket: { key: "ABC-123", url: null, from: "branch", others: [] },
     review: null,
     titleFormat: "{key} {type}: {summary}",
+    ignore: [],
     version: "0.3.0",
     now: new Date(0),
   });

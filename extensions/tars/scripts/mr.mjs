@@ -15753,6 +15753,99 @@ function localIso(now) {
   return `${date}T${time}${sign}${two(Math.floor(abs / 60))}:${two(abs % 60)}`;
 }
 
+// src/core/glob.ts
+var SPECIAL = /[\\^$.|+()[\]{}*?]/g;
+var escapeChar = (text) => text.replace(SPECIAL, "\\$&");
+function convert(glob) {
+  let out = "";
+  let i = 0;
+  while (i < glob.length) {
+    const c = glob[i];
+    if (c === "*" && glob[i + 1] === "*") {
+      const atStart = i === 0 || glob[i - 1] === "/";
+      const slash = glob[i + 2] === "/";
+      if (atStart && (slash || i + 2 === glob.length)) {
+        out += slash ? "(?:.*/)?" : ".*";
+        i += slash ? 3 : 2;
+        continue;
+      }
+    }
+    if (c === "*") {
+      out += "[^/]*";
+    } else if (c === "?") {
+      out += "[^/]";
+    } else if (c === "{") {
+      const end = glob.indexOf("}", i);
+      if (end < 0) {
+        out += escapeChar(c);
+      } else {
+        out += `(?:${glob.slice(i + 1, end).split(",").map(convert).join("|")})`;
+        i = end + 1;
+        continue;
+      }
+    } else {
+      out += escapeChar(c);
+    }
+    i++;
+  }
+  return out;
+}
+function globToRegExp(glob) {
+  if (glob === "") return /(?!)/;
+  return new RegExp(`^${convert(glob)}$`, "s");
+}
+
+// src/core/review/scope.ts
+var CHUNK_LINES = 800;
+var MAX_FILE_LINES = 2e3;
+var byPath = (a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
+function reviewScope(files, ignore) {
+  const globs = ignore.map((glob) => ({ glob, re: globToRegExp(glob) }));
+  const notReviewed = [];
+  const chunks = [];
+  for (const file of [...files].sort(byPath)) {
+    const lines = file.additions + file.deletions;
+    const hit = globs.find((g) => g.re.test(file.path));
+    if (hit) {
+      notReviewed.push({ path: file.path, reason: "ignored", detail: hit.glob });
+    } else if (file.binary) {
+      notReviewed.push({ path: file.path, reason: "binary" });
+    } else if (lines > MAX_FILE_LINES) {
+      notReviewed.push({
+        path: file.path,
+        reason: "too-large",
+        detail: `${lines} changed lines; the limit is ${MAX_FILE_LINES}`
+      });
+    } else {
+      const last = chunks[chunks.length - 1];
+      if (last && last.lines + lines <= CHUNK_LINES) {
+        last.files.push(file.path);
+        last.lines += lines;
+      } else {
+        chunks.push({ files: [file.path], lines });
+      }
+    }
+  }
+  return { chunks, notReviewed };
+}
+
+// src/core/mr/form.ts
+var SHORT_MAX_LINES = 100;
+var SHORT_MAX_FILES = 3;
+function needsFull(d) {
+  const g = d.reviewerGuide;
+  return d.changes !== void 0 || g.skip !== void 0 || g.questions !== void 0 || g.focus.length > 0 || d.knownIssues !== void 0 || d.deployment !== void 0 || d.screenshots !== void 0;
+}
+function mrForm(draft2, files, ignore) {
+  if (needsFull(draft2)) return "full";
+  const left = new Set(
+    reviewScope(files, ignore).notReviewed.filter((n) => n.reason === "ignored" || n.reason === "binary").map((n) => n.path)
+  );
+  const counted = files.filter((f) => !left.has(f.path));
+  const lines = counted.reduce((sum, f) => sum + f.additions + f.deletions, 0);
+  return counted.length <= SHORT_MAX_FILES && lines <= SHORT_MAX_LINES ? "short" : "full";
+}
+
 // src/core/mr/title.ts
 function buildTitle(format, parts) {
   let template = format;
@@ -15768,7 +15861,7 @@ function buildTitle(format, parts) {
 }
 
 // src/core/mr/types.ts
-var MR_SCHEMA_VERSION = "2.0";
+var MR_SCHEMA_VERSION = "2.1";
 
 // src/core/mr/draft.ts
 function commitsByPrefix(target, prefix) {
@@ -15791,6 +15884,7 @@ function buildMr(opts) {
     target: kept,
     ticket,
     review: opts.review,
+    form: mrForm(draft2, target.files, opts.ignore),
     title: {
       ...draft2.title,
       text: buildTitle(opts.titleFormat, { key: ticket?.key ?? null, ...draft2.title })
@@ -15924,7 +16018,8 @@ var plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 // src/core/mr/render/chat.ts
 var CHAT_WARNINGS = 3;
 function sections(mr2) {
-  const out = ["Summary", "Ticket", "Approach"];
+  if (mr2.form === "short") return ["Summary", "How it was tested", "Risk and rollback"];
+  const out = ["Summary", "Approach"];
   if (mr2.changes !== void 0) out.push(`Changes (${plural(mr2.changes.length, "area")})`);
   out.push("Reviewer guide");
   if (mr2.knownIssues !== void 0) out.push("Known issues");
@@ -15939,7 +16034,7 @@ function renderMrChat(mr2, savedMd) {
     `**MR description drafted.** ${mr2.title.type}${key} \xB7 risk ${mr2.risk.level}`,
     `Title: ${code(mr2.title.text)}`,
     `${targetText(mr2.target)} \xB7 ${statsText(mr2.target)}`,
-    `Sections: ${sections(mr2).join(", ")}`
+    `${mr2.form === "short" ? "Short" : "Full"} form: ${sections(mr2).join(", ")}`
   ];
   if (mr2.testing.evidence.length === 0) out.push("No evidence of testing found.");
   if (mr2.review !== null) {
@@ -15965,64 +16060,90 @@ function renderMrChat(mr2, savedMd) {
 
 // src/core/mr/render/markdown.ts
 var sha7 = (sha) => sha.slice(0, 7);
-function ticketSection(ticket) {
-  if (ticket === null) return "No ticket key found in the branch name or the commits.";
+function ticketLine(ticket) {
+  if (ticket === null) return null;
   const key = escapeText(ticket.key);
   const url = ticket.url?.replaceAll("(", "%28").replaceAll(")", "%29").replaceAll(" ", "%20");
-  const out = [url === void 0 ? key : `[${key}](${url})`];
-  if (ticket.others.length > 0) {
-    out.push("", `Also named: ${ticket.others.map(escapeText).join(", ")}`);
-  }
-  return out.join("\n");
+  const link = url === void 0 ? key : `[${key}](${url})`;
+  const others = ticket.others.length > 0 ? ` (also ${ticket.others.map(escapeText).join(", ")})` : "";
+  return `**Ticket:** ${link}${others}`;
 }
 function evidenceLine(e) {
   if (e.kind === "test-file") return `- Test file ${code(e.file)}: ${e.note}`;
   const subject = e.subject === "" ? "" : ` ${escapeText(e.subject)}`;
   return `- Commit ${code(sha7(e.sha))}${subject}: ${e.note}`;
 }
-function renderMrMarkdown(mr2) {
-  const sections2 = [];
-  const add = (name, body) => {
-    sections2.push(`## ${name}
-
-${body}`);
-  };
-  add("Summary", mr2.summary);
-  add("Ticket", ticketSection(mr2.ticket));
-  add("Approach", mr2.approach);
-  if (mr2.changes !== void 0) {
-    add(
-      "Changes",
-      mr2.changes.map((g) => [`**${escapeText(g.area)}**`, ...g.items.map((i) => `- ${i}`)].join("\n")).join("\n\n")
-    );
-  }
-  const { start, skip, focus, questions } = mr2.reviewerGuide;
-  const guide = ["Start with:", ...start.map((s) => `- ${code(s.file)}: ${s.note}`)];
-  if (skip !== void 0) {
-    guide.push("", "Can be skipped:", ...skip.map((s) => `- ${code(s.file)}: ${s.note}`));
-  }
-  if (focus.length > 0) guide.push("", "What matters:", ...focus.map((f) => `- ${f}`));
-  if (questions !== void 0) {
-    guide.push("", "Questions for the reviewer:", ...questions.map((q) => `- ${q}`));
-  }
-  add("Reviewer guide", guide.join("\n"));
-  if (mr2.knownIssues !== void 0) {
-    add("Known issues", mr2.knownIssues.map((k) => `- ${k}`).join("\n"));
-  }
+function testedSection(mr2) {
   const { evidence, notes } = mr2.testing;
   const tested = evidence.length > 0 ? evidence.map(evidenceLine) : ["No evidence of testing in the changed files or the commit messages."];
   if (notes !== void 0) tested.push("", notes);
-  add("How it was tested", tested.join("\n"));
-  add(
-    "Risk and rollback",
-    `**Risk: ${mr2.risk.level}.** ${mr2.risk.reason}
+  return tested.join("\n");
+}
+var section = (name, body) => `## ${name}
+
+${body}`;
+function summarySection(mr2, extra = []) {
+  const ticket = ticketLine(mr2.ticket);
+  return section(
+    "Summary",
+    [...ticket === null ? [] : [ticket], mr2.summary, ...extra].join("\n\n")
+  );
+}
+function renderShort(mr2) {
+  const { level, reason: reason2, rollback } = mr2.risk;
+  return [
+    summarySection(mr2, [mr2.approach]),
+    section("How it was tested", testedSection(mr2)),
+    section("Risk and rollback", `**Risk: ${level}.** ${reason2} **Rollback:** ${rollback}`)
+  ];
+}
+function renderFull(mr2) {
+  const out = [summarySection(mr2)];
+  const approach = [mr2.approach];
+  if (mr2.changes !== void 0) {
+    const groups = mr2.changes.map((g) => [`**${escapeText(g.area)}**`, ...g.items.map((i) => `- ${i}`)].join("\n")).join("\n\n");
+    approach.push(
+      `<details>
+<summary>Changes (${plural(mr2.changes.length, "area")})</summary>
+
+${groups}
+
+</details>`
+    );
+  }
+  out.push(section("Approach", approach.join("\n\n")));
+  const { start, skip, focus, questions } = mr2.reviewerGuide;
+  const guide = [
+    ["Read in this order:", ...start.map((s, i) => `${i + 1}. ${code(s.file)}: ${s.note}`)]
+  ];
+  if (skip !== void 0) {
+    guide.push(["Can be skipped:", ...skip.map((s) => `- ${code(s.file)}: ${s.note}`)]);
+  }
+  if (focus.length > 0) guide.push(["What matters:", ...focus.map((f) => `- ${f}`)]);
+  if (questions !== void 0) {
+    guide.push(["Questions for the reviewer:", ...questions.map((q) => `- ${q}`)]);
+  }
+  out.push(section("Reviewer guide", guide.map((b) => b.join("\n")).join("\n\n")));
+  if (mr2.knownIssues !== void 0) {
+    out.push(section("Known issues", mr2.knownIssues.map((k) => `- ${k}`).join("\n")));
+  }
+  out.push(section("How it was tested", testedSection(mr2)));
+  out.push(
+    section(
+      "Risk and rollback",
+      `**Risk: ${mr2.risk.level}.** ${mr2.risk.reason}
 
 **Rollback:** ${mr2.risk.rollback}`
+    )
   );
-  if (mr2.deployment !== void 0) add("Migrations and deployment", mr2.deployment);
+  if (mr2.deployment !== void 0) out.push(section("Migrations and deployment", mr2.deployment));
   if (mr2.screenshots !== void 0) {
-    add("Screenshots", mr2.screenshots.map((s) => `- [ ] ${s}`).join("\n"));
+    out.push(section("Screenshots", mr2.screenshots.map((s) => `- [ ] ${s}`).join("\n")));
   }
+  return out;
+}
+function renderMrMarkdown(mr2) {
+  const sections2 = mr2.form === "short" ? renderShort(mr2) : renderFull(mr2);
   return `${sections2.join("\n\n")}
 `;
 }
@@ -16036,7 +16157,7 @@ var mr_v2_default = {
   $id: "https://tars.invalid/schemas/mr.v2.json",
   title: "TARS MR description",
   description: "A saved merge request description: .tars/mr/<timestamp>-<slug>.json.",
-  "x-schemaVersion": "2.0",
+  "x-schemaVersion": "2.1",
   type: "object",
   additionalProperties: false,
   required: [
@@ -16046,6 +16167,7 @@ var mr_v2_default = {
     "target",
     "ticket",
     "review",
+    "form",
     "title",
     "summary",
     "approach",
@@ -16257,6 +16379,10 @@ var mr_v2_default = {
           type: "null"
         }
       ]
+    },
+    form: {
+      description: "The form the Markdown is rendered in, chosen by the script: short for a small change with nothing beyond a summary, an approach and its testing; full otherwise.",
+      enum: ["short", "full"]
     },
     title: {
       description: "The title: type and summary from the model, text built from mr.titleFormat.",
@@ -17340,7 +17466,7 @@ async function untrackedFile(root, path) {
   if (bytes.length > 0 && bytes[bytes.length - 1] !== 10) lines++;
   return { ...file, additions: lines };
 }
-var byPath = (a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
+var byPath2 = (a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
 function stats(files) {
   return {
     files: files.length,
@@ -17379,7 +17505,7 @@ async function listCommits(root, spec) {
 async function worktreeFiles(root, head) {
   const tracked = await diffFiles(root, [head ?? EMPTY_TREE]);
   const fresh = (await Promise.all((await untracked(root)).map((f) => untrackedFile(root, f)))).filter((f) => f !== void 0);
-  return [...tracked, ...fresh].sort(byPath);
+  return [...tracked, ...fresh].sort(byPath2);
 }
 async function resolveWorktree(root) {
   const head = await headSha(root);
@@ -17582,6 +17708,7 @@ async function main() {
       ticket,
       review: await latestReview(root, target),
       titleFormat: ctx.config.mr.titleFormat,
+      ignore: ctx.config.review.ignore,
       version: "0.1.3",
       now: /* @__PURE__ */ new Date()
     });

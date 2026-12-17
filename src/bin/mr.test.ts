@@ -35,7 +35,6 @@ function draft(testsSha: string, over: Record<string, unknown> = {}) {
     title: { type: "feat", summary: "Add login" },
     summary: "Users could not sign in.",
     approach: "The login handler now returns 2.",
-    changes: [{ area: "Login", items: ["`app.ts` now returns 2."] }],
     reviewerGuide: { start: [{ file: "src/app.ts", note: "the change" }], focus: [] },
     testing: {
       evidence: [
@@ -80,8 +79,10 @@ test("a valid draft on a branch: saved as JSON and Markdown, draft removed, chat
   assert.ok(!("root" in mr.target));
   assert.equal(mr.testing.evidence[1].sha, testsSha);
   assert.equal(mr.testing.evidence[1].subject, "ABC-1 add login tests");
+  assert.equal(mr.form, "short");
+  assert.ok(out.chat.includes("Short form: Summary, How it was tested, Risk and rollback"));
   const md = readFileSync(out.files[1], "utf8");
-  assert.ok(md.startsWith("## Summary\n\nUsers could not sign in.\n"));
+  assert.ok(md.startsWith("## Summary\n\n**Ticket:** ABC-1\n\nUsers could not sign in.\n"));
   assert.ok(
     md.includes(`Commit \`${testsSha.slice(0, 7)}\` ABC-1 add login tests: added the test`),
   );
@@ -110,7 +111,19 @@ test("mr.titleFormat is honoured, with the key found in a commit", () => {
   assert.equal(mr.ticket.from, "commit");
 });
 
-test("no ticket key anywhere: a title without one, and a Ticket section that says so", () => {
+test("four changed files: the full form", () => {
+  const { dir, testsSha } = repo();
+  for (const name of ["b", "c"]) put(dir, `src/${name}.ts`, "export const x = 1;\n");
+  commitAll(dir, "ABC-1 more files");
+  write(dir, draft(testsSha));
+  const out = JSON.parse(run(["--draft", DRAFT, "--branch"], dir).stdout);
+  const mr = JSON.parse(readFileSync(out.files[0], "utf8"));
+  assert.equal(mr.form, "full");
+  assert.deepEqual(validateMr(mr), []);
+  assert.ok(readFileSync(out.files[1], "utf8").includes("## Approach\n\n"));
+});
+
+test("no ticket key anywhere: a title without one, and no ticket line or section", () => {
   const { dir, testsSha } = repo("feature/login", "");
   write(dir, draft(testsSha));
   const out = JSON.parse(run(["--draft", DRAFT, "--branch"], dir).stdout);
@@ -118,11 +131,9 @@ test("no ticket key anywhere: a title without one, and a Ticket section that say
   assert.ok(out.chat.startsWith("**MR description drafted.** feat · risk low\n"));
   const mr = JSON.parse(readFileSync(out.files[0], "utf8"));
   assert.equal(mr.ticket, null);
-  assert.ok(
-    readFileSync(out.files[1], "utf8").includes(
-      "No ticket key found in the branch name or the commits.",
-    ),
-  );
+  const md = readFileSync(out.files[1], "utf8");
+  assert.ok(!md.includes("Ticket"));
+  assert.ok(md.startsWith("## Summary\n\nUsers could not sign in.\n"));
 });
 
 test("a matching saved review is recorded and its open findings are told", () => {

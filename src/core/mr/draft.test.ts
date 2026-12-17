@@ -27,6 +27,7 @@ const build = (over: Partial<Parameters<typeof buildMr>[0]> = {}) =>
     ticket,
     review,
     titleFormat: FORMAT,
+    ignore: [],
     version: "0.3.0",
     now: NOW,
     ...over,
@@ -103,6 +104,31 @@ test("no review, and optional sections only when the draft has them", () => {
   assert.equal(full.deployment, "d");
   assert.deepEqual(full.screenshots, ["s"]);
   assert.equal(full.testing.notes, "n");
+});
+
+test("the form is the script's: short for a small bare change, full otherwise", () => {
+  const { changes: _changes, ...rest } = draft();
+  const small = { ...rest, reviewerGuide: { start: rest.reviewerGuide.start, focus: [] } };
+  const three = target({ files: target().files.slice(0, 3) });
+  const short = build({ draft: small, target: three });
+  assert.equal(short.form, "short");
+  assert.deepEqual(validateMr(short), []);
+  assert.equal(build({ target: three }).form, "full");
+  const many = target({
+    files: Array.from({ length: 4 }, (_, i) => ({
+      path: `src/f${i}.ts`,
+      status: "modified" as const,
+      additions: 1,
+      deletions: 0,
+      binary: false,
+    })),
+  });
+  const big = build({
+    draft: { ...small, reviewerGuide: { start: [{ file: "src/f0.ts", note: "n" }], focus: [] } },
+    target: many,
+  });
+  assert.equal(big.form, "full");
+  assert.deepEqual(validateMr(big), []);
 });
 
 test("the built description passes its own schema, in every shape", () => {

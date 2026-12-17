@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Ajv2020 } from "ajv/dist/2020.js";
-import { MR_SCHEMA_VERSION, MR_TYPES, RISK_LEVELS } from "./types.ts";
+import { MR_FORMS, MR_SCHEMA_VERSION, MR_TYPES, RISK_LEVELS } from "./types.ts";
 
 // Test documents are edited freely by path, so they are not typed.
 // biome-ignore lint/suspicious/noExplicitAny: see above
@@ -20,7 +20,7 @@ const vector = (name: string): Json =>
 const problems = (doc: unknown) =>
   validate(doc) ? [] : (validate.errors ?? []).map((e) => `${e.instancePath} ${e.message}`);
 
-for (const name of ["full", "minimal", "worst"]) {
+for (const name of ["full", "minimal", "worst", "short-ticket"]) {
   test(`vector ${name} validates`, () => {
     assert.deepEqual(problems(vector(name)), []);
   });
@@ -34,6 +34,7 @@ test("the version in the schema, the types and the vectors agree", () => {
 test("the enums match the types", () => {
   assert.deepEqual(schema.properties.title.properties.type.enum, [...MR_TYPES]);
   assert.deepEqual(schema.properties.risk.properties.level.enum, [...RISK_LEVELS]);
+  assert.deepEqual(schema.properties.form.enum, [...MR_FORMS]);
 });
 
 test("target, the path and hash definitions are the review's", () => {
@@ -125,6 +126,12 @@ rejects("a skip note over 100 characters", (r) => {
 });
 rejects("a skip path that leaves the project", (r) => {
   r.reviewerGuide.skip = [{ file: "../a.js", note: "n" }];
+});
+rejects("no form", (r) => {
+  delete r.form;
+});
+rejects("an unknown form", (r) => {
+  r.form = "medium";
 });
 rejects("a schema version of 1.x", (r) => {
   r.schemaVersion = "1.1";

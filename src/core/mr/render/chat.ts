@@ -7,7 +7,8 @@ export const CHAT_WARNINGS = 3;
 
 /** The sections of the saved Markdown, as the chat block names them. */
 function sections(mr: MrDescription): string[] {
-  const out = ["Summary", "Ticket", "Approach"];
+  if (mr.form === "short") return ["Summary", "How it was tested", "Risk and rollback"];
+  const out = ["Summary", "Approach"];
   if (mr.changes !== undefined) out.push(`Changes (${plural(mr.changes.length, "area")})`);
   out.push("Reviewer guide");
   if (mr.knownIssues !== undefined) out.push("Known issues");
@@ -27,7 +28,7 @@ export function renderMrChat(mr: MrDescription, savedMd: string): string {
     `**MR description drafted.** ${mr.title.type}${key} · risk ${mr.risk.level}`,
     `Title: ${code(mr.title.text)}`,
     `${targetText(mr.target)} · ${statsText(mr.target)}`,
-    `Sections: ${sections(mr).join(", ")}`,
+    `${mr.form === "short" ? "Short" : "Full"} form: ${sections(mr).join(", ")}`,
   ];
   if (mr.testing.evidence.length === 0) out.push("No evidence of testing found.");
   if (mr.review !== null) {

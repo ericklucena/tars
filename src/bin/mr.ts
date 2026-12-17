@@ -98,6 +98,7 @@ async function main(): Promise<number> {
       ticket,
       review: await latestReview(root, target),
       titleFormat: ctx.config.mr.titleFormat,
+      ignore: ctx.config.review.ignore,
       version: TARS_VERSION,
       now: new Date(),
     });

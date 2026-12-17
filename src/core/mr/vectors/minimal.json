@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0",
+  "schemaVersion": "2.1",
   "tool": {
     "name": "tars",
     "version": "0.3.0"
@@ -33,6 +33,7 @@
   },
   "ticket": null,
   "review": null,
+  "form": "short",
   "title": {
     "type": "docs",
     "summary": "Fix a typo in the README",

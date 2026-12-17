@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0",
+  "schemaVersion": "2.1",
   "tool": {
     "name": "tars",
     "version": "0.3.0"
@@ -60,6 +60,7 @@
       "major": 1
     }
   },
+  "form": "full",
   "title": {
     "type": "feat",
     "summary": "Add login form",

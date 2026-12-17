@@ -1,17 +1,13 @@
 ## Summary
 
+**Ticket:** A\_B-1 (also A\_B-2, C\*D-3)
+
 A longer summary.
 
 It has two paragraphs and a list:
 
 - one
 - two
-
-## Ticket
-
-A\_B-1
-
-Also named: A\_B-2, C\*D-3
 
 ## Approach
 
@@ -22,7 +18,8 @@ A longer approach with *emphasis*, a `code span` and a | pipe.
 
 > a quote
 
-## Changes
+<details>
+<summary>Changes (10 areas)</summary>
 
 **Area \`1\` \| x\_1**
 - Change 1 of area 1
@@ -194,14 +191,16 @@ A longer approach with *emphasis*, a `code span` and a | pipe.
 - Change 14 of area 10
 - Change 15 of area 10
 
+</details>
+
 ## Reviewer guide
 
-Start with:
-- ``src/we`ird|dir/File1.java``: note 1
-- ``src/we`ird|dir/File2.java``: note 2
-- ``src/we`ird|dir/File3.java``: note 3
-- ``src/we`ird|dir/File4.java``: note 4
-- ``src/we`ird|dir/File5.java``: note 5
+Read in this order:
+1. ``src/we`ird|dir/File1.java``: note 1
+2. ``src/we`ird|dir/File2.java``: note 2
+3. ``src/we`ird|dir/File3.java``: note 3
+4. ``src/we`ird|dir/File4.java``: note 4
+5. ``src/we`ird|dir/File5.java``: note 5
 
 Can be skipped:
 - ``build/we`ird|dir/bundle1.js``: built *bundle* 1

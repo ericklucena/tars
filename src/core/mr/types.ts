@@ -1,10 +1,14 @@
 import type { Level, ReviewTarget } from "../review/types.ts";
 import type { Ticket } from "../ticket.ts";
 
-export const MR_SCHEMA_VERSION = "2.0";
+export const MR_SCHEMA_VERSION = "2.1";
 
 export const MR_TYPES = ["feat", "fix", "refactor", "chore", "docs", "test", "perf"] as const;
 export type MrType = (typeof MR_TYPES)[number];
+
+/** How much of the description is rendered (M1); the script chooses. */
+export const MR_FORMS = ["short", "full"] as const;
+export type MrForm = (typeof MR_FORMS)[number];
 
 export const RISK_LEVELS = ["low", "medium", "high"] as const;
 export type RiskLevel = (typeof RISK_LEVELS)[number];
@@ -64,6 +68,8 @@ export interface MrDescription {
   ticket: Ticket | null;
   /** The saved review used as input; provenance, and what it left open. */
   review: MrReviewRef | null;
+  /** The form the Markdown is rendered in. */
+  form: MrForm;
   title: MrTitle;
   summary: string;
   /** Markdown: how the change works, before and after, and the key decision. */

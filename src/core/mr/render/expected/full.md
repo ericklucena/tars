@@ -1,12 +1,8 @@
 ## Summary
 
+**Ticket:** [ABC-123](https://jira.example.test/browse/ABC-123) (also ABC-124, ABC-130)
+
 Users could not sign in from the web client. This adds the login form and the lookup behind it, so a session starts from the first screen.
-
-## Ticket
-
-[ABC-123](https://jira.example.test/browse/ABC-123)
-
-Also named: ABC-124, ABC-130
 
 ## Approach
 
@@ -14,7 +10,8 @@ Before, the web client had no sign-in screen, so a session could only start from
 
 An unknown user and a wrong password take the same path and the same time, so the reply does not reveal which accounts exist. A separate "user not found" message was set aside for that reason.
 
-## Changes
+<details>
+<summary>Changes (2 areas)</summary>
 
 **User lookup**
 - `UserRepo` finds a user by name with a prepared statement.
@@ -23,11 +20,13 @@ An unknown user and a wrong password take the same path and the same time, so th
 **Tests**
 - `UserServiceTest` covers a valid login, a wrong password and an unknown user.
 
+</details>
+
 ## Reviewer guide
 
-Start with:
-- `src/main/java/app/UserService.java`: the login flow, top to bottom
-- `src/main/java/app/UserRepo.java`: the query
+Read in this order:
+1. `src/main/java/app/UserService.java`: the login flow, top to bottom
+2. `src/main/java/app/UserRepo.java`: the query
 
 Can be skipped:
 - `src/test/java/app/UserServiceTest.java`: covered under How it was tested

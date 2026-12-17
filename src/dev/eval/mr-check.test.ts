@@ -30,7 +30,7 @@ test("an invalid description fails every check, naming why under valid", () => {
 
 test("sections", () => {
   assert.deepEqual(
-    checksFailed(names(mrCase(), undefined, (m) => m.replace("## Changes", "## Edits"))),
+    checksFailed(names(mrCase(), undefined, (m) => m.replace("## Reviewer guide", "## Guide"))),
     ["sections"],
   );
   assert.deepEqual(
@@ -38,8 +38,30 @@ test("sections", () => {
       names(mrCase(), undefined, (m) =>
         m
           .replace("## Summary", "## Why")
-          .replace("## Ticket", "## Summary")
-          .replace("## Why", "## Ticket"),
+          .replace("## Approach", "## Summary")
+          .replace("## Why", "## Approach"),
+      ),
+    ),
+    ["sections"],
+  );
+  // a stray Ticket heading in the full form
+  assert.deepEqual(
+    checksFailed(
+      names(mrCase(), undefined, (m) =>
+        m.replace("## Approach", "## Ticket\n\nABC-123\n\n## Approach"),
+      ),
+    ),
+    ["sections"],
+  );
+  // the short form: three headings pass, an Approach heading fails
+  const short = (mr: MrDescription) => {
+    mr.form = "short";
+  };
+  assert.deepEqual(names(mrCase(), short), []);
+  assert.deepEqual(
+    checksFailed(
+      names(mrCase(), short, (m) =>
+        m.replace("## How it was tested", "## Approach\n\nx\n\n## How it was tested"),
       ),
     ),
     ["sections"],
