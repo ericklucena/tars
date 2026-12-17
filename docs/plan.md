@@ -1,24 +1,12 @@
 # TARS: development plan
 
-Tick steps here (`- [x]`) as they are finished; `/finish-step` does it. `/next-step` starts the
+Tick steps here (`- [x]`) as they are finished; `/case:finish` does it. `/case:next` starts the
 first unchecked one.
 
-This file holds what is ahead: ground rules, roadmap, the open slices, **Later**, **Housekeeping**
-and **Open questions**. Finished slices and closed housekeeping items move word for word to
-[plan-history.md](plan-history.md), under the same step ids. Requirement ids (C1, R2, …) are in
-[guidelines/product.md](guidelines/product.md).
-
-## Ground rules
-
-Every step is one reviewable change that builds, passes its checks and leaves the project runnable.
-
-- About 400 changed lines of main code or fewer. Main code is TypeScript in `src/` and extension
-  content (skills, commands, subagents, profiles, templates). Bigger steps are split before
-  starting.
-- Done means: `npm run check` and `npm run build` pass with no diff in built bundles, tests cover
-  the new behaviour, and the guidelines match the code.
-- Sizes: **S** about half a day, **M** about a day, **L** more and worth splitting.
-- Steps marked **(spec)** start with a short spec agreed with the user.
+This file holds what is ahead: roadmap, the open slices, **Later**, **Housekeeping**, **Open
+questions** and **Small changes**. Finished slices and closed housekeeping items move word for
+word to [plan-history.md](plan-history.md), under the same step ids. Requirement ids (C1, R2, …)
+are in [guidelines/product.md](guidelines/product.md).
 
 ## Roadmap
 
@@ -222,3 +210,5 @@ Decisions waiting on the user or on someone else.
 - **When the author's own dogfooding starts.** It waited for GitLab; with slice 3 local, reviews
   and MR description drafts are usable after 3.4. Recommendation: start the author's own use
   after 3.4 and keep the teammate pilot for after slice 4.
+
+## Small changes

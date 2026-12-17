@@ -60,18 +60,19 @@ In order, once they exist:
 
 ## How work is organized
 
-One step of [plan.md](plan.md) at a time, in three commands. In Claude Code they are skills that
-set their own model. In Junie they are custom commands, and you choose the model yourself.
+One step of [plan.md](plan.md) at a time, with the commands of the CASE plugin in Claude Code.
+Its settings for this repository (the check, the size budget, the docs to keep current, the
+extra checks) are in `.case/project.md`.
 
-| Command | Does | Model |
-|---|---|---|
-| `/next-step [step-id]` | Plans the step, with a spec when needed. No code. Saves the plan, and each revision, to `.workflow/current-step.md` | Sonnet in Claude Code |
-| `/implement-step` | Builds the agreed plan with tests until checks pass | Sonnet in Claude Code |
-| `/finish-step` | Runs all checks, reviews, updates docs, ticks the plan, drafts the commit message | Sonnet in Claude Code |
+| Command | Does |
+|---|---|
+| `/case:next [step-id or text]` | Plans the step, with a spec when needed. No code. Text that is not a step id is added to the plan's `## Small changes` first. Saves the plan, and each revision, to `.case/current-step.md` |
+| `/case:implement` | Builds the saved plan with tests until `npm run check` passes |
+| `/case:finish` | Runs the checks, has a fresh subagent review the diff, updates the docs, ticks the plan, drafts the commit message |
+| `/case:plan <idea or file>` | Turns a brainstorm into slices and steps of the plan. Plans no step |
 
-In Junie, type the step id after the command (`/next-step 0.2`); Junie passes it to the prompt as
-user input. Confirm this on first use and correct this line if Junie expects another form. Review the diff and commit yourself after
-`/finish-step`.
+CASE runs in Claude Code only. In Junie there are no step commands: follow `AGENTS.md` and
+`docs/plan.md` by hand. Review the diff and commit yourself after `/case:finish`.
 
 ## Release
 

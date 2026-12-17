@@ -325,3 +325,12 @@ Closed items, newest first.
   `stack.md`, and the manual BSD-tools check in `testing.md`. Not known: whether a later step
   wants a shell wrapper after all. Options: remove now, or keep until the first release.
   Closed 2026-12-10: removed now, as listed.
+
+## Small changes
+
+- [x] **S1 Retire the old workflow prompts (S).** Delete `docs/workflow/` and the `*-step`
+  wrappers, and point `AGENTS.md`, the agent index, `docs/development.md` and this plan at
+  `/case:next`, `/case:implement` and `/case:finish` (CASE 4.3).
+  > Also deleted the plan's Ground rules, which `.case/project.md` and CASE now cover. The docs
+  > check reads top-level folders from git's index, so the deletions had to be staged before it
+  > passed. No install instructions for CASE in `docs/development.md` yet.

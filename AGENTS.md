@@ -47,20 +47,10 @@ Read the guidelines before writing code; they are the source of truth for this r
 
 ## Working style
 
-- Work one step of `docs/plan.md` at a time: `/next-step` plans it (no code), `/implement-step`
-  builds the approved plan, `/finish-step` checks, reviews and closes it. Do not start the next
-  step on your own.
-- The three prompts are in `docs/workflow/`. Claude Code runs them from `.claude/skills/`, Junie
-  from `.junie/commands/`. Run one only when the user asks for it.
-- `/next-step` saves its plan, and each revision of it, to `.workflow/current-step.md` (ignored
-  by git), so a step can be planned in one tool or session and built in another. `/finish-step`
-  deletes it.
+- Work on one step of `docs/plan.md` at a time, the one the user asks for. Do not start the
+  next step on your own.
 - `docs/plan.md` holds only what is ahead; finished slices are in `docs/plan-history.md`.
 - Do not stage, commit or push unless asked; the user reviews the diff and commits. Never push.
-- Keep changes reviewable: about 400 changed lines of main code per step. Main code is
-  TypeScript in `src/` and extension content (skills, commands, subagents, profiles, templates).
-  Tests, evaluation fixtures, built bundles and docs are not counted. Propose a split for
-  anything bigger.
 - Design work that the guidelines do not specify is agreed with the user before it is built:
   a command's or skill's inputs, outputs, files written and confirmation points; a schema's
   fields; a script's options, output and exit codes; any user-visible wording. Propose, agree,

@@ -16,7 +16,7 @@ the steps in [plan.md](plan.md) create them.
 | A tool or dependency | `docs/guidelines/stack.md` | [stack.md](guidelines/stack.md) |
 | A test layer or release check | `docs/guidelines/testing.md` | [testing.md](guidelines/testing.md) |
 | A skill, command, subagent, hook or manifest | `extensions/tars/` | [extension-format.md](guidelines/extension-format.md) |
-| A change to the development workflow | `docs/workflow/` | [AGENTS.md](../AGENTS.md) § Working style |
+| A change to the development workflow | `.case/project.md` | [development.md](development.md#how-work-is-organized) |
 
 ## Areas
 
@@ -24,12 +24,8 @@ the steps in [plan.md](plan.md) create them.
 
 | | |
 |---|---|
-| Entry points | `/next-step`, `/implement-step`, `/finish-step` |
-| Prompts | `docs/workflow/next-step.md`, `docs/workflow/implement-step.md`, `docs/workflow/finish-step.md` |
-| Claude Code wrappers | `.claude/skills/next-step/SKILL.md`, `.claude/skills/implement-step/SKILL.md`, `.claude/skills/finish-step/SKILL.md` |
-| Junie wrappers | `.junie/commands/next-step.md`, `.junie/commands/implement-step.md`, `.junie/commands/finish-step.md` |
 | Permissions | `.claude/settings.json` |
-| CASE settings | `.case/project.md` (the `/case:*` workflow; replaces the rows above in step 4.3) |
+| CASE settings | `.case/project.md` (for `/case:next`, `/case:implement`, `/case:finish`) |
 
 ### Planning and decisions
 
