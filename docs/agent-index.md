@@ -29,6 +29,7 @@ the steps in [plan.md](plan.md) create them.
 | Claude Code wrappers | `.claude/skills/next-step/SKILL.md`, `.claude/skills/implement-step/SKILL.md`, `.claude/skills/finish-step/SKILL.md` |
 | Junie wrappers | `.junie/commands/next-step.md`, `.junie/commands/implement-step.md`, `.junie/commands/finish-step.md` |
 | Permissions | `.claude/settings.json` |
+| CASE settings | `.case/project.md` (the `/case:*` workflow; replaces the rows above in step 4.3) |
 
 ### Planning and decisions
 
