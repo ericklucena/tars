@@ -1,0 +1,10 @@
+**MR description drafted.** fix · SHOP-201 · risk medium
+Title: `SHOP-201 fix: Prevent orders from exceeding available stock`
+branch `feature/SHOP-201-stock-check` against `main` · 7 files, +126 -16
+Full form: Summary, Approach, Reviewer guide, How it was tested, Risk and rollback
+Draft: `.tars/mr/2026-12-17T14-37-16-feature-shop-201-stock-check.md`
+### Changes
+- Drafted the MR description based on the branch changes and commit history.
+- Saved the generated description at the path above.
+### Verification
+- The MR description script completed successfully.

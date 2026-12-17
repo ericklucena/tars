@@ -9,6 +9,8 @@
     "testCommits": [],
     "deployment": false,
     "screenshots": true,
-    "risk": "medium"
+    "risk": "medium",
+    "form": "full",
+    "diagrams": { "before": false, "deployment": false }
   }
 }

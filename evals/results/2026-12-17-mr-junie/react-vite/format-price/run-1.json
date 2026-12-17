@@ -1,0 +1,97 @@
+{
+  "schemaVersion": "2.3",
+  "tool": {
+    "name": "tars",
+    "version": "0.1.3"
+  },
+  "createdAt": "2026-12-17T14:39:21-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "chore/SHOP-5-format-price",
+    "branch": "chore/SHOP-5-format-price",
+    "refs": {
+      "base": "main",
+      "head": "chore/SHOP-5-format-price",
+      "baseSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "startSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "headSha": "55143cd096d2b733641a2ae1f972ccdb49ad7959"
+    },
+    "files": [
+      {
+        "path": "src/components/ProductCard.tsx",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 1,
+        "binary": false
+      },
+      {
+        "path": "src/utils/formatPrice.test.ts",
+        "status": "added",
+        "additions": 7,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/utils/formatPrice.ts",
+        "status": "added",
+        "additions": 3,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 3,
+      "additions": 12,
+      "deletions": 1
+    }
+  },
+  "ticket": {
+    "key": "SHOP-5",
+    "url": null,
+    "from": "branch",
+    "others": [
+      "SHOP-6"
+    ]
+  },
+  "review": null,
+  "form": "short",
+  "title": {
+    "type": "refactor",
+    "summary": "Extract price formatting into a utility",
+    "text": "SHOP-5 refactor: Extract price formatting into a utility"
+  },
+  "summary": "This extracts price formatting from the product card into a reusable utility. The utility converts prices in cents to euros with two decimal places, and the product card uses it to display prices.",
+  "approach": "Price formatting was previously performed inline in the product card. It now calls a shared utility that divides cents by 100, formats the result to two decimal places, and appends the EUR currency label. Tests cover a whole-euro amount and a small cent amount.",
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "src/utils/formatPrice.ts",
+        "note": "Check the cents-to-euros conversion and output format."
+      },
+      {
+        "file": "src/utils/formatPrice.test.ts",
+        "note": "Check the expected output for whole-euro and sub-euro amounts."
+      },
+      {
+        "file": "src/components/ProductCard.tsx",
+        "note": "Confirm the product card uses the shared formatter."
+      }
+    ],
+    "focus": []
+  },
+  "testing": {
+    "evidence": [
+      {
+        "kind": "test-file",
+        "file": "src/utils/formatPrice.test.ts",
+        "note": "Checks formatting for 2500 and 5 cents."
+      }
+    ]
+  },
+  "risk": {
+    "level": "low",
+    "reason": "The change only extracts existing price display logic into a small utility.",
+    "rollback": "Revert the change to restore inline formatting in the product card."
+  },
+  "warnings": []
+}

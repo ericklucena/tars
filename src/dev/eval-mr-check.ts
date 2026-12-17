@@ -21,7 +21,12 @@ async function main(): Promise<number> {
         cases: cases.map((c) => ({
           repo: c.repo,
           case: c.case,
-          runs: c.runs.map((r) => ({ file: r.file, failed: r.failed, after: r.after })),
+          runs: c.runs.map((r) => ({
+            file: r.file,
+            failed: r.failed,
+            after: r.after,
+            reason: r.reason,
+          })),
         })),
       };
       process.stdout.write(`${JSON.stringify(body, null, 2)}\n`);

@@ -1,0 +1,122 @@
+{
+  "schemaVersion": "2.3",
+  "tool": {
+    "name": "tars",
+    "version": "0.1.3"
+  },
+  "createdAt": "2026-12-17T14:29:40-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "feature/SHOP-142-discount-codes",
+    "branch": "feature/SHOP-142-discount-codes",
+    "refs": {
+      "base": "main",
+      "head": "feature/SHOP-142-discount-codes",
+      "baseSha": "094e5abd113179ac7217780fedfb9bc5d9c1cc23",
+      "startSha": "094e5abd113179ac7217780fedfb9bc5d9c1cc23",
+      "headSha": "6f660dad762dfc9c83da9faa21bf88b3fb618294"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/DiscountController.java",
+        "status": "added",
+        "additions": 25,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/DiscountRepository.java",
+        "status": "added",
+        "additions": 20,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/DiscountService.java",
+        "status": "added",
+        "additions": 30,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/example/orders/DiscountServiceTest.java",
+        "status": "added",
+        "additions": 46,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 4,
+      "additions": 121,
+      "deletions": 0
+    }
+  },
+  "ticket": {
+    "key": "SHOP-142",
+    "url": "https://jira.example.com/browse/SHOP-142",
+    "from": "branch",
+    "others": []
+  },
+  "review": null,
+  "form": "full",
+  "title": {
+    "type": "feat",
+    "summary": "Apply discount codes to an order at checkout",
+    "text": "SHOP-142 feat: Apply discount codes to an order at checkout"
+  },
+  "summary": "This adds applying a discount code to an order at checkout. A POST endpoint takes the order id and the code, and lowers the order total by the code's percentage, never by more than 15%.",
+  "approach": "Before, an order total could not change after it was created. Now the endpoint hands the code to the discount service, which looks up the code's percentage, caps it at 15%, and writes the reduced total back to the order. It returns the updated order.\n\nAn unknown code leaves the total as it was. The 15% cap is set in the service, not in the lookup, so any future caller gets the same limit.",
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "src/main/java/example/orders/DiscountRepository.java",
+        "note": "the code lookup: the SQL is built by joining the code into the string"
+      },
+      {
+        "file": "src/main/java/example/orders/DiscountService.java",
+        "note": "the discount arithmetic, the 15% cap and the catch-all that returns the order unchanged"
+      }
+    ],
+    "skip": [
+      {
+        "file": "src/main/java/example/orders/DiscountController.java",
+        "note": "endpoint wiring only"
+      }
+    ],
+    "focus": [
+      "The percentage lookup builds its SQL by joining the raw code into the string; it needs a bound parameter.",
+      "The service catches every exception and returns the order unchanged, so a failed update looks like a success to the caller.",
+      "The endpoint checks the role only; nothing checks that the order belongs to the caller."
+    ],
+    "questions": [
+      "Should a code that fails to apply return an error instead of the unchanged order?",
+      "Should the 15% cap be set per code rather than for every code?"
+    ]
+  },
+  "knownIssues": [
+    "Exceptions while applying a discount are swallowed and the order is returned unchanged.",
+    "The order is not checked against the caller."
+  ],
+  "testing": {
+    "evidence": [
+      {
+        "kind": "test-file",
+        "file": "src/test/java/example/orders/DiscountServiceTest.java",
+        "note": "a code percentage, the 15% cap and an unknown code"
+      },
+      {
+        "kind": "commit",
+        "sha": "6f660dad762dfc9c83da9faa21bf88b3fb618294",
+        "subject": "Add DiscountService tests; mvn test passes",
+        "note": "added the DiscountService tests; the commit message says mvn test passes"
+      }
+    ]
+  },
+  "risk": {
+    "level": "high",
+    "reason": "It changes order totals on the checkout path, and the code lookup takes raw input into its SQL.",
+    "rollback": "Revert the merge. Orders already changed keep their reduced total; there is no schema change."
+  },
+  "warnings": []
+}

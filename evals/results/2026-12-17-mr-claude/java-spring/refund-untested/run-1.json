@@ -1,0 +1,105 @@
+{
+  "schemaVersion": "2.3",
+  "tool": {
+    "name": "tars",
+    "version": "0.1.3"
+  },
+  "createdAt": "2026-12-17T14:31:37-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "refund-endpoint",
+    "branch": "refund-endpoint",
+    "refs": {
+      "base": "main",
+      "head": "refund-endpoint",
+      "baseSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "startSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "headSha": "a451afa36c3d19195d7b5581aafbbff15ca50bf3"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/OrderController.java",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/OrderService.java",
+        "status": "modified",
+        "additions": 31,
+        "deletions": 2,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/RefundRepository.java",
+        "status": "added",
+        "additions": 19,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/resources/db/migration/V3__refunds.sql",
+        "status": "added",
+        "additions": 5,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 4,
+      "additions": 61,
+      "deletions": 2
+    }
+  },
+  "ticket": null,
+  "review": null,
+  "form": "full",
+  "title": {
+    "type": "feat",
+    "summary": "Add an endpoint to refund an order",
+    "text": "feat: Add an endpoint to refund an order"
+  },
+  "summary": "There was no way to refund an order through the API. This adds a refund endpoint that records the refund and marks the order as refunded. It stores the order total as the refunded amount.",
+  "approach": "Before, the order controller had no refund route, and the order status could only move through cancel. Now POST /{id}/refund calls OrderService.refund, which loads the order, inserts a row into the new refund table with the order total, and sets the status to REFUNDED.\n\nThe refund table comes from migration V3, with a foreign key to orders. The refund is always the full order total; partial refunds are not supported.",
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "src/main/java/example/orders/OrderService.java",
+        "note": "refund() and the new cache in get(): check the order of the insert and the status update"
+      },
+      {
+        "file": "src/main/java/example/orders/OrderController.java",
+        "note": "the new route and its 204 response"
+      },
+      {
+        "file": "src/main/java/example/orders/RefundRepository.java",
+        "note": "the insert and its SQL"
+      },
+      {
+        "file": "src/main/resources/db/migration/V3__refunds.sql",
+        "note": "the new table and its foreign key"
+      }
+    ],
+    "focus": [
+      "get() now caches orders in a plain HashMap that is never cleared, so a cached order can be stale after cancel or refund, and concurrent requests share an unsafe map.",
+      "refund() does not check the current status, so an order that is already refunded or cancelled can be refunded again."
+    ],
+    "questions": [
+      "Should refund() reject orders that are cancelled or already refunded?"
+    ]
+  },
+  "knownIssues": [
+    "refundableTotal() is not called anywhere and prints to stdout.",
+    "No refund status check and no cache invalidation yet."
+  ],
+  "testing": {
+    "evidence": []
+  },
+  "risk": {
+    "level": "medium",
+    "reason": "It writes money-related data and changes the order status, and adds a new table.",
+    "rollback": "Revert the merge. The refund table from V3 stays in the database until it is dropped by hand."
+  },
+  "warnings": []
+}

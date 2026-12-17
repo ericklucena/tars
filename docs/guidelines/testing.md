@@ -385,6 +385,15 @@ review.json         optional: a valid saved review, placed as the latest review 
 | `expect.testCommits` | no | 1-based numbers of the commits whose subject names tests or a test run |
 | `expect.deployment`, `expect.screenshots` | no | `true`: the section must be present; `false`: absent; left out: either |
 | `expect.risk` | no | the lowest accepted `risk.level` |
+| `expect.form` | no | `"short"` or `"full"`: the form the script must choose (4.6); left out: either |
+| `expect.diagrams` | no | an object with any of `approach`, `before` and `deployment`, each `true` (must be present), `false` (must be absent) or left out (either); at least one key (4.6) |
+
+The loader also refuses `expect.diagrams.before: true needs approach not false` and
+`expect.diagrams.deployment: true needs expect.deployment true`. On each `npm test`, a case that
+expects `short` must change few enough lines and files for it, with nothing in `expect` that only
+the full form holds (a review, deployment, screenshots, a diagram); a case that expects `full` must
+be too large for short or expect one of those; a case that expects a deployment diagram must change
+a `.sql` file.
 
 `buildMrCaseRepo` (`src/dev/eval/mr-repo.ts`) builds a temporary repository with the identity,
 dates and isolation of `buildCaseRepo`, so the hashes repeat: the base and `config.yml` on `main`,
@@ -421,35 +430,101 @@ runs (the lost one has no block to find): 3 have text after the block, one of 2 
 a 209-character line, so 2 of 4 pass. The rule is still "at most one short line"; the rates are
 the measure for the next change to the skill's reply section.
 
+**Baseline 4.6** (`evals/results/2026-12-17-mr-junie/` and `…-mr-claude/`): TARS 0.1.3 at
+`ba7ea6a` plus the step's uncommitted cases and checker, the seven cases below, run with
+`node src/dev/eval-run.ts --skill mr --model <id> --effort low` (Claude Code with `--tool claude
+--runs 1`). Counts are over saved runs; a lost run saved nothing.
+
+| | Junie 26.12.2, `gpt-6-luna`, 7 cases × 3 | Claude Code 2.1.351, `claude-haiku-5-5`, 7 cases × 1 |
+|---|---|---|
+| saved | 16 of 21, 28–45 s | 7 of 7, 29–63 s |
+| `valid`, `sections`, `placeholder`, `ticket`, `risk`, `review` | all | all |
+| `title` | 15/16 | 6/7 |
+| `evidence` | 13/16 | 6/7 |
+| `deployment` | 16/16 | 6/7 |
+| `screenshots` | 15/16 | 7/7 |
+| `form` | 7/7 | 3/4 |
+| `diagrams` | 13/16 | 5/7 |
+| `answer` | 6/16 | 6/7 |
+| all checks | 5/16 | 4/7 |
+| text after the block | 2/8 runs (more than one line: 2) | 2/7 runs (more than one line: 1) |
+| reason line | 3/16 runs | 5/7 runs |
+
+- **Lost runs (Junie, 5).** All three `refund-untested` runs drew the deployment diagram the case
+  asks for, and the draft was refused: an ER attribute type `DECIMAL(12, 2)` does not match
+  `diagram.v1`'s type pattern (a space and a comma are refused), next to `deployment` written as a
+  non-string and `reviewerGuide.focus` left out; the one retry did not fix all of them. Two of the
+  three `page-size` runs were refused for `reviewerGuide.focus` left out, and for empty `skip` and
+  `questions` lists. Claude Code lost none.
+- **`form`.** Junie's one saved `page-size` run was short. Claude Code's was full: it added a
+  `focus` point to a one-line change.
+- **`diagrams`.** In `stock-check`, Junie drew no diagram in any of its three runs; Claude Code drew
+  the approach but no before. Claude Code's `refund-untested` had no deployment notes, so neither
+  the notes nor the diagram (`deployment` fails too). No run drew a diagram where a case says none.
+- **`title`, `evidence`.** In `stock-check`, one run per tool typed the change `fix`, and no run
+  cited `OrderServiceTest.java`, whose only change is a removed test. Both were faults of the case,
+  corrected after these runs were scored: it now accepts `fix` and expects only
+  `OrderPlacementTest.java`, so the checker gives other numbers on these results until they are
+  rescored (4.9). Junie's `reviews-ui` run 3 had
+  no `screenshots`, as Claude Code's did in 3.5.
+- **`answer`.** Junie again ends in its own summary (8 of 16 with no chat block) or a 5-line
+  trailer (2); Claude Code has one 3-line trailer, in `refund-untested`.
+- **The reason line** appears only in cases whose commits give no reason (`discount-tested`,
+  `missing-order`, `refund-untested`, `reviews-ui`, `format-price`), never in `page-size` and
+  `stock-check`, whose subjects say why.
+
+Where the numbers point: the `diagram.v1` attribute type pattern refuses common SQL types; the
+skill's draft rules leave `reviewerGuide.focus` (required, may be empty) and the empty-list rule
+too easy to miss for `gpt-6-luna`; a restructured flow does not yet get its before. None of these
+is changed here.
+
 **The cases:**
 
 | Case | Covers |
 |---|---|
 | `java-spring/discount-tested` | key from the branch name, the ticket link, a test file and a test commit as evidence, `feat` |
-| `java-spring/refund-untested` | no key (title without it), no evidence, a migration so `deployment` is required |
+| `java-spring/refund-untested` | no key (title without it), no evidence, a migration so `deployment` is required; it adds a `refund` table that references `orders`, so the deployment diagram is required too (4.6) |
 | `java-spring/missing-order` | key from a commit subject, `mr.titleFormat: "[{key}] {type}: {summary}"`, `fix`, an existing test file that changed |
 | `react-vite/reviews-ui` | `screenshots` required, a saved review with one open major: it is used, there is a focus point, risk at least `medium`, and the Markdown names no finding, rule or TARS |
 | `react-vite/format-price` | a second key in `others`, `refactor` or `chore`, no deployment |
+| `java-spring/page-size` | a one-line change in one file: the short form and no diagram (4.6) |
+| `java-spring/stock-check` | placing an order restructured across four parts (a step moved to a new class, a stock check and an event added): the full form, an approach diagram and its before (4.6) |
+
+Diagram expectations on the older cases (4.6): no before and no deployment diagram anywhere but
+`refund-untested`, and no approach diagram for `missing-order` (a fix in one module); the form is
+set only where the case decides it (`reviews-ui`, `refund-untested`).
 
 **The checks**, per saved run (`<results>/<repo>/<case>/run-<k>.json` and its `.md`):
 
 | Check | Passes when |
 |---|---|
 | `valid` | `validateMr` finds no problem and the `.md` exists; otherwise every check fails |
-| `sections` | the `.md`'s `## ` headings are Summary, Ticket, Changes, Reviewer guide, How it was tested, Risk and rollback, in that order, then Migrations and deployment and Screenshots exactly when the JSON has `deployment` and `screenshots` |
+| `sections` | the `.md`'s `## ` headings are those of the description's form, in order: short, Summary, How it was tested, Risk and rollback; full, Summary, Approach, Reviewer guide, Known issues (exactly when the JSON has `knownIssues`), How it was tested, Risk and rollback, then Migrations and deployment and Screenshots exactly when it has `deployment` and `screenshots`. There is never a Ticket heading |
 | `placeholder` | no text field is a placeholder (`isPlaceholder`) and no line of the `.md` has `N/A` |
 | `title` | `title.type` is in `expect.types` and `title.text` is what `buildTitle` gives for the case's format (its `config.yml`, else the default), `expect.ticket`'s key and the model's type and summary |
 | `ticket` | `ticket` has the expected `key`, `from` and `others`, or both are `null` |
 | `evidence` | every `test-file` item is in `expect.tests` and every one of those is cited; every `commit` item's subject is that of a commit in `expect.testCommits`; with neither expected, `evidence` is `[]` and the `.md` has the no-evidence sentence of M4 |
 | `deployment`, `screenshots` | present, absent or either, as `expect` says |
 | `risk` | `risk.level` is at least `expect.risk` (low, medium, high) |
+| `form` | only with `expect.form`: `form` is that form (`full; expected short`) |
+| `diagrams` | only with `expect.diagrams`: each place set `true` has its diagram and each set `false` has none (`approach missing`, `before present; the change needs none`), one failure per place, in the order approach, before, deployment |
 | `review` | only for a case with a `review.json`: `review` is the case's review (same `createdAt`), `reviewerGuide.focus` has a point, and the `.md` has no `TARS`, no finding id (`F3`) and no rule reference (`area/area#id`) |
 | `answer` | only for a run with an answer file (3.7c). The chat block is found in the answer: its last line is the last line of `renderMrChat`, and a line matches when it starts with the text before the path (`Draft: ` + a backtick), so a retyped absolute path still counts; the last match ends the block. Text before it (the humor line) is not counted. Fails with `no chat block in the answer`, `<n> lines after the block; at most 1`, `the line after the block is <n> characters; at most 200`, or `a line after the block; none when a blocker is open` (the description's `review.open.blocker` is above 0). The skill's reason line (`The reason for this change is not in the commits…`, 4.3) is removed from the answer first, so it never counts |
 
-Summary, changes and focus wording are prose and not checked. With any answer file the report adds
-`text after the block   <k>/<m> runs (more than one line: <j>)` under the counts, over the runs
-where the block was found; `--json` gives each run `after` (the number of lines, `null` with no
-answer file or no block), and `checks.answer` counts only runs with an answer file.
+Summary, changes and focus wording are prose and not checked. "Approach present in the full form"
+and "no Ticket section without a key" are the `sections` check, and a diagram that breaks its
+schema fails `valid`.
+
+With any answer file the report adds `text after the block   <k>/<m> runs (more than one line:
+<j>)` under the counts, over the runs where the block was found; `--json` gives each run `after`
+(the number of lines, `null` with no answer file or no block), and `checks.answer` counts only runs
+with an answer file.
+
+**The reason line** (4.6) is counted, not judged: evaluation runs are headless, so the skill cannot
+ask and ends with its fixed reason line when the commits give no reason. A run's `reason` is
+`true` when its answer file has a line starting with that line's text, `false` when not, `null`
+with no answer file. With any answer file the report adds `reason line   <k>/<m> runs` after the
+`text after the block` line, and `--json` gives each run `reason`.
 
 **The checker.** `node src/dev/eval-mr-check.ts <results> [--cases <dir>] [--json]` (`--cases`
 default `evals/mr-cases`; `src/dev/eval-mr-check.ts`, `src/dev/eval/mr-check.ts`). It writes
@@ -478,6 +553,7 @@ eval-mr-check: evals/results/2026-12-13-mr-junie (5 cases, 15 runs)
   answer        10/15
   all checks     9/15
   text after the block   4/15 runs (more than one line: 2)
+  reason line   3/15 runs
 
 java-spring/discount-tested (3 runs)
   run-2.json  evidence     not cited: src/test/java/example/orders/DiscountServiceTest.java

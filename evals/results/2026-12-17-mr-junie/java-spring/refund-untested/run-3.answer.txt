@@ -1,0 +1,7 @@
+TARS could not save the MR description:
+- draft: deployment: must be string
+- draft: diagrams.deployment.entities[1].attributes[2].type: must match pattern "^[A-Za-z][A-Za-z0-9_()\[\]-]{0,39}$" (got DECIMAL(12, 2))
+The draft is in .tars/drafts/mr.json.
+The reason for this change is not in the commits, the branch or your note. To add it: /tars-mr-describe <the reason>.
+# FILES
+Created .tars/drafts/mr.json

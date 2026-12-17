@@ -1,0 +1,8 @@
+Drafted the MR description for the SHOP-142 branch.
+### Changes
+- Saved the generated description to `.tars/mr/2026-12-17T14-29-36-feature-shop-142-discount-codes.md`.
+- Included the discount flow, test evidence, reviewer guidance, and risk/rollback information.
+### Verification
+- The MR description generator completed successfully.
+### Notes
+- The branch and commits did not state why the change was needed.

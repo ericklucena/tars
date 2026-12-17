@@ -1,0 +1,127 @@
+{
+  "schemaVersion": "2.3",
+  "tool": {
+    "name": "tars",
+    "version": "0.1.3"
+  },
+  "createdAt": "2026-12-17T14:37:16-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "feature/SHOP-201-stock-check",
+    "branch": "feature/SHOP-201-stock-check",
+    "refs": {
+      "base": "main",
+      "head": "feature/SHOP-201-stock-check",
+      "baseSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "startSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "headSha": "204239d69e81a3d314024437446f876b1e9aa384"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/OrderController.java",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 2,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/OrderPlaced.java",
+        "status": "added",
+        "additions": 4,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/OrderPlacement.java",
+        "status": "added",
+        "additions": 34,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/OrderService.java",
+        "status": "modified",
+        "additions": 0,
+        "deletions": 7,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/StockService.java",
+        "status": "added",
+        "additions": 28,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/example/orders/OrderPlacementTest.java",
+        "status": "added",
+        "additions": 56,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/example/orders/OrderServiceTest.java",
+        "status": "modified",
+        "additions": 0,
+        "deletions": 7,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 7,
+      "additions": 126,
+      "deletions": 16
+    }
+  },
+  "ticket": {
+    "key": "SHOP-201",
+    "url": null,
+    "from": "branch",
+    "others": []
+  },
+  "review": null,
+  "form": "full",
+  "title": {
+    "type": "fix",
+    "summary": "Prevent orders from exceeding available stock",
+    "text": "SHOP-201 fix: Prevent orders from exceeding available stock"
+  },
+  "summary": "Orders could be placed without checking inventory, allowing sold-out items to be oversold. Placement now reserves each item's stock before changing the order status, so an unavailable item prevents the order from being placed.",
+  "approach": "Placement now accepts only new orders and reserves their items with a conditional stock update that succeeds only when enough units are available. If any reservation fails, the transaction aborts before the order status is changed; successful placement marks the order placed and publishes an event.",
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "src/main/java/example/orders/OrderPlacement.java",
+        "note": "Check the order status, reservation, and status-update sequence."
+      },
+      {
+        "file": "src/main/java/example/orders/StockService.java",
+        "note": "Check how stock availability is enforced during reservation."
+      }
+    ],
+    "focus": [
+      "Confirm a failed reservation rolls back any earlier item reservations in the same order."
+    ]
+  },
+  "testing": {
+    "evidence": [
+      {
+        "kind": "test-file",
+        "file": "src/test/java/example/orders/OrderPlacementTest.java",
+        "note": "Covers successful placement, an already-placed order, and out-of-stock failure."
+      },
+      {
+        "kind": "commit",
+        "sha": "204239d69e81a3d314024437446f876b1e9aa384",
+        "subject": "Test OrderPlacement; mvn test passes",
+        "note": "Adds placement tests; commit subject reports `mvn test` passes."
+      }
+    ]
+  },
+  "risk": {
+    "level": "medium",
+    "reason": "Order placement now depends on inventory updates succeeding transactionally.",
+    "rollback": "Revert the change to restore the previous order placement flow."
+  },
+  "warnings": []
+}

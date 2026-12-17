@@ -1,0 +1,9 @@
+Unable to save the MR description after the allowed validation retry.
+### Changes
+- Created `.tars/drafts/mr.json` with the branch description draft.
+### Verification
+- The MR script rejected the draft on its final validation run: `reviewerGuide.focus` is missing, and `DECIMAL(12, 2)` does not match the diagram type format.
+### Notes
+- The draft remains at `.tars/drafts/mr.json`; it was not saved as an MR description.
+# FILES
+Created .tars/drafts/mr.json

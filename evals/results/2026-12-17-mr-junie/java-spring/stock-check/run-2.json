@@ -1,0 +1,131 @@
+{
+  "schemaVersion": "2.3",
+  "tool": {
+    "name": "tars",
+    "version": "0.1.3"
+  },
+  "createdAt": "2026-12-17T14:37:52-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "feature/SHOP-201-stock-check",
+    "branch": "feature/SHOP-201-stock-check",
+    "refs": {
+      "base": "main",
+      "head": "feature/SHOP-201-stock-check",
+      "baseSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "startSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "headSha": "204239d69e81a3d314024437446f876b1e9aa384"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/OrderController.java",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 2,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/OrderPlaced.java",
+        "status": "added",
+        "additions": 4,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/OrderPlacement.java",
+        "status": "added",
+        "additions": 34,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/OrderService.java",
+        "status": "modified",
+        "additions": 0,
+        "deletions": 7,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/StockService.java",
+        "status": "added",
+        "additions": 28,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/example/orders/OrderPlacementTest.java",
+        "status": "added",
+        "additions": 56,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/example/orders/OrderServiceTest.java",
+        "status": "modified",
+        "additions": 0,
+        "deletions": 7,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 7,
+      "additions": 126,
+      "deletions": 16
+    }
+  },
+  "ticket": {
+    "key": "SHOP-201",
+    "url": null,
+    "from": "branch",
+    "others": []
+  },
+  "review": null,
+  "form": "full",
+  "title": {
+    "type": "feat",
+    "summary": "Check stock before placing an order",
+    "text": "SHOP-201 feat: Check stock before placing an order"
+  },
+  "summary": "Orders could be placed without checking whether their items were still available, allowing sold-out stock to be oversold. Placement now reserves stock before marking an order as placed, and rejects the order when any requested quantity is unavailable.",
+  "approach": "Order placement now runs through a dedicated transactional flow. It loads the order, accepts only new orders, reserves each item's quantity with a conditional stock update, then changes the status and publishes an order-placed event.\n\nIf stock cannot be reserved, placement fails before the status change; the transaction keeps the stock reservation and order update together.",
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "src/main/java/example/orders/OrderPlacement.java",
+        "note": "Check the placement sequence, status guard, and transaction boundary."
+      },
+      {
+        "file": "src/main/java/example/orders/StockService.java",
+        "note": "Check how available quantities are guarded and out-of-stock items are rejected."
+      },
+      {
+        "file": "src/test/java/example/orders/OrderPlacementTest.java",
+        "note": "Review coverage of successful placement and failure paths."
+      }
+    ],
+    "focus": [
+      "Confirm the transaction makes the multi-item reservation and order status update atomic when a later item is unavailable."
+    ]
+  },
+  "testing": {
+    "evidence": [
+      {
+        "kind": "test-file",
+        "file": "src/test/java/example/orders/OrderPlacementTest.java",
+        "note": "Covers successful placement, rejecting an already placed order, and stock reservation failure."
+      },
+      {
+        "kind": "commit",
+        "sha": "204239d69e81a3d314024437446f876b1e9aa384",
+        "subject": "Test OrderPlacement; mvn test passes",
+        "note": "Adds OrderPlacement tests; commit subject reports `mvn test` passes."
+      }
+    ]
+  },
+  "risk": {
+    "level": "medium",
+    "reason": "Placement now depends on stock reservation and transaction behavior across every order item.",
+    "rollback": "Revert the change to restore the previous order placement flow."
+  },
+  "warnings": []
+}

@@ -1,0 +1,8 @@
+Drafted the branch’s MR description and saved it under `.tars/mr/`.
+### Changes
+- Described extraction of price formatting into a utility, including the new tests.
+- Saved the generated description at `.tars/mr/2026-12-17T14-39-54-chore-shop-5-format-price.md`.
+### Verification
+- The MR description script completed successfully after the draft passed validation.
+### Notes
+- The branch and commit do not explain why the change was needed; the draft states what it does instead.

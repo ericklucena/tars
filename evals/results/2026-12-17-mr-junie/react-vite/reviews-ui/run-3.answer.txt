@@ -1,0 +1,8 @@
+**MR description drafted.** feat · SHOP-310 · risk medium
+Title: `SHOP-310 feat: Show product reviews`
+branch `SHOP-310-product-reviews` against `main` · 3 files, +47 -0
+Full form: Summary, Approach, Reviewer guide, How it was tested, Risk and rollback
+Based on review: `.tars/reviews/2026-01-02T02-00-00-shop-310-product-reviews.json`
+Open in that review: major 1. The description does not list them.
+Draft: `.tars/mr/2026-12-17T14-41-52-shop-310-product-reviews.md`
+The reason for this change is not in the commits, the branch or your note. To add it: /tars-mr-describe <the reason>.

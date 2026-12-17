@@ -1,0 +1,18 @@
+{
+  "description": "A one-line change in one file: the short form and no diagram.",
+  "branch": "SHOP-90-page-size",
+  "commits": [
+    {
+      "message": "Cap the order page size at 50: the mobile client asks for at most 50 and larger pages time out"
+    }
+  ],
+  "expect": {
+    "ticket": { "key": "SHOP-90", "from": "branch", "others": [] },
+    "types": ["fix", "chore"],
+    "tests": [],
+    "deployment": false,
+    "screenshots": false,
+    "form": "short",
+    "diagrams": { "approach": false, "before": false, "deployment": false }
+  }
+}

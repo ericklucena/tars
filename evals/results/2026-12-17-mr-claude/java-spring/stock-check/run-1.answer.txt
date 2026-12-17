@@ -1,0 +1,7 @@
+**MR description drafted.** fix · SHOP-201 · risk medium
+Title: `SHOP-201 fix: Check stock before placing an order`
+branch `feature/SHOP-201-stock-check` against `main` · 7 files, +126 -16
+Full form: Summary, Approach (diagram), Reviewer guide, Known issues, How it was tested, Risk and rollback
+Draft: `.tars/mr/2026-12-17T14-32-39-feature-shop-201-stock-check.md`
+
+Seven files, one conditional UPDATE doing the real work. The rest is plumbing.

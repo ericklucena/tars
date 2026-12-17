@@ -60,6 +60,21 @@ test("--json has totals and the failures", () => {
   assert.equal(out.cases[0].runs[1].failed[0].check, "placeholder");
 });
 
+test("--json gives each run its reason line, null without an answer file", () => {
+  const { cases, results } = two();
+  const block = renderMrChat(good.json, ".tars/mr/a.md");
+  writeFileSync(
+    join(results, "r", "c", "run-1.answer.txt"),
+    `${block}\nThe reason for this change is not in the commits, the branch or your note.\n`,
+  );
+  const out = JSON.parse(run(results, "--cases", cases, "--json").stdout);
+  assert.deepEqual(
+    out.cases[0].runs.map((x: { reason: boolean | null }) => x.reason),
+    [true, null],
+  );
+  assert.match(run(results, "--cases", cases).stdout, /reason line {3}1\/1 runs/);
+});
+
 test("a run with no Markdown fails the checks but is not an error", () => {
   const { cases, results } = setup({ "run-1.json": JSON.stringify(good.json) });
   const r = run(results, "--cases", cases);

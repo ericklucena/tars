@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "2.3",
+  "tool": {
+    "name": "tars",
+    "version": "0.1.3"
+  },
+  "createdAt": "2026-12-17T14:32:40-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "fix/missing-order",
+    "branch": "fix/missing-order",
+    "refs": {
+      "base": "main",
+      "head": "fix/missing-order",
+      "baseSha": "0ef36c635505f3fb0688bdd3811d9eb01353488c",
+      "startSha": "0ef36c635505f3fb0688bdd3811d9eb01353488c",
+      "headSha": "4dca62a1acff3b6b44525e9e86059b495826efe9"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/OrderController.java",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/example/orders/OrderServiceTest.java",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 2,
+      "additions": 12,
+      "deletions": 0
+    }
+  },
+  "ticket": {
+    "key": "SHOP-77",
+    "url": "https://jira.example.com/browse/SHOP-77",
+    "from": "commit",
+    "others": []
+  },
+  "review": null,
+  "form": "short",
+  "title": {
+    "type": "fix",
+    "summary": "Return 404 when an order is missing",
+    "text": "[SHOP-77] fix: Return 404 when an order is missing"
+  },
+  "summary": "Requests for missing orders should return 404 rather than exposing an unhandled not-found exception. This maps the order-not-found exception to HTTP 404 and covers placing an order that does not exist.",
+  "approach": "Before, an `OrderNotFoundException` raised by the order operations had no HTTP mapping at the controller, so a missing order could produce an unhandled server error. The controller now handles that exception with a 404 response.",
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "src/main/java/example/orders/OrderController.java",
+        "note": "Check that missing-order exceptions are translated to HTTP 404."
+      },
+      {
+        "file": "src/test/java/example/orders/OrderServiceTest.java",
+        "note": "Check the case where placing an order targets an unknown order."
+      }
+    ],
+    "focus": []
+  },
+  "testing": {
+    "evidence": [
+      {
+        "kind": "test-file",
+        "file": "src/test/java/example/orders/OrderServiceTest.java",
+        "note": "Covers placing an order when the requested order is missing."
+      }
+    ]
+  },
+  "risk": {
+    "level": "low",
+    "reason": "The change only maps a specific missing-order exception to a client error response.",
+    "rollback": "Revert the change to restore the previous exception handling."
+  },
+  "warnings": []
+}

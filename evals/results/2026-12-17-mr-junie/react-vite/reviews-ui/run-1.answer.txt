@@ -1,0 +1,8 @@
+Drafted the SHOP-310 branch MR description.
+### Changes
+- Saved `.tars/mr/2026-12-17T14-40-53-shop-310-product-reviews.md`.
+- Included review guidance for the open failed-request-handling concern.
+### Verification
+- The MR description script completed successfully.
+### Notes
+- The change's reason was not stated in the branch or commit; the required follow-up line is included in my prior reply.

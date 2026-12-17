@@ -1,0 +1,116 @@
+{
+  "schemaVersion": "2.3",
+  "tool": {
+    "name": "tars",
+    "version": "0.1.3"
+  },
+  "createdAt": "2026-12-17T14:33:53-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "SHOP-310-product-reviews",
+    "branch": "SHOP-310-product-reviews",
+    "refs": {
+      "base": "main",
+      "head": "SHOP-310-product-reviews",
+      "baseSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "startSha": "7f5c3d53e0b439eba6004dd31855bd1b540c72fa",
+      "headSha": "b9c3ec6fe11d2df3f2c002dce896d8381d1d29a3"
+    },
+    "files": [
+      {
+        "path": "src/App.tsx",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/components/ProductReviews.test.tsx",
+        "status": "added",
+        "additions": 14,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/components/ProductReviews.tsx",
+        "status": "added",
+        "additions": 31,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 3,
+      "additions": 47,
+      "deletions": 0
+    }
+  },
+  "ticket": {
+    "key": "SHOP-310",
+    "url": null,
+    "from": "branch",
+    "others": []
+  },
+  "review": {
+    "file": ".tars/reviews/2026-01-02T02-00-00-shop-310-product-reviews.json",
+    "level": "standard",
+    "createdAt": "2026-01-02T09:00:00Z",
+    "open": {
+      "blocker": 0,
+      "major": 1
+    }
+  },
+  "form": "full",
+  "title": {
+    "type": "feat",
+    "summary": "Show product reviews on the storefront",
+    "text": "SHOP-310 feat: Show product reviews on the storefront"
+  },
+  "summary": "The storefront had no way to show what shoppers thought of a product. This adds a reviews section under the product list that loads the reviews of a product and shows each one's author, rating out of five and text.",
+  "approach": "Before, the storefront page showed the product list and the cart count only. Now the app renders a ProductReviews section below the list. When it mounts, the section requests the reviews of product p1 from the products API and lists them in the order received.\n\nThe request has no error handling yet: a failed request leaves the list empty with no message.",
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "src/components/ProductReviews.tsx",
+        "note": "the request and the list; the fetch has no error handling yet"
+      },
+      {
+        "file": "src/components/ProductReviews.test.tsx",
+        "note": "the one test: a mocked fetch and the author name on screen"
+      }
+    ],
+    "skip": [
+      {
+        "file": "src/App.tsx",
+        "note": "wiring only: one import and one element"
+      }
+    ],
+    "focus": [
+      "The fetch in ProductReviews.tsx has no catch and does not check the response status, so a failed request leaves the list empty with no message."
+    ],
+    "questions": [
+      "Should the product id stay hardcoded to p1 in App.tsx until the product page exists?"
+    ]
+  },
+  "knownIssues": [
+    "A failed reviews request shows an empty list with no message."
+  ],
+  "testing": {
+    "evidence": [
+      {
+        "kind": "test-file",
+        "file": "src/components/ProductReviews.test.tsx",
+        "note": "a review is listed by its author"
+      }
+    ]
+  },
+  "risk": {
+    "level": "medium",
+    "reason": "It adds a section to the storefront page that every visitor sees, and an open major is still in the fetch.",
+    "rollback": "Revert the commit; no data changes."
+  },
+  "screenshots": [
+    "The storefront under the product list, with the reviews of p1 loaded."
+  ],
+  "warnings": []
+}

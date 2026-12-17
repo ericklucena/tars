@@ -68,3 +68,34 @@ expected. Cases: a small change (no diagram), a restructured flow (approach and 
 migration (deployment ER). Prose quality is not scored. Run on `gpt-6-luna` and
 `claude-haiku-5-5` at effort `low`; record the reason question in runs that can ask and the
 fallback line in headless runs.
+
+## 4.7 Accept SQL column types in ER diagrams
+
+From the 4.6 baseline: all three Junie `refund-untested` runs drew the deployment ER and were
+refused for `DECIMAL(12, 2)`, which fails the attribute type pattern
+`^[A-Za-z][A-Za-z0-9_()\[\]-]{0,39}$`. Read Mermaid's ER documentation for what an attribute type
+may hold, and confirm with `mmdc`. Either widen the pattern (spaces, commas) and have the renderer
+write a form Mermaid accepts, or keep the pattern and normalise in the renderer; decide in the
+spec. Bump `diagram.v1`, note it in architecture.md; `/tars-diagram` and explanations share it.
+
+## 4.8 Make the draft rules on focus and empty lists hard to miss
+
+From the 4.6 baseline (Junie, `gpt-6-luna`, low): `page-size` lost 2 runs (`reviewerGuide.focus`
+missing; `skip: []` and `questions: []`), `refund-untested` had `focus` missing and `deployment`
+as an object next to the ER type problem. The one retry fixed only one problem at a time. Options
+discussed: (a) each rule once, beside its key, in the skill; (b) the script accepts and
+normalises the harmless forms; (c) the refusal names what to write. Recommended: (c) and (a); (b)
+would hide model mistakes the evaluation should see.
+
+## 4.9 Draw the approach diagram and its before when they belong
+
+From the 4.6 baseline: in `stock-check` Junie drew no diagram in 3 runs and its logs never mention
+one; Claude Code drew the approach but no before. Causes found in the skill: `diagrams` has no
+bullet in the section 4 key list (the model walks that list), the paragraph opens with "rarely" and
+"Most descriptions have none", and the JSON example has no diagram. Add a `diagrams` bullet after
+`approach` with the trigger questions, lead the paragraph with the triggers. A second example only
+if this is not enough. `stock-check` was corrected after the 4.6 runs (only
+`OrderPlacementTest.java` expected, `fix` accepted): rescore the 4.6 results, then run a new
+baseline on both tools that measures 4.7 to 4.9, watching that `page-size` and `missing-order`
+still get no diagram.
+

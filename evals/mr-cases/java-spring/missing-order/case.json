@@ -11,6 +11,7 @@
     "tests": ["src/test/java/example/orders/OrderServiceTest.java"],
     "testCommits": [2],
     "deployment": false,
-    "screenshots": false
+    "screenshots": false,
+    "diagrams": { "approach": false, "before": false, "deployment": false }
   }
 }

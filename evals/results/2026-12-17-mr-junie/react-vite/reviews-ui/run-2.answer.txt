@@ -1,0 +1,8 @@
+MR description draft created for the product reviews branch.
+### Changes
+- Drafted the MR description with summary, implementation approach, reviewer focus, test evidence, risk, and screenshot guidance.
+- Saved the generated description at `.tars/mr/2026-12-17T14-41-22-shop-310-product-reviews.md`.
+### Verification
+- The MR description generator completed successfully.
+### Notes
+- The commit and branch do not state why the change was needed; the draft describes what it does.

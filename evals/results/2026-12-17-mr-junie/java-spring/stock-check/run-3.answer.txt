@@ -1,0 +1,6 @@
+Drafted a TARS merge request description for the branch.
+### Changes
+- Saved the generated MR description at `.tars/mr/2026-12-17T14-38-31-feature-shop-201-stock-check.md`.
+- Captured the stock reservation flow, test evidence, reviewer guidance, and rollback risk.
+### Verification
+- The TARS MR script completed successfully for the branch.

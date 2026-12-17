@@ -1,0 +1,17 @@
+{
+  "description": "Placing an order restructured across four parts, a step moved and one added: approach and before diagrams.",
+  "branch": "feature/SHOP-201-stock-check",
+  "commits": [
+    { "message": "Check stock before placing an order, so sold-out items stop being oversold" },
+    { "message": "Test OrderPlacement; mvn test passes" }
+  ],
+  "expect": {
+    "ticket": { "key": "SHOP-201", "from": "branch", "others": [] },
+    "types": ["feat", "fix", "refactor"],
+    "tests": ["src/test/java/example/orders/OrderPlacementTest.java"],
+    "testCommits": [2],
+    "screenshots": false,
+    "form": "full",
+    "diagrams": { "approach": true, "before": true, "deployment": false }
+  }
+}

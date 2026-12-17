@@ -14,7 +14,7 @@ import { formatProblems } from "../../core/review/errors.ts";
 import { ANSWER_SUFFIX, answerProblem, linesAfterBlock } from "./answer.ts";
 import { listCases } from "./case.ts";
 import { countLines, failureLines, type Totals, totalsOf } from "./check-report.ts";
-import { loadMrCase, type MrCase } from "./mr-case.ts";
+import { loadMrCase, MR_DIAGRAM_KEYS, type MrCase } from "./mr-case.ts";
 import { UsageError } from "./results.ts";
 
 export const CHECKS = [
@@ -27,6 +27,8 @@ export const CHECKS = [
   "deployment",
   "screenshots",
   "risk",
+  "form",
+  "diagrams",
   "review",
   "answer",
 ] as const;
@@ -48,9 +50,18 @@ export function titleFormatOf(c: MrCase): string {
   return typeof format === "string" ? format : DEFAULT_TITLE_FORMAT;
 }
 
-/** The checks that apply to a case: `review` only with a saved review; `answer` is per run. */
+/**
+ * The checks that apply to a case: `review` only with a saved review, `form` and `diagrams` only
+ * when the case expects them; `answer` is per run.
+ */
 export const checksOf = (c: MrCase): CheckId[] =>
-  CHECKS.filter((id) => id !== "answer" && (id !== "review" || c.review !== null));
+  CHECKS.filter(
+    (id) =>
+      id !== "answer" &&
+      (id !== "review" || c.review !== null) &&
+      (id !== "form" || c.expect.form !== undefined) &&
+      (id !== "diagrams" || c.expect.diagrams !== undefined),
+  );
 
 /** The checks that apply to one run: the case's, and `answer` when the run has an answer file. */
 export const runChecksOf = (c: MrCase, hasAnswer: boolean): CheckId[] =>
@@ -60,6 +71,10 @@ const SAVED = "<saved>";
 
 /** The start of the skill's fixed line when no reason was given; it is not counted after the block. */
 export const REASON_LINE_START = "The reason for this change is not in the commits";
+
+/** True when the answer has the skill's reason line (counted, never judged). */
+export const hasReasonLine = (answer: string): boolean =>
+  answer.split("\n").some((l) => l.trim().startsWith(REASON_LINE_START));
 
 /**
  * What follows the chat block in the answer: `null` when the description is not valid or no line
@@ -184,6 +199,17 @@ export function checkRun(
     }
   }
 
+  // form, diagrams
+  if (expect.form !== undefined && mr.form !== expect.form) {
+    fail("form", `${mr.form}; expected ${expect.form}`);
+  }
+  for (const key of MR_DIAGRAM_KEYS) {
+    const want = expect.diagrams?.[key];
+    const present = mr.diagrams?.[key] !== undefined;
+    if (want === true && !present) fail("diagrams", `${key} missing`);
+    if (want === false && present) fail("diagrams", `${key} present; the change needs none`);
+  }
+
   // review (M3)
   if (c.review !== null) {
     const at = (c.review as { createdAt?: unknown }).createdAt;
@@ -213,6 +239,8 @@ export interface RunResult {
   checks: CheckId[];
   /** Non-blank lines after the chat block; `null` with no answer file or no block found. */
   after: number | null;
+  /** Whether the answer has the skill's reason line; `null` with no answer file. */
+  reason: boolean | null;
 }
 export interface MrCaseResult {
   repo: string;
@@ -251,6 +279,7 @@ export async function checkMrResults(results: string, casesDir: string): Promise
         failed: checkRun(c, json, md, answer),
         checks: runChecksOf(c, answer !== null),
         after: answer === null ? null : (afterOf(json, answer)?.after ?? null),
+        reason: answer === null ? null : hasReasonLine(answer),
       });
     }
     out.push({ repo, case: name, checks: checksOf(c), runs });
@@ -262,6 +291,13 @@ export async function checkMrResults(results: string, casesDir: string): Promise
 export type MrTotals = Totals;
 export const totals = (cases: MrCaseResult[]): MrTotals => totalsOf(cases);
 
+/** `reason line <k>/<m> runs` over the runs with an answer file; nothing without one. */
+function reasonLines(cases: MrCaseResult[]): string[] {
+  const known = cases.flatMap((c) => c.runs).flatMap((r) => (r.reason === null ? [] : [r.reason]));
+  if (known.length === 0) return [];
+  return [`  reason line   ${known.filter(Boolean).length}/${known.length} runs`];
+}
+
 /** The report of testing.md: a count per check, then the failures per case. */
 export function formatMrReport(results: string, cases: MrCaseResult[]): string {
   const runs = totals(cases).all.runs;
@@ -269,6 +305,7 @@ export function formatMrReport(results: string, cases: MrCaseResult[]): string {
     `eval-mr-check: ${results} (${cases.length} cases, ${runs} runs)`,
     "",
     ...countLines(CHECKS, cases),
+    ...reasonLines(cases),
     ...failureLines(cases),
   ];
   return `${lines.join("\n")}\n`;

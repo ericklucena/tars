@@ -1,10 +1,21 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { MR_TYPES, type MrType, RISK_LEVELS, type RiskLevel } from "../../core/mr/types.ts";
+import {
+  MR_FORMS,
+  MR_TYPES,
+  type MrForm,
+  type MrType,
+  RISK_LEVELS,
+  type RiskLevel,
+} from "../../core/mr/types.ts";
 import { formatProblems } from "../../core/review/errors.ts";
 import { validateReview } from "../../core/review/validate.ts";
 import { CaseError } from "./case.ts";
+
+/** The places a description may have a diagram, in the order the checker reports them. */
+export const MR_DIAGRAM_KEYS = ["approach", "before", "deployment"] as const;
+export type MrDiagramKey = (typeof MR_DIAGRAM_KEYS)[number];
 
 /** What a good description of the case's branch looks like (testing.md § MR description evaluation). */
 export interface MrExpect {
@@ -17,6 +28,10 @@ export interface MrExpect {
   deployment?: boolean;
   screenshots?: boolean;
   risk?: RiskLevel;
+  /** The form the script must choose; absent: either. */
+  form?: MrForm;
+  /** Per place: `true` present, `false` absent; a place left out is not judged. */
+  diagrams?: Partial<Record<MrDiagramKey, boolean>>;
 }
 
 export interface MrCase {
@@ -43,6 +58,8 @@ const EXPECT_KEYS = [
   "deployment",
   "screenshots",
   "risk",
+  "form",
+  "diagrams",
 ];
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -74,7 +91,7 @@ function expectOf(raw: unknown, commits: number): MrExpect {
   for (const key of Object.keys(raw)) {
     if (!EXPECT_KEYS.includes(key)) throw new CaseError(`expect: unknown key ${key}`);
   }
-  const { ticket, types, tests, testCommits, deployment, screenshots, risk } = raw;
+  const { ticket, types, tests, testCommits, deployment, screenshots, risk, form, diagrams } = raw;
   let expectTicket: MrExpect["ticket"] = null;
   if (ticket !== null) {
     if (
@@ -114,6 +131,28 @@ function expectOf(raw: unknown, commits: number): MrExpect {
   if (risk !== undefined && !RISK_LEVELS.includes(risk as RiskLevel)) {
     throw new CaseError(`expect.risk: must be one of ${RISK_LEVELS.join(", ")}`);
   }
+  if (form !== undefined && !MR_FORMS.includes(form as MrForm)) {
+    throw new CaseError("expect.form: must be short or full");
+  }
+  if (
+    diagrams !== undefined &&
+    (!isObject(diagrams) ||
+      Object.keys(diagrams).length === 0 ||
+      Object.entries(diagrams).some(
+        ([k, v]) => !(MR_DIAGRAM_KEYS as readonly string[]).includes(k) || typeof v !== "boolean",
+      ))
+  ) {
+    throw new CaseError(
+      "expect.diagrams: must be an object of approach, before and deployment, each true or false",
+    );
+  }
+  const places = diagrams as MrExpect["diagrams"];
+  if (places?.before === true && places.approach === false) {
+    throw new CaseError("expect.diagrams.before: true needs approach not false");
+  }
+  if (places?.deployment === true && deployment !== true) {
+    throw new CaseError("expect.diagrams.deployment: true needs expect.deployment true");
+  }
   const out: MrExpect = {
     ticket: expectTicket,
     types: types as MrType[],
@@ -123,6 +162,8 @@ function expectOf(raw: unknown, commits: number): MrExpect {
   if (deployment !== undefined) out.deployment = deployment as boolean;
   if (screenshots !== undefined) out.screenshots = screenshots as boolean;
   if (risk !== undefined) out.risk = risk as RiskLevel;
+  if (form !== undefined) out.form = form as MrForm;
+  if (places !== undefined) out.diagrams = places;
   return out;
 }
 

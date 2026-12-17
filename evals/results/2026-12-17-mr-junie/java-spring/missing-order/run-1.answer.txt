@@ -1,0 +1,5 @@
+Drafted the merge request description for SHOP-77.
+### Changes
+- Saved the generated description at `.tars/mr/2026-12-17T14-31-18-fix-missing-order.md`.
+### Verification
+- The MR description script completed successfully.

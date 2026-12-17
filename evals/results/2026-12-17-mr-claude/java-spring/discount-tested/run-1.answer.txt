@@ -1,0 +1,9 @@
+Heads-up before the block: the code lookup in `DiscountRepository.java` joins the raw code into the SQL string, which is an injection risk. Fix it before this merges.
+
+**MR description drafted.** feat · SHOP-142 · risk high
+Title: `SHOP-142 feat: Apply discount codes to an order at checkout`
+branch `feature/SHOP-142-discount-codes` against `main` · 4 files, +121 -0
+Full form: Summary, Approach, Reviewer guide, Known issues, How it was tested, Risk and rollback
+Draft: `.tars/mr/2026-12-17T14-29-40-feature-shop-142-discount-codes.md`
+
+The reason for this change is not in the commits, the branch or your note. To add it: /tars-mr-describe <the reason>.

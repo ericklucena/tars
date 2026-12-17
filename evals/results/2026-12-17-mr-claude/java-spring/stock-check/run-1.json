@@ -1,0 +1,310 @@
+{
+  "schemaVersion": "2.3",
+  "tool": {
+    "name": "tars",
+    "version": "0.1.3"
+  },
+  "createdAt": "2026-12-17T14:32:39-06:00",
+  "target": {
+    "kind": "branch",
+    "label": "feature/SHOP-201-stock-check",
+    "branch": "feature/SHOP-201-stock-check",
+    "refs": {
+      "base": "main",
+      "head": "feature/SHOP-201-stock-check",
+      "baseSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "startSha": "51b3adb12ee4af196f326133a6dad9ec8eea4d6f",
+      "headSha": "204239d69e81a3d314024437446f876b1e9aa384"
+    },
+    "files": [
+      {
+        "path": "src/main/java/example/orders/OrderController.java",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 2,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/OrderPlaced.java",
+        "status": "added",
+        "additions": 4,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/OrderPlacement.java",
+        "status": "added",
+        "additions": 34,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/OrderService.java",
+        "status": "modified",
+        "additions": 0,
+        "deletions": 7,
+        "binary": false
+      },
+      {
+        "path": "src/main/java/example/orders/StockService.java",
+        "status": "added",
+        "additions": 28,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/example/orders/OrderPlacementTest.java",
+        "status": "added",
+        "additions": 56,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/test/java/example/orders/OrderServiceTest.java",
+        "status": "modified",
+        "additions": 0,
+        "deletions": 7,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 7,
+      "additions": 126,
+      "deletions": 16
+    }
+  },
+  "ticket": {
+    "key": "SHOP-201",
+    "url": null,
+    "from": "branch",
+    "others": []
+  },
+  "review": null,
+  "form": "full",
+  "title": {
+    "type": "fix",
+    "summary": "Check stock before placing an order",
+    "text": "SHOP-201 fix: Check stock before placing an order"
+  },
+  "summary": "Items that were sold out could still be put into an order and placed, so they were oversold. Placing an order now reserves the stock for every item first, and refuses the order when any item is short, leaving it new.",
+  "approach": "Before, placing an order only set its status to PLACED; nothing looked at stock. Now OrderPlacement runs the placement in one transaction: it reads the order, refuses anything that is not NEW, reserves each item through StockService, then sets the status to PLACED and publishes an OrderPlaced event.\n\nThe reservation is one conditional UPDATE per item, which takes stock only when enough is left. Zero rows changed means the item is sold out or another order took the last of it, so the placement throws and rolls back and the order stays NEW. A check in code followed by a separate update would leave a gap between the two statements, which is why the check sits in the update itself.",
+  "reviewerGuide": {
+    "start": [
+      {
+        "file": "src/main/java/example/orders/OrderPlacement.java",
+        "note": "the order of the steps: state check, stock reservation, then status change, all in one transaction"
+      },
+      {
+        "file": "src/main/java/example/orders/StockService.java",
+        "note": "the conditional UPDATE is what stops two orders taking the same last unit"
+      }
+    ],
+    "skip": [
+      {
+        "file": "src/main/java/example/orders/OrderController.java",
+        "note": "wiring only: the endpoint now calls OrderPlacement"
+      },
+      {
+        "file": "src/main/java/example/orders/OrderPlaced.java",
+        "note": "a plain event record"
+      }
+    ],
+    "focus": [
+      "The stock update and the status change must share one transaction, so a failed reservation leaves the order NEW.",
+      "The returned order is the copy read before the status change, so its status in the response is still NEW, as it was before this change.",
+      "The place method moved from OrderService to OrderPlacement; the old method is gone."
+    ],
+    "questions": [
+      "Is reserving stock at placement enough, or should the stock be checked again when the order is paid?"
+    ]
+  },
+  "knownIssues": [
+    "The SQL in StockService is not tested against a database; the unit tests mock it.",
+    "Nothing in this change listens to the OrderPlaced event yet."
+  ],
+  "diagrams": {
+    "approach": {
+      "kind": "sequence",
+      "title": "Placing an order",
+      "participants": [
+        {
+          "id": "client",
+          "label": "Client",
+          "actor": true
+        },
+        {
+          "id": "ctrl",
+          "label": "OrderController",
+          "source": {
+            "file": "src/main/java/example/orders/OrderController.java"
+          }
+        },
+        {
+          "id": "placement",
+          "label": "OrderPlacement",
+          "source": {
+            "file": "src/main/java/example/orders/OrderPlacement.java"
+          }
+        },
+        {
+          "id": "service",
+          "label": "OrderService"
+        },
+        {
+          "id": "stock",
+          "label": "StockService",
+          "source": {
+            "file": "src/main/java/example/orders/StockService.java"
+          }
+        },
+        {
+          "id": "orders",
+          "label": "OrderRepository"
+        },
+        {
+          "id": "db",
+          "label": "Database"
+        },
+        {
+          "id": "events",
+          "label": "ApplicationEventPublisher"
+        }
+      ],
+      "steps": [
+        {
+          "message": {
+            "from": "client",
+            "to": "ctrl",
+            "text": "POST /orders/{id}/place",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "ctrl",
+            "to": "placement",
+            "text": "place(id)",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "placement",
+            "to": "service",
+            "text": "get(id)",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "service",
+            "to": "placement",
+            "text": "order",
+            "style": "reply"
+          }
+        },
+        {
+          "note": {
+            "over": [
+              "placement"
+            ],
+            "text": "not NEW: throw, nothing changes"
+          }
+        },
+        {
+          "message": {
+            "from": "placement",
+            "to": "stock",
+            "text": "reserve(items)",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "stock",
+            "to": "db",
+            "text": "UPDATE stock ... WHERE available >= qty",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "db",
+            "to": "stock",
+            "text": "rows changed",
+            "style": "reply"
+          }
+        },
+        {
+          "note": {
+            "over": [
+              "stock"
+            ],
+            "text": "0 rows: throw, the placement rolls back"
+          }
+        },
+        {
+          "message": {
+            "from": "placement",
+            "to": "orders",
+            "text": "updateStatus(id, PLACED)",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "orders",
+            "to": "db",
+            "text": "set status PLACED",
+            "style": "call"
+          }
+        },
+        {
+          "message": {
+            "from": "placement",
+            "to": "events",
+            "text": "publishEvent(OrderPlaced)",
+            "style": "async"
+          }
+        },
+        {
+          "message": {
+            "from": "placement",
+            "to": "ctrl",
+            "text": "order",
+            "style": "reply"
+          }
+        },
+        {
+          "message": {
+            "from": "ctrl",
+            "to": "client",
+            "text": "order",
+            "style": "reply"
+          }
+        }
+      ]
+    }
+  },
+  "testing": {
+    "evidence": [
+      {
+        "kind": "test-file",
+        "file": "src/test/java/example/orders/OrderPlacementTest.java",
+        "note": "a new order is placed, a placed order is refused, an out-of-stock order stays NEW"
+      },
+      {
+        "kind": "commit",
+        "sha": "204239d69e81a3d314024437446f876b1e9aa384",
+        "subject": "Test OrderPlacement; mvn test passes",
+        "note": "adds the OrderPlacement tests and records a passing mvn test run"
+      }
+    ]
+  },
+  "risk": {
+    "level": "medium",
+    "reason": "It is the path every order placement takes, and it now refuses orders it used to accept.",
+    "rollback": "Revert the merge. Stock reserved by orders placed while it was live is not given back by the revert."
+  },
+  "warnings": []
+}

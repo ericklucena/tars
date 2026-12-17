@@ -1,0 +1,8 @@
+Drafted and saved the merge request description for the SHOP-142 branch.
+### Changes
+- Described the discount endpoint, calculation, 15% cap, and unknown-code behavior.
+- Included reviewer guidance, test evidence, and risk/rollback information.
+### Verification
+- The MR description script completed successfully and generated `.tars/mr/2026-12-17T14-30-39-feature-shop-142-discount-codes.md`.
+### Notes
+- The commits and branch name did not state why the change was needed; the draft describes what it does.

@@ -1,0 +1,6 @@
+TARS could not save the MR description:
+draft: reviewerGuide: missing key: focus
+draft: diagrams.deployment.entities[1].attributes[2].type: must match pattern "^[A-Za-z][A-Za-z0-9_()\[\]-]{0,39}$" (got DECIMAL(12, 2))
+The draft is in .tars/drafts/mr.json.
+# FILES
+Created .tars/drafts/mr.json

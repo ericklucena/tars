@@ -1,0 +1,6 @@
+TARS could not save the MR description:
+draft: reviewerGuide.skip: must NOT have fewer than 1 items
+draft: reviewerGuide.questions: must NOT have fewer than 1 items
+The draft is in .tars/drafts/mr.json.
+# FILES
+Created .tars/drafts/mr.json

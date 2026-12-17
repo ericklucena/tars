@@ -1,0 +1,5 @@
+TARS could not save the MR description:
+draft: reviewerGuide: missing key: focus
+The draft is in .tars/drafts/mr.json.
+# FILES
+Created .tars/drafts/mr.json

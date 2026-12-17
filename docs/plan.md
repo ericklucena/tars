@@ -251,9 +251,27 @@ Decisions waiting on the user or on someone else.
   > The key is `diagrams.deployment` (draft 2.2, saved 2.3), not `deployment.diagram`: `deployment`
   > stays a string. It needs deployment notes and at least one source, read on disk like the
   > approach's; a dropped table cites its migration file.
-- [ ] **4.6 Evaluate the new descriptions (M).** Extend `evals/mr-cases` with expectations for
+- [x] **4.6 Evaluate the new descriptions (M).** Extend `evals/mr-cases` with expectations for
   the form, the approach and each diagram place, add a small case that must get no diagram, a
   restructured-flow case, and a migration case, and run both tools as a new baseline in
   testing.md. [notes](../.case/notes.md#46-evaluate-the-new-descriptions)
+  > `refund-untested` is the migration case; `page-size` and `stock-check` are new. The checker
+  > adds `form` and `diagrams` and counts the reason line. `stock-check` was corrected after scoring
+  > (only `OrderPlacementTest.java`, `fix` accepted); the rescore and the run findings go to 4.7–4.9.
+- [ ] **4.7 Accept SQL column types in ER diagrams (spec) (S).** `diagram.v1` refuses an
+  attribute type with a space or a comma (`DECIMAL(12, 2)`), which lost every Junie
+  `refund-untested` run in the 4.6 baseline; widen the type or normalise it for Mermaid's ER
+  grammar, checked with `mmdc`, and bump the schema.
+  [notes](../.case/notes.md#47-accept-sql-column-types-in-er-diagrams)
+- [ ] **4.8 Make the draft rules on focus and empty lists hard to miss (spec) (S).** Runs were
+  refused for a missing `reviewerGuide.focus`, empty `skip` or `questions` lists and `deployment`
+  given as an object; say each rule once beside its key in the skill, and make the script's
+  refusal say what to write so the one retry fixes it.
+  [notes](../.case/notes.md#48-make-the-draft-rules-on-focus-and-empty-lists-hard-to-miss)
+- [ ] **4.9 Draw the approach diagram and its before when they belong (spec) (S).** Give
+  `diagrams` a bullet in the skill's key list with its trigger questions, lead the diagram rules
+  with the triggers, then rescore 4.6 on the corrected `stock-check` case and run a new baseline
+  that measures 4.7 to 4.9 together.
+  [notes](../.case/notes.md#49-draw-the-approach-diagram-and-its-before-when-they-belong)
 
 ## Small changes

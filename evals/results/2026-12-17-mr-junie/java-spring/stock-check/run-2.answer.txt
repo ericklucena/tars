@@ -1,0 +1,6 @@
+Drafted the merge request description for the current branch.
+### Changes
+- Created and validated the TARS MR description.
+- Saved the rendered description at `.tars/mr/2026-12-17T14-37-52-feature-shop-201-stock-check.md`.
+### Verification
+- The TARS MR script completed successfully and reported 7 changed files.

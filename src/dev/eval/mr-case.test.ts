@@ -45,6 +45,26 @@ test("a valid case loads with its defaults", async () => {
   assert.equal(c.review, null);
 });
 
+test("form and diagrams are read when present", async () => {
+  const c = await loadMrCase(
+    await make(
+      withExpect({
+        form: "short",
+        deployment: true,
+        diagrams: { approach: false, deployment: true },
+      }),
+    ),
+    "r",
+    "c",
+  );
+  assert.equal(c.expect.form, "short");
+  assert.deepEqual(c.expect.diagrams, { approach: false, deployment: true });
+  // diagrams without form
+  const d = await loadMrCase(await make(withExpect({ diagrams: { before: false } })), "r", "c");
+  assert.ok(!("form" in d.expect));
+  assert.deepEqual(d.expect.diagrams, { before: false });
+});
+
 test("the config and a valid review are read", async () => {
   const root = await make(VALID);
   await writeFile(join(root, "r", "c", "config.yml"), "mr:\n  titleFormat: x\n");
@@ -80,6 +100,18 @@ test("a case that is not well formed is refused", async () => {
   await refuses(withExpect({ testCommits: [3] }), /expect\.testCommits/);
   await refuses(withExpect({ risk: "huge" }), /expect\.risk/);
   await refuses(withExpect({ deployment: "yes" }), /expect\.deployment/);
+  await refuses(withExpect({ form: "medium" }), /expect\.form: must be short or full/);
+  for (const diagrams of [[], {}, { after: true }, { approach: "yes" }]) {
+    await refuses(withExpect({ diagrams }), /expect\.diagrams: must be an object/);
+  }
+  await refuses(
+    withExpect({ diagrams: { approach: false, before: true } }),
+    /expect\.diagrams\.before: true needs approach not false/,
+  );
+  await refuses(
+    withExpect({ diagrams: { deployment: true } }),
+    /expect\.diagrams\.deployment: true needs expect\.deployment true/,
+  );
   await refuses(VALID, /not a valid review/, { review: { schemaVersion: "1.0" } });
 });
 

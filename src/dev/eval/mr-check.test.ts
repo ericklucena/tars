@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { er, sequence } from "../../core/mr/diagram-data.ts";
 import { renderMrChat } from "../../core/mr/render/chat.ts";
 import type { MrDescription } from "../../core/mr/types.ts";
-import { checkRun, checksOf, formatMrReport, NO_EVIDENCE, titleFormatOf } from "./mr-check.ts";
+import {
+  checkRun,
+  checksOf,
+  formatMrReport,
+  hasReasonLine,
+  NO_EVIDENCE,
+  titleFormatOf,
+} from "./mr-check.ts";
 import { mrCase, passingRun } from "./mr-fixtures.ts";
 
 const names = (
@@ -294,8 +302,8 @@ test("the report counts each check and lists the failures", () => {
       case: "c",
       checks: checksOf(c),
       runs: [
-        { file: "run-1.json", failed: good, checks: checksOf(c), after: null },
-        { file: "run-2.json", failed: bad, checks: checksOf(c), after: null },
+        { file: "run-1.json", failed: good, checks: checksOf(c), after: null, reason: null },
+        { file: "run-2.json", failed: bad, checks: checksOf(c), after: null, reason: null },
       ],
     },
   ]);
@@ -370,6 +378,7 @@ test("answer: the report counts runs with text after the block", () => {
     failed: [],
     checks: checksOf(c),
     after,
+    reason: null,
   });
   const none = formatMrReport("out", [
     { repo: "r", case: "c", checks: checksOf(c), runs: [run("run-1.json", null)] },
@@ -389,4 +398,72 @@ test("answer: the report counts runs with text after the block", () => {
     },
   ]);
   assert.match(some, /text after the block {3}2\/3 runs \(more than one line: 1\)/);
+});
+
+const withExpect = (over: object) => mrCase({ expect: { ...mrCase().expect, ...over } });
+
+test("form: only when the case expects one", () => {
+  assert.ok(!checksOf(mrCase()).includes("form"));
+  assert.deepEqual(names(withExpect({ form: "full" })), []);
+  assert.deepEqual(names(withExpect({ form: "short" })), [
+    { check: "form", problem: "full; expected short" },
+  ]);
+  const short = (mr: MrDescription) => {
+    mr.form = "short";
+  };
+  assert.deepEqual(names(withExpect({ form: "short" }), short), []);
+});
+
+test("diagrams: each place present, absent or not judged, in order", () => {
+  assert.ok(!checksOf(mrCase()).includes("diagrams"));
+  const drawn = (mr: MrDescription) => {
+    mr.diagrams = { approach: sequence() };
+  };
+  assert.deepEqual(names(withExpect({ diagrams: { approach: true } }), drawn), []);
+  assert.deepEqual(names(withExpect({ diagrams: { approach: false } }), drawn), [
+    { check: "diagrams", problem: "approach present; the change needs none" },
+  ]);
+  assert.deepEqual(names(withExpect({ diagrams: { approach: true, deployment: true } })), [
+    { check: "diagrams", problem: "approach missing" },
+    { check: "diagrams", problem: "deployment missing" },
+  ]);
+  // a place left out is not judged
+  assert.deepEqual(names(withExpect({ diagrams: { before: false } }), drawn), []);
+  const migration = (mr: MrDescription) => {
+    mr.deployment = "Run it.";
+    mr.diagrams = { deployment: er() };
+  };
+  assert.deepEqual(
+    names(withExpect({ deployment: true, diagrams: { deployment: true } }), migration),
+    [],
+  );
+});
+
+test("form and diagrams fail with every check on an invalid run", () => {
+  const c = withExpect({ form: "full", diagrams: { approach: false } });
+  const f = checkRun(c, { nope: true }, "x");
+  assert.ok(f.some((x) => x.check === "form" && x.problem === "not a valid description"));
+  assert.ok(f.some((x) => x.check === "diagrams" && x.problem === "not a valid description"));
+});
+
+test("the reason line: found in the answer, counted in the report", () => {
+  const reason =
+    "The reason for this change is not in the commits, the branch or your note. To add it: /tars-mr-describe <the reason>.";
+  assert.equal(hasReasonLine(`block\n  ${reason}`), true);
+  assert.equal(hasReasonLine("block\nOne line."), false);
+  const c = mrCase();
+  const run = (file: string, reason: boolean | null) => ({
+    file,
+    failed: [],
+    checks: checksOf(c),
+    after: reason === null ? null : 0,
+    reason,
+  });
+  const report = (...runs: ReturnType<typeof run>[]) =>
+    formatMrReport("out", [{ repo: "r", case: "c", checks: checksOf(c), runs }]);
+  assert.match(
+    report(run("run-1.json", true), run("run-2.json", false), run("run-3.json", null)),
+    /\n {2}reason line {3}1\/2 runs\n/,
+  );
+  assert.doesNotMatch(report(run("run-1.json", null)), /reason line/);
 });
