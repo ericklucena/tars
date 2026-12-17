@@ -266,11 +266,14 @@ Decisions waiting on the user or on someone else.
   > The schema (1.1) takes the type as the code writes it, at most 60 characters; `erType` writes a
   > form Mermaid parses (spaces dropped or `_`, `<` `>` as `~`). The comma, dot, `~` and final `?`
   > rest on a check with `mmdc` 12.2.0, not on Mermaid's documentation.
-- [ ] **4.8 Make the draft rules on focus and empty lists hard to miss (spec) (S).** Runs were
+- [x] **4.8 Make the draft rules on focus and empty lists hard to miss (spec) (S).** Runs were
   refused for a missing `reviewerGuide.focus`, empty `skip` or `questions` lists and `deployment`
   given as an object; say each rule once beside its key in the skill, and make the script's
   refusal say what to write so the one retry fixes it.
   [notes](../.case/notes.md#48-make-the-draft-rules-on-focus-and-empty-lists-hard-to-miss)
+  > The skill now lists the keys every draft has, small changes included, with `focus` and
+  > `evidence` as `[]` when empty. Refusals of those keys, of `null` and of empty optional lists say
+  > what to write; the script still accepts none of these forms itself.
 - [ ] **4.9 Draw the approach diagram and its before when they belong (spec) (S).** Give
   `diagrams` a bullet in the skill's key list with its trigger questions, lead the diagram rules
   with the triggers, then rescore 4.6 on the corrected `stock-check` case and run a new baseline

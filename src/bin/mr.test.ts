@@ -230,6 +230,26 @@ test("schema problems and text that is not JSON are exit 1 too", () => {
   assert.ok(existsSync(join(dir, DRAFT)));
 });
 
+test("a draft without a reviewer guide: the refusal says what to write, and that saves", () => {
+  const { dir, testsSha } = repo();
+  const { reviewerGuide: _guide, ...noGuide } = draft(testsSha);
+  write(dir, noGuide);
+  const bad = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(bad.status, 1);
+  assert.ok(
+    bad.stderr.includes(
+      'draft: missing key: reviewerGuide; every draft has one, a small change too: "reviewerGuide": { "start": [{ "file": "<changed file>", "note": "<what to look at>" }], "focus": [] }\n',
+    ),
+    bad.stderr,
+  );
+  write(dir, {
+    ...noGuide,
+    reviewerGuide: { start: [{ file: "src/app.ts", note: "the change" }], focus: [] },
+  });
+  const ok = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(ok.status, 0, ok.stderr);
+});
+
 test("an approach diagram: checked against the project and rendered as Mermaid", () => {
   const { dir, testsSha } = repo();
   const diagram = (file: string) => ({

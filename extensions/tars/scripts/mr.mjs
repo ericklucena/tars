@@ -18448,9 +18448,72 @@ function diagramProblems(value) {
     }));
   });
 }
+var OPTIONAL = [
+  "changes",
+  "knownIssues",
+  "diagrams",
+  "deployment",
+  "screenshots",
+  "reviewerGuide.skip",
+  "reviewerGuide.questions",
+  "testing.notes"
+];
+var OPTIONAL_LISTS = [
+  "changes",
+  "knownIssues",
+  "screenshots",
+  "reviewerGuide.skip",
+  "reviewerGuide.questions"
+];
+function valueAt(value, path) {
+  let at2 = value;
+  for (const key of path.split(".")) {
+    if (!isObject(at2)) return void 0;
+    at2 = at2[key];
+  }
+  return at2;
+}
+function hinted(p, value) {
+  const { path, message: message2 } = p;
+  const add = (hint) => ({ path, message: `${message2}; ${hint}` });
+  if (path === "" && message2 === "missing key: reviewerGuide") {
+    return add(
+      'every draft has one, a small change too: "reviewerGuide": { "start": [{ "file": "<changed file>", "note": "<what to look at>" }], "focus": [] }'
+    );
+  }
+  if (path === "" && message2 === "missing key: testing") {
+    return add('every draft has one: "testing": { "evidence": [] } when there is no evidence');
+  }
+  if (path === "reviewerGuide" && message2 === "missing key: focus") {
+    return add('write "focus": [] when nothing needs pointing at');
+  }
+  if (path === "testing" && message2 === "missing key: evidence") {
+    return add('write "evidence": [] when there is none');
+  }
+  const v = path === "" ? void 0 : valueAt(value, path);
+  if (OPTIONAL.includes(path) && v === null) {
+    return { path, message: "null; leave the key out when it does not apply" };
+  }
+  if (OPTIONAL_LISTS.includes(path) && Array.isArray(v) && v.length === 0) {
+    return { path, message: "an empty list; leave the key out when there is nothing to list" };
+  }
+  if (path === "deployment" && typeof v !== "string") {
+    return {
+      path,
+      message: "must be one Markdown string; write several steps as a list inside it"
+    };
+  }
+  if (path === "diagrams" && isObject(v) && Object.keys(v).length === 0) {
+    return add("leave the key out when there is no diagram");
+  }
+  return p;
+}
+function withHints(problems, value) {
+  return problems.map((p) => hinted(p, value));
+}
 function validateMrDraft(value) {
   const own = draft2(value) ? [] : schemaProblems(draft2.errors ?? []);
-  return [...own, ...diagramProblems(value)];
+  return withHints([...own, ...diagramProblems(value)], value);
 }
 function validateMr(value) {
   const own = mr(value) ? [] : schemaProblems(mr.errors ?? []);

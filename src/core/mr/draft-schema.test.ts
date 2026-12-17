@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { component, er, sequence } from "./diagram-data.ts";
 import { draft } from "./test-data.ts";
-import { validateMrDraft } from "./validate.ts";
+import { validateMr, validateMrDraft } from "./validate.ts";
 
 // biome-ignore lint/suspicious/noExplicitAny: documents are edited by path
 type Json = Record<string, any>;
@@ -198,6 +198,111 @@ test("a deployment diagram alone validates, and one that breaks the diagram sche
     found.every((p) => p.startsWith("diagrams.deployment")),
     found.join("\n"),
   );
+});
+
+test("hints: a missing reviewerGuide, testing, focus or evidence says what to write (4.8)", () => {
+  const with_ = (change: (d: Json) => void) => {
+    const d = structuredClone(draft()) as Json;
+    change(d);
+    return problems(d);
+  };
+  assert.deepEqual(
+    with_((d) => {
+      delete d.reviewerGuide;
+    }),
+    [
+      ': missing key: reviewerGuide; every draft has one, a small change too: "reviewerGuide": { "start": [{ "file": "<changed file>", "note": "<what to look at>" }], "focus": [] }',
+    ],
+  );
+  assert.deepEqual(
+    with_((d) => {
+      delete d.testing;
+    }),
+    [
+      ': missing key: testing; every draft has one: "testing": { "evidence": [] } when there is no evidence',
+    ],
+  );
+  assert.deepEqual(
+    with_((d) => {
+      delete d.reviewerGuide.focus;
+    }),
+    ['reviewerGuide: missing key: focus; write "focus": [] when nothing needs pointing at'],
+  );
+  assert.deepEqual(
+    with_((d) => {
+      delete d.testing.evidence;
+    }),
+    ['testing: missing key: evidence; write "evidence": [] when there is none'],
+  );
+});
+
+test("hints: an optional list left empty, an optional key set to null", () => {
+  const with_ = (change: (d: Json) => void) => {
+    const d = structuredClone(draft()) as Json;
+    change(d);
+    return problems(d);
+  };
+  const empty = "an empty list; leave the key out when there is nothing to list";
+  for (const path of [
+    "reviewerGuide.skip",
+    "reviewerGuide.questions",
+    "knownIssues",
+    "changes",
+    "screenshots",
+  ]) {
+    const got = with_((d) => {
+      const [a, b] = path.split(".") as [string, string | undefined];
+      if (b === undefined) d[a] = [];
+      else d[a][b] = [];
+    });
+    assert.deepEqual(got, [`${path}: ${empty}`], path);
+  }
+  for (const key of ["knownIssues", "deployment", "diagrams"]) {
+    assert.deepEqual(
+      with_((d) => {
+        d[key] = null;
+      }),
+      [`${key}: null; leave the key out when it does not apply`],
+      key,
+    );
+  }
+  for (const value of [{ steps: [] }, ["a"]]) {
+    assert.deepEqual(
+      with_((d) => {
+        d.deployment = value;
+      }),
+      ["deployment: must be one Markdown string; write several steps as a list inside it"],
+    );
+  }
+  assert.deepEqual(
+    with_((d) => {
+      d.diagrams = {};
+    }),
+    ["diagrams: must NOT have fewer than 1 properties; leave the key out when there is no diagram"],
+  );
+});
+
+test("hints: other problems are as they were, in order", () => {
+  const d = structuredClone(draft()) as Json;
+  delete d.title;
+  d.extra = 1;
+  d.risk.level = "huge";
+  d.reviewerGuide.start = [];
+  d.knownIssues = [];
+  assert.deepEqual(problems(d), [
+    ": missing key: title",
+    ": unknown key: extra",
+    "reviewerGuide.start: must NOT have fewer than 1 items",
+    "knownIssues: an empty list; leave the key out when there is nothing to list",
+    "risk.level: must be one of low, medium, high (got huge)",
+  ]);
+});
+
+test("hints: the saved description gets none", () => {
+  const saved = JSON.parse(readFileSync("src/core/mr/vectors/full.json", "utf8")) as Json;
+  saved.knownIssues = [];
+  const found = validateMr(saved).map((p) => `${p.path}: ${p.message}`);
+  assert.deepEqual(found, ["knownIssues: must NOT have fewer than 1 items"]);
 });
 
 test("a draft without changes validates", () => {

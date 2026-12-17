@@ -1268,7 +1268,9 @@ are required; `changes`, `knownIssues`, `diagrams`, `deployment` and `screenshot
 when they do not apply. The
 definitions are the saved schema's (a test keeps them equal), except that `title` has no `text`,
 and a `commit` evidence item has no `subject` and names its commit by a `sha` prefix of 7 to 40
-lower-case hex characters, so the model need not copy 40.
+lower-case hex characters, so the model need not copy 40. Every draft has `reviewerGuide.focus`
+and `testing.evidence`, `[]` when empty, the short form's too; an optional key that does not apply
+is left out, never written as `[]`, `{}` or `null`.
 
 **Checks the schema cannot make** (`checkMrDraft`), one `draft: <path>: <problem>` line each:
 
@@ -1285,6 +1287,26 @@ lower-case hex characters, so the model need not copy 40.
 | a `commit` item's `sha` is the prefix of exactly one commit of the target; a working tree has none | `<path>: not a commit of the target: <sha>` (with ` (the working tree has no commits)`), `<path>: matches several commits of the target: <sha>` |
 | no text field is a placeholder: trimmed, one final `.` dropped, case ignored, it is not `n/a`, `na`, `none`, `not applicable`, `tbd` or `-` (M1) | `<path>: leave the section out instead of writing "<text>"` |
 | the built title, key included, is at most 200 characters | `title.summary: the title is <n> characters with the key; the limit is 200` |
+
+**Hints** (4.8, `withHints` in `src/core/mr/validate.ts`, applied by `validateMrDraft` only, never
+to a saved description). A refused draft gets one retry, so these schema problems say what to
+write; each line keeps its `draft: <path>: ` start, the first matching row wins, and any other
+problem is as the schema gives it:
+
+| Problem | Line |
+|---|---|
+| no `reviewerGuide` | `draft: missing key: reviewerGuide; every draft has one, a small change too: "reviewerGuide": { "start": [{ "file": "<changed file>", "note": "<what to look at>" }], "focus": [] }` |
+| no `testing` | `draft: missing key: testing; every draft has one: "testing": { "evidence": [] } when there is no evidence` |
+| no `reviewerGuide.focus` | `draft: reviewerGuide: missing key: focus; write "focus": [] when nothing needs pointing at` |
+| no `testing.evidence` | `draft: testing: missing key: evidence; write "evidence": [] when there is none` |
+| `null` for an optional key (`changes`, `knownIssues`, `diagrams`, `deployment`, `screenshots`, `reviewerGuide.skip`, `reviewerGuide.questions`, `testing.notes`) | `draft: <path>: null; leave the key out when it does not apply` |
+| `[]` for an optional list (`changes`, `knownIssues`, `screenshots`, `reviewerGuide.skip`, `reviewerGuide.questions`) | `draft: <path>: an empty list; leave the key out when there is nothing to list` |
+| `deployment` not a string | `draft: deployment: must be one Markdown string; write several steps as a list inside it` |
+| `diagrams: {}` | the schema's problem, then `; leave the key out when there is no diagram` |
+
+They come from the 4.6 runs, where a small change's first draft often left out `reviewerGuide` or
+`testing` and the retry put them back without `focus` or with empty lists. The script does not
+accept the harmless forms itself: that would hide what the evaluation measures.
 
 **Diagram sources** (`checkMrSources(draft, target, root)` in `src/core/mr/sources.ts`, run by the
 `mr` script once `checkMrDraft` passes, its problems reported the same way). The approach's diagram

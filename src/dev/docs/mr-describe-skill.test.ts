@@ -65,6 +65,17 @@ test("the skill says when to draw, and names every diagram key", () => {
   assert.match(flat(skill), /Most descriptions have none\./);
 });
 
+test("the skill names the keys every draft has, and how to leave the others out (4.8)", () => {
+  for (const text of [
+    "Every draft has",
+    "`focus` and `evidence` are `[]`",
+    "never write it as `[]`, `{}` or `null`",
+    "one Markdown string, with several steps as a list inside it",
+  ]) {
+    assert.ok(flat(skill).includes(text), text);
+  }
+});
+
 test("the skill's name is its folder's", () => {
   assert.equal(/^name: (.+)$/m.exec(skill)?.[1], "tars-mr-describe");
 });

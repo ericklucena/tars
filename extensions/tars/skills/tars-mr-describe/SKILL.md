@@ -86,8 +86,11 @@ tasks. After the summary and the approach they can say why the change exists and
 - Write about behaviour, not symbols: name a file or function only where the reader needs it to
   find their way. No file-by-file lists, and do not restate the diff.
 - One idea per paragraph, in plain words.
-- A small change gets a short description (summary, testing, risk): leave out the optional keys
-  unless they matter, since any of them gives the full form.
+- **Every draft has** `title`, `summary`, `approach`, `reviewerGuide` with `start` and `focus`,
+  `testing` with `evidence`, and `risk`, a small change too. `focus` and `evidence` are `[]`
+  when there is nothing to put in them. Every other key is optional: leave it **out** when it
+  does not apply, never write it as `[]`, `{}` or `null`. Any of them gives the full form, so a
+  small change keeps them out unless they matter.
 
 **A diagram, rarely.** Most descriptions have none. Add `diagrams.approach` only when a picture
 says what prose cannot: a `sequence` when a request or call path changes across three or more
@@ -159,8 +162,8 @@ out**, never written as `N/A`, `none` or `TBD`: the script refuses those.
 - **`reviewerGuide.start`:** one to five changed files, in the order to read them; each note says
   what to look at there, not what the file is.
   **`skip`:** up to ten changed files a reviewer can skip (built bundles, generated files,
-  wiring), each with why; never a `start` file. **`focus`:** up to five one-line points on what
-  deserves attention. **`questions`:** up to three one-line decisions the author would want a
+  wiring), each with why; never a `start` file. **`focus`:** always present: up to five one-line
+  points on what deserves attention, `[]` when nothing does. **`questions`:** up to three one-line decisions the author would want a
   second opinion on, from the change's design, never from a review.
   When a review was read, each of its **blockers and majors** becomes one focus point about the
   code: where to look and what to check. Write it as a point about the code, without counts,
@@ -178,8 +181,9 @@ out**, never written as `N/A`, `none` or `TBD`: the script refuses those.
 - **`risk`:** `low`, `medium` or `high`, why, and how to undo the change. At least `medium` when a
   review has an open major, `high` when it has an open blocker.
 - **`deployment`:** only for migrations, configuration, environment variables or infrastructure
-  the change needs. With a migration, see **A diagram of a migration**. **`screenshots`:** only
-  when user-facing UI files changed: one line each on what to capture.
+  the change needs: one Markdown string, with several steps as a list inside it. With a
+  migration, see **A diagram of a migration**. **`screenshots`:** only when user-facing UI files
+  changed: one line each on what to capture.
 
 ## 5. Save it
 
