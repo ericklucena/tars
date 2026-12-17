@@ -211,4 +211,37 @@ Decisions waiting on the user or on someone else.
   and MR description drafts are usable after 3.4. Recommendation: start the author's own use
   after 3.4 and keep the teammate pilot for after slice 4.
 
+## Slice 4: MR descriptions for people
+
+- [x] **4.1 Approach, questions and known issues in the MR schema (spec) (M).** A new major
+  version of `mr-draft` and `mr` adds a required `approach` (prose: before, after, the key
+  decision), reviewer `questions`, `knownIssues` and a reading-order `start`, and makes `changes`
+  optional; the types, checks and vectors follow, and M1 is rewritten.
+  [notes](../.case/notes.md#41-approach-questions-and-known-issues-in-the-mr-schema)
+  > Schemas moved to v2 (2.0) and v1 was deleted. Questions live in the reviewer guide, and skip
+  > entries carry a note. The Ticket section stays until 4.2. The roadmap still calls GitLab
+  > "Slice 4"; renumbering it was left out of this step.
+- [ ] **4.2 Render a description sized to the change (spec) (M).** The Markdown and chat renderers
+  write the new sections and choose a short form for small changes: summary, testing and one line
+  of risk, the ticket inline, with no empty Ticket section and `changes` folded into `<details>`
+  when present. [notes](../.case/notes.md#42-render-a-description-sized-to-the-change)
+- [ ] **4.3 The skill writes for a reader and asks for the reason (spec) (M).** Rewrite
+  `tars-mr-describe` around the reader: who reads it, a realistic example, the approach and
+  questions, and one question to the author when the commits and note give no reason, with a
+  fixed chat line when it cannot ask. README and the skill's document test follow.
+  [notes](../.case/notes.md#43-the-skill-writes-for-a-reader-and-asks-for-the-reason)
+- [ ] **4.4 An optional diagram in the approach, and its before (spec) (M).** An optional
+  `approach.diagram` embeds a `diagram.v1` definition (`sequence` or `component`), and
+  `approach.before`, only with it and of the same kind, renders the pair as Before / After; both
+  are validated and file-checked as explanations do, and allowed only in the full form.
+  [notes](../.case/notes.md#44-an-optional-diagram-in-the-approach-and-its-before)
+- [ ] **4.5 An optional ER diagram for migrations (spec) (S).** An optional
+  `deployment.diagram`, `er` only, shows the tables and relations a migration changes, in
+  Migrations and deployment.
+  [notes](../.case/notes.md#45-an-optional-er-diagram-for-migrations)
+- [ ] **4.6 Evaluate the new descriptions (M).** Extend `evals/mr-cases` with expectations for
+  the form, the approach and each diagram place, add a small case that must get no diagram, a
+  restructured-flow case, and a migration case, and run both tools as a new baseline in
+  testing.md. [notes](../.case/notes.md#46-evaluate-the-new-descriptions)
+
 ## Small changes

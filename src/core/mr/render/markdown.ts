@@ -33,21 +33,29 @@ export function renderMrMarkdown(mr: MrDescription): string {
 
   add("Summary", mr.summary);
   add("Ticket", ticketSection(mr.ticket));
-  add(
-    "Changes",
-    mr.changes
-      .map((g) => [`**${escapeText(g.area)}**`, ...g.items.map((i) => `- ${i}`)].join("\n"))
-      .join("\n\n"),
-  );
+  add("Approach", mr.approach);
+  if (mr.changes !== undefined) {
+    add(
+      "Changes",
+      mr.changes
+        .map((g) => [`**${escapeText(g.area)}**`, ...g.items.map((i) => `- ${i}`)].join("\n"))
+        .join("\n\n"),
+    );
+  }
 
-  const guide = [
-    "Start with:",
-    ...mr.reviewerGuide.start.map((s) => `- ${code(s.file)}: ${s.note}`),
-  ];
-  if (mr.reviewerGuide.focus.length > 0) {
-    guide.push("", "What matters:", ...mr.reviewerGuide.focus.map((f) => `- ${f}`));
+  const { start, skip, focus, questions } = mr.reviewerGuide;
+  const guide = ["Start with:", ...start.map((s) => `- ${code(s.file)}: ${s.note}`)];
+  if (skip !== undefined) {
+    guide.push("", "Can be skipped:", ...skip.map((s) => `- ${code(s.file)}: ${s.note}`));
+  }
+  if (focus.length > 0) guide.push("", "What matters:", ...focus.map((f) => `- ${f}`));
+  if (questions !== undefined) {
+    guide.push("", "Questions for the reviewer:", ...questions.map((q) => `- ${q}`));
   }
   add("Reviewer guide", guide.join("\n"));
+  if (mr.knownIssues !== undefined) {
+    add("Known issues", mr.knownIssues.map((k) => `- ${k}`).join("\n"));
+  }
 
   const { evidence, notes } = mr.testing;
   const tested: string[] =

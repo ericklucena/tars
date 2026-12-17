@@ -6,10 +6,9 @@ The README named the wrong command.
 
 No ticket key found in the branch name or the commits.
 
-## Changes
+## Approach
 
-**Docs**
-- Corrected the install command.
+The README now names `npm run check`, the command the scripts actually define.
 
 ## Reviewer guide
 

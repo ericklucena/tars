@@ -21,8 +21,10 @@ export type DraftEvidence =
 export interface MrDraft {
   title: { type: MrType; summary: string };
   summary: string;
-  changes: ChangeGroup[];
+  approach: string;
+  changes?: ChangeGroup[];
   reviewerGuide: ReviewerGuide;
+  knownIssues?: string[];
   testing: { evidence: DraftEvidence[]; notes?: string };
   risk: Risk;
   deployment?: string;
@@ -66,8 +68,10 @@ export function buildMr(opts: {
       text: buildTitle(opts.titleFormat, { key: ticket?.key ?? null, ...draft.title }),
     },
     summary: draft.summary,
-    changes: draft.changes,
+    approach: draft.approach,
+    ...(draft.changes === undefined ? {} : { changes: draft.changes }),
     reviewerGuide: draft.reviewerGuide,
+    ...(draft.knownIssues === undefined ? {} : { knownIssues: draft.knownIssues }),
     testing: {
       evidence: draft.testing.evidence.map((e) => expand(e, target)),
       ...(notes === undefined ? {} : { notes }),

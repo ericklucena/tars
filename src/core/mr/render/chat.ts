@@ -7,14 +7,11 @@ export const CHAT_WARNINGS = 3;
 
 /** The sections of the saved Markdown, as the chat block names them. */
 function sections(mr: MrDescription): string[] {
-  const out = [
-    "Summary",
-    "Ticket",
-    `Changes (${plural(mr.changes.length, "area")})`,
-    "Reviewer guide",
-    "How it was tested",
-    "Risk and rollback",
-  ];
+  const out = ["Summary", "Ticket", "Approach"];
+  if (mr.changes !== undefined) out.push(`Changes (${plural(mr.changes.length, "area")})`);
+  out.push("Reviewer guide");
+  if (mr.knownIssues !== undefined) out.push("Known issues");
+  out.push("How it was tested", "Risk and rollback");
   if (mr.deployment !== undefined) out.push("Migrations and deployment");
   if (mr.screenshots !== undefined) out.push("Screenshots");
   return out;

@@ -15768,7 +15768,7 @@ function buildTitle(format, parts) {
 }
 
 // src/core/mr/types.ts
-var MR_SCHEMA_VERSION = "1.1";
+var MR_SCHEMA_VERSION = "2.0";
 
 // src/core/mr/draft.ts
 function commitsByPrefix(target, prefix) {
@@ -15796,8 +15796,10 @@ function buildMr(opts) {
       text: buildTitle(opts.titleFormat, { key: ticket?.key ?? null, ...draft2.title })
     },
     summary: draft2.summary,
-    changes: draft2.changes,
+    approach: draft2.approach,
+    ...draft2.changes === void 0 ? {} : { changes: draft2.changes },
     reviewerGuide: draft2.reviewerGuide,
+    ...draft2.knownIssues === void 0 ? {} : { knownIssues: draft2.knownIssues },
     testing: {
       evidence: draft2.testing.evidence.map((e) => expand(e, target)),
       ...notes === void 0 ? {} : { notes }
@@ -15820,16 +15822,24 @@ function isPlaceholder(text) {
 function texts(d) {
   const out = [
     ["title.summary", d.title.summary],
-    ["summary", d.summary]
+    ["summary", d.summary],
+    ["approach", d.approach]
   ];
-  for (const [i, g] of d.changes.entries()) {
+  for (const [i, g] of (d.changes ?? []).entries()) {
     out.push([`changes[${i}].area`, g.area]);
     for (const [j, item] of g.items.entries()) out.push([`changes[${i}].items[${j}]`, item]);
   }
   for (const [i, s] of d.reviewerGuide.start.entries()) {
     out.push([`reviewerGuide.start[${i}].note`, s.note]);
   }
+  for (const [i, s] of (d.reviewerGuide.skip ?? []).entries()) {
+    out.push([`reviewerGuide.skip[${i}].note`, s.note]);
+  }
   for (const [i, f] of d.reviewerGuide.focus.entries()) out.push([`reviewerGuide.focus[${i}]`, f]);
+  for (const [i, q] of (d.reviewerGuide.questions ?? []).entries()) {
+    out.push([`reviewerGuide.questions[${i}]`, q]);
+  }
+  for (const [i, k] of (d.knownIssues ?? []).entries()) out.push([`knownIssues[${i}]`, k]);
   for (const [i, e] of d.testing.evidence.entries())
     out.push([`testing.evidence[${i}].note`, e.note]);
   if (d.testing.notes !== void 0) out.push(["testing.notes", d.testing.notes]);
@@ -15848,6 +15858,14 @@ function checkMrDraft(draft2, target, titleText) {
   };
   for (const [i, s] of draft2.reviewerGuide.start.entries()) {
     notChanged(`reviewerGuide.start[${i}].file`, s.file);
+  }
+  const starts = new Set(draft2.reviewerGuide.start.map((s) => s.file));
+  for (const [i, s] of (draft2.reviewerGuide.skip ?? []).entries()) {
+    const path = `reviewerGuide.skip[${i}].file`;
+    notChanged(path, s.file);
+    if (starts.has(s.file)) {
+      problems.push({ path, message: `also in reviewerGuide.start: ${s.file}` });
+    }
   }
   for (const [i, e] of draft2.testing.evidence.entries()) {
     if (e.kind === "test-file") {
@@ -15906,14 +15924,11 @@ var plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 // src/core/mr/render/chat.ts
 var CHAT_WARNINGS = 3;
 function sections(mr2) {
-  const out = [
-    "Summary",
-    "Ticket",
-    `Changes (${plural(mr2.changes.length, "area")})`,
-    "Reviewer guide",
-    "How it was tested",
-    "Risk and rollback"
-  ];
+  const out = ["Summary", "Ticket", "Approach"];
+  if (mr2.changes !== void 0) out.push(`Changes (${plural(mr2.changes.length, "area")})`);
+  out.push("Reviewer guide");
+  if (mr2.knownIssues !== void 0) out.push("Known issues");
+  out.push("How it was tested", "Risk and rollback");
   if (mr2.deployment !== void 0) out.push("Migrations and deployment");
   if (mr2.screenshots !== void 0) out.push("Screenshots");
   return out;
@@ -15974,18 +15989,26 @@ ${body}`);
   };
   add("Summary", mr2.summary);
   add("Ticket", ticketSection(mr2.ticket));
-  add(
-    "Changes",
-    mr2.changes.map((g) => [`**${escapeText(g.area)}**`, ...g.items.map((i) => `- ${i}`)].join("\n")).join("\n\n")
-  );
-  const guide = [
-    "Start with:",
-    ...mr2.reviewerGuide.start.map((s) => `- ${code(s.file)}: ${s.note}`)
-  ];
-  if (mr2.reviewerGuide.focus.length > 0) {
-    guide.push("", "What matters:", ...mr2.reviewerGuide.focus.map((f) => `- ${f}`));
+  add("Approach", mr2.approach);
+  if (mr2.changes !== void 0) {
+    add(
+      "Changes",
+      mr2.changes.map((g) => [`**${escapeText(g.area)}**`, ...g.items.map((i) => `- ${i}`)].join("\n")).join("\n\n")
+    );
+  }
+  const { start, skip, focus, questions } = mr2.reviewerGuide;
+  const guide = ["Start with:", ...start.map((s) => `- ${code(s.file)}: ${s.note}`)];
+  if (skip !== void 0) {
+    guide.push("", "Can be skipped:", ...skip.map((s) => `- ${code(s.file)}: ${s.note}`));
+  }
+  if (focus.length > 0) guide.push("", "What matters:", ...focus.map((f) => `- ${f}`));
+  if (questions !== void 0) {
+    guide.push("", "Questions for the reviewer:", ...questions.map((q) => `- ${q}`));
   }
   add("Reviewer guide", guide.join("\n"));
+  if (mr2.knownIssues !== void 0) {
+    add("Known issues", mr2.knownIssues.map((k) => `- ${k}`).join("\n"));
+  }
   const { evidence, notes } = mr2.testing;
   const tested = evidence.length > 0 ? evidence.map(evidenceLine) : ["No evidence of testing in the changed files or the commit messages."];
   if (notes !== void 0) tested.push("", notes);
@@ -16007,13 +16030,13 @@ ${body}`);
 // src/core/mr/validate.ts
 var import__3 = __toESM(require__(), 1);
 
-// schemas/mr.v1.json
-var mr_v1_default = {
+// schemas/mr.v2.json
+var mr_v2_default = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
-  $id: "https://tars.invalid/schemas/mr.v1.json",
+  $id: "https://tars.invalid/schemas/mr.v2.json",
   title: "TARS MR description",
   description: "A saved merge request description: .tars/mr/<timestamp>-<slug>.json.",
-  "x-schemaVersion": "1.1",
+  "x-schemaVersion": "2.0",
   type: "object",
   additionalProperties: false,
   required: [
@@ -16025,7 +16048,7 @@ var mr_v1_default = {
     "review",
     "title",
     "summary",
-    "changes",
+    "approach",
     "reviewerGuide",
     "testing",
     "risk",
@@ -16033,9 +16056,9 @@ var mr_v1_default = {
   ],
   properties: {
     schemaVersion: {
-      description: "Version of this schema; a reader of 1.x accepts any 1.x.",
+      description: "Version of this schema; a reader of 2.x accepts any 2.x.",
       type: "string",
-      pattern: "^1\\.[0-9]+$"
+      pattern: "^2\\.[0-9]+$"
     },
     tool: {
       description: "The TARS that wrote the review.",
@@ -16267,8 +16290,14 @@ var mr_v1_default = {
       minLength: 1,
       maxLength: 2e3
     },
+    approach: {
+      description: "Markdown: how the change works: before and after, the key decision and why, and the alternative set aside when there was one.",
+      type: "string",
+      minLength: 1,
+      maxLength: 3e3
+    },
     changes: {
-      description: "What changed, grouped by area.",
+      description: "What changed, grouped by area. Absent when the approach covers the change.",
       type: "array",
       minItems: 1,
       maxItems: 10,
@@ -16307,7 +16336,7 @@ var mr_v1_default = {
       required: ["start", "focus"],
       properties: {
         start: {
-          description: "Files to open first.",
+          description: "The reading order: files to read first, in order.",
           type: "array",
           minItems: 1,
           maxItems: 5,
@@ -16330,6 +16359,31 @@ var mr_v1_default = {
             }
           }
         },
+        skip: {
+          description: "Changed files a reviewer can skip, such as built bundles, generated files or wiring. Absent when there are none.",
+          type: "array",
+          minItems: 1,
+          maxItems: 10,
+          items: {
+            description: "A file and why it can be skipped.",
+            type: "object",
+            additionalProperties: false,
+            required: ["file", "note"],
+            properties: {
+              file: {
+                description: "Project-relative path.",
+                $ref: "#/$defs/relPath"
+              },
+              note: {
+                description: "Why it can be skipped.",
+                type: "string",
+                minLength: 1,
+                maxLength: 100,
+                pattern: "^[^\\r\\n]+$"
+              }
+            }
+          }
+        },
         focus: {
           description: "What deserves attention, one line each.",
           type: "array",
@@ -16342,7 +16396,33 @@ var mr_v1_default = {
             maxLength: 300,
             pattern: "^[^\\r\\n]+$"
           }
+        },
+        questions: {
+          description: "Decisions the author wants a second opinion on, from the change's design, one line each. Absent when there are none.",
+          type: "array",
+          minItems: 1,
+          maxItems: 3,
+          items: {
+            description: "One question.",
+            type: "string",
+            minLength: 1,
+            maxLength: 300,
+            pattern: "^[^\\r\\n]+$"
+          }
         }
+      }
+    },
+    knownIssues: {
+      description: "Known problems left in the change, or work left out on purpose, one line each. Absent when there are none.",
+      type: "array",
+      minItems: 1,
+      maxItems: 5,
+      items: {
+        description: "One issue.",
+        type: "string",
+        minLength: 1,
+        maxLength: 300,
+        pattern: "^[^\\r\\n]+$"
       }
     },
     testing: {
@@ -16541,16 +16621,16 @@ var mr_v1_default = {
   }
 };
 
-// schemas/mr-draft.v1.json
-var mr_draft_v1_default = {
+// schemas/mr-draft.v2.json
+var mr_draft_v2_default = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
-  $id: "https://tars.invalid/schemas/mr-draft.v1.json",
+  $id: "https://tars.invalid/schemas/mr-draft.v2.json",
   title: "TARS MR description draft",
   description: "What the model writes to .tars/drafts/mr.json; the mr script builds the description from it.",
-  "x-schemaVersion": "1.0",
+  "x-schemaVersion": "2.0",
   type: "object",
   additionalProperties: false,
-  required: ["title", "summary", "changes", "reviewerGuide", "testing", "risk"],
+  required: ["title", "summary", "approach", "reviewerGuide", "testing", "risk"],
   properties: {
     title: {
       description: "The title's parts; the script builds the whole title from mr.titleFormat and the ticket key.",
@@ -16577,8 +16657,14 @@ var mr_draft_v1_default = {
       minLength: 1,
       maxLength: 2e3
     },
+    approach: {
+      description: "Markdown: how the change works: before and after, the key decision and why, and the alternative set aside when there was one.",
+      type: "string",
+      minLength: 1,
+      maxLength: 3e3
+    },
     changes: {
-      description: "What changed, grouped by area.",
+      description: "What changed, grouped by area. Absent when the approach covers the change.",
       type: "array",
       minItems: 1,
       maxItems: 10,
@@ -16617,7 +16703,7 @@ var mr_draft_v1_default = {
       required: ["start", "focus"],
       properties: {
         start: {
-          description: "Files to open first.",
+          description: "The reading order: files to read first, in order.",
           type: "array",
           minItems: 1,
           maxItems: 5,
@@ -16640,6 +16726,31 @@ var mr_draft_v1_default = {
             }
           }
         },
+        skip: {
+          description: "Changed files a reviewer can skip, such as built bundles, generated files or wiring. Absent when there are none.",
+          type: "array",
+          minItems: 1,
+          maxItems: 10,
+          items: {
+            description: "A file and why it can be skipped.",
+            type: "object",
+            additionalProperties: false,
+            required: ["file", "note"],
+            properties: {
+              file: {
+                description: "Project-relative path.",
+                $ref: "#/$defs/relPath"
+              },
+              note: {
+                description: "Why it can be skipped.",
+                type: "string",
+                minLength: 1,
+                maxLength: 100,
+                pattern: "^[^\\r\\n]+$"
+              }
+            }
+          }
+        },
         focus: {
           description: "What deserves attention, one line each.",
           type: "array",
@@ -16652,7 +16763,33 @@ var mr_draft_v1_default = {
             maxLength: 300,
             pattern: "^[^\\r\\n]+$"
           }
+        },
+        questions: {
+          description: "Decisions the author wants a second opinion on, from the change's design, one line each. Absent when there are none.",
+          type: "array",
+          minItems: 1,
+          maxItems: 3,
+          items: {
+            description: "One question.",
+            type: "string",
+            minLength: 1,
+            maxLength: 300,
+            pattern: "^[^\\r\\n]+$"
+          }
         }
+      }
+    },
+    knownIssues: {
+      description: "Known problems left in the change, or work left out on purpose, one line each. Absent when there are none.",
+      type: "array",
+      minItems: 1,
+      maxItems: 5,
+      items: {
+        description: "One issue.",
+        type: "string",
+        minLength: 1,
+        maxLength: 300,
+        pattern: "^[^\\r\\n]+$"
       }
     },
     testing: {
@@ -16851,8 +16988,8 @@ function formatProblems(problems, draftPath, script = "review") {
 // src/core/mr/validate.ts
 var ajv3 = new import__3.Ajv2020({ strict: true, allErrors: true, verbose: true });
 ajv3.addKeyword({ keyword: "x-schemaVersion", schemaType: "string" });
-var draft = ajv3.compile(mr_draft_v1_default);
-var mr = ajv3.compile(mr_v1_default);
+var draft = ajv3.compile(mr_draft_v2_default);
+var mr = ajv3.compile(mr_v2_default);
 function validateMrDraft(value) {
   return draft(value) ? [] : schemaProblems(draft.errors ?? []);
 }

@@ -44,6 +44,35 @@ test("sections", () => {
     ),
     ["sections"],
   );
+  // Changes and Known issues are optional: absent passes, present passes with the heading
+  assert.deepEqual(
+    names(mrCase(), (mr) => {
+      delete mr.changes;
+    }),
+    [],
+  );
+  assert.deepEqual(
+    names(mrCase(), (mr) => {
+      mr.knownIssues = ["Retries are not covered."];
+    }),
+    [],
+  );
+  assert.deepEqual(
+    checksFailed(
+      names(
+        mrCase(),
+        (mr) => {
+          mr.knownIssues = ["Retries are not covered."];
+        },
+        (m) => m.replace("## Known issues", "## Issues"),
+      ),
+    ),
+    ["sections"],
+  );
+  assert.deepEqual(
+    checksFailed(names(mrCase(), undefined, (m) => m.replace("## Approach", "## Design"))),
+    ["sections"],
+  );
   // a Screenshots heading without screenshots, and screenshots without the heading
   const extra = names(mrCase(), undefined, (m) => `${m}\n## Screenshots\n\n- [ ] x\n`);
   assert.deepEqual(checksFailed(extra), ["sections"]);

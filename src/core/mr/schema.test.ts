@@ -8,7 +8,7 @@ import { MR_SCHEMA_VERSION, MR_TYPES, RISK_LEVELS } from "./types.ts";
 // biome-ignore lint/suspicious/noExplicitAny: see above
 type Json = Record<string, any>;
 
-const schema = JSON.parse(readFileSync("schemas/mr.v1.json", "utf8")) as Json;
+const schema = JSON.parse(readFileSync("schemas/mr.v2.json", "utf8")) as Json;
 const reviewSchema = JSON.parse(readFileSync("schemas/review.v1.json", "utf8")) as Json;
 const ajv = new Ajv2020({ strict: true });
 ajv.addKeyword({ keyword: "x-schemaVersion", schemaType: "string" });
@@ -87,8 +87,47 @@ rejects("an extra key in the testing block", (r) => {
 rejects("an empty summary", (r) => {
   r.summary = "";
 });
-rejects("no changes", (r) => {
+rejects("an empty changes list", (r) => {
   r.changes = [];
+});
+rejects("no approach", (r) => {
+  delete r.approach;
+});
+rejects("an empty approach", (r) => {
+  r.approach = "";
+});
+rejects("an approach over 3000 characters", (r) => {
+  r.approach = "x".repeat(3001);
+});
+rejects("an empty questions list", (r) => {
+  r.reviewerGuide.questions = [];
+});
+rejects("four questions", (r) => {
+  r.reviewerGuide.questions = ["a", "b", "c", "d"];
+});
+rejects("a question with a newline", (r) => {
+  r.reviewerGuide.questions = ["a\nb"];
+});
+rejects("an empty known issues list", (r) => {
+  r.knownIssues = [];
+});
+rejects("six known issues", (r) => {
+  r.knownIssues = ["a", "b", "c", "d", "e", "f"];
+});
+rejects("an empty skip list", (r) => {
+  r.reviewerGuide.skip = [];
+});
+rejects("a skip entry without a note", (r) => {
+  r.reviewerGuide.skip = [{ file: "a.js" }];
+});
+rejects("a skip note over 100 characters", (r) => {
+  r.reviewerGuide.skip = [{ file: "a.js", note: "x".repeat(101) }];
+});
+rejects("a skip path that leaves the project", (r) => {
+  r.reviewerGuide.skip = [{ file: "../a.js", note: "n" }];
+});
+rejects("a schema version of 1.x", (r) => {
+  r.schemaVersion = "1.1";
 });
 rejects("a group with no items", (r) => {
   r.changes[0].items = [];
@@ -172,6 +211,10 @@ accepts("no ticket and no review", (r) => {
   r.review = null;
 });
 accepts("no optional section", (r) => {
+  delete r.changes;
+  delete r.knownIssues;
+  delete r.reviewerGuide.skip;
+  delete r.reviewerGuide.questions;
   delete r.deployment;
   delete r.screenshots;
   delete r.testing.notes;

@@ -60,11 +60,14 @@ write them. No humor anywhere in it.
 {
   "title": { "type": "feat", "summary": "Add login form" },
   "summary": "Users could not sign in from the web client. This adds the login form and the lookup behind it.",
-  "changes": [{ "area": "User lookup", "items": ["`UserRepo` finds a user by name with a prepared statement."] }],
+  "approach": "Before, a session could only start from the mobile app. Now the login form posts to the user service, which looks the user up by name and compares the password hash.\n\nAn unknown user and a wrong password take the same path, so the reply does not reveal which accounts exist; a separate \"user not found\" message was set aside for that reason.",
   "reviewerGuide": {
     "start": [{ "file": "src/users/service", "note": "the login flow, top to bottom" }],
-    "focus": ["An unknown user and a wrong password give the same reply."]
+    "skip": [{ "file": "src/users/routes", "note": "wiring only" }],
+    "focus": ["An unknown user and a wrong password give the same reply."],
+    "questions": ["Should a locked account get the same reply as a wrong password?"]
   },
+  "knownIssues": ["Failed logins are not rate-limited yet."],
   "testing": {
     "evidence": [
       { "kind": "test-file", "file": "src/users/service.test", "note": "valid login, wrong password, unknown user" },
@@ -82,10 +85,17 @@ out**, never written as `N/A`, `none` or `TBD`: the script refuses those.
 - **`title.summary`:** one line, imperative, at most 100 characters, without the ticket key.
 - **`summary`:** why the change exists, from the commits, the branch name, the ticket key and the
   author's note. A reason that none of them gives is not invented: say what the change does.
-- **`changes`:** grouped by area of the code, 1 to 10 groups, each item a change a reviewer would
+- **`approach`:** one to three short paragraphs on how the change works: how it behaved before
+  and how it behaves now, the key decision and why, and the alternative set aside when there was
+  one.
+- **`changes`:** optional, only when the change spans several areas the approach does not walk
+  through. Grouped by area of the code, 1 to 10 groups, each item a change a reviewer would
   notice, not a list of files.
-- **`reviewerGuide.start`:** one to five changed files, where to begin and why. **`focus`:** up to
-  five one-line points on what deserves attention.
+- **`reviewerGuide.start`:** one to five changed files, in the order to read them, and why.
+  **`skip`:** up to ten changed files a reviewer can skip (built bundles, generated files,
+  wiring), each with why; never a `start` file. **`focus`:** up to five one-line points on what
+  deserves attention. **`questions`:** up to three one-line decisions the author would want a
+  second opinion on, from the change's design, never from a review.
   When a review was read, each of its **blockers and majors** becomes one focus point about the
   code: where to look and what to check. Write it as a point about the code, without counts,
   finding ids, rule names or the word TARS, and do not say a review found it. Blockers first when
@@ -97,6 +107,8 @@ out**, never written as `N/A`, `none` or `TBD`: the script refuses those.
   - what the author says they tested by hand is not evidence: put it in `notes` as
     `The author reports: <what they said>`;
   - nothing to show: `"evidence": []`. The description then says there is none.
+- **`knownIssues`:** up to five one-line problems known to be left in the change, or work left
+  out on purpose.
 - **`risk`:** `low`, `medium` or `high`, why, and how to undo the change. At least `medium` when a
   review has an open major, `high` when it has an open blocker.
 - **`deployment`:** only for migrations, configuration, environment variables or infrastructure

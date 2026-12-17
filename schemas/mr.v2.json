@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://tars.invalid/schemas/mr.v1.json",
+  "$id": "https://tars.invalid/schemas/mr.v2.json",
   "title": "TARS MR description",
   "description": "A saved merge request description: .tars/mr/<timestamp>-<slug>.json.",
-  "x-schemaVersion": "1.1",
+  "x-schemaVersion": "2.0",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -15,7 +15,7 @@
     "review",
     "title",
     "summary",
-    "changes",
+    "approach",
     "reviewerGuide",
     "testing",
     "risk",
@@ -23,9 +23,9 @@
   ],
   "properties": {
     "schemaVersion": {
-      "description": "Version of this schema; a reader of 1.x accepts any 1.x.",
+      "description": "Version of this schema; a reader of 2.x accepts any 2.x.",
       "type": "string",
-      "pattern": "^1\\.[0-9]+$"
+      "pattern": "^2\\.[0-9]+$"
     },
     "tool": {
       "description": "The TARS that wrote the review.",
@@ -257,8 +257,14 @@
       "minLength": 1,
       "maxLength": 2000
     },
+    "approach": {
+      "description": "Markdown: how the change works: before and after, the key decision and why, and the alternative set aside when there was one.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 3000
+    },
     "changes": {
-      "description": "What changed, grouped by area.",
+      "description": "What changed, grouped by area. Absent when the approach covers the change.",
       "type": "array",
       "minItems": 1,
       "maxItems": 10,
@@ -297,7 +303,7 @@
       "required": ["start", "focus"],
       "properties": {
         "start": {
-          "description": "Files to open first.",
+          "description": "The reading order: files to read first, in order.",
           "type": "array",
           "minItems": 1,
           "maxItems": 5,
@@ -320,6 +326,31 @@
             }
           }
         },
+        "skip": {
+          "description": "Changed files a reviewer can skip, such as built bundles, generated files or wiring. Absent when there are none.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "description": "A file and why it can be skipped.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["file", "note"],
+            "properties": {
+              "file": {
+                "description": "Project-relative path.",
+                "$ref": "#/$defs/relPath"
+              },
+              "note": {
+                "description": "Why it can be skipped.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^[^\\r\\n]+$"
+              }
+            }
+          }
+        },
         "focus": {
           "description": "What deserves attention, one line each.",
           "type": "array",
@@ -332,7 +363,33 @@
             "maxLength": 300,
             "pattern": "^[^\\r\\n]+$"
           }
+        },
+        "questions": {
+          "description": "Decisions the author wants a second opinion on, from the change's design, one line each. Absent when there are none.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "description": "One question.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "pattern": "^[^\\r\\n]+$"
+          }
         }
+      }
+    },
+    "knownIssues": {
+      "description": "Known problems left in the change, or work left out on purpose, one line each. Absent when there are none.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "description": "One issue.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300,
+        "pattern": "^[^\\r\\n]+$"
       }
     },
     "testing": {

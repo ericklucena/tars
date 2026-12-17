@@ -50,6 +50,7 @@ export function draft(over: Partial<MrDraft> = {}): MrDraft {
   return {
     title: { type: "feat", summary: "Add login form" },
     summary: "Users could not sign in from the web client.",
+    approach: "The form posts to a new endpoint that looks the user up and starts a session.",
     changes: [{ area: "Login", items: ["`app.ts` starts a session for a valid password."] }],
     reviewerGuide: {
       start: [{ file: "src/app.ts", note: "the login flow" }],

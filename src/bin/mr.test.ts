@@ -34,6 +34,7 @@ function draft(testsSha: string, over: Record<string, unknown> = {}) {
   return {
     title: { type: "feat", summary: "Add login" },
     summary: "Users could not sign in.",
+    approach: "The login handler now returns 2.",
     changes: [{ area: "Login", items: ["`app.ts` now returns 2."] }],
     reviewerGuide: { start: [{ file: "src/app.ts", note: "the change" }], focus: [] },
     testing: {
@@ -215,6 +216,16 @@ test("schema problems and text that is not JSON are exit 1 too", () => {
   const text = run(["--draft", DRAFT, "--branch"], dir);
   assert.equal(text.status, 1);
   assert.match(text.stderr, /^draft: not valid JSON: /);
+  assert.ok(existsSync(join(dir, DRAFT)));
+});
+
+test("a draft without an approach is exit 1, naming it", () => {
+  const { dir, testsSha } = repo();
+  const { approach: _approach, ...noApproach } = draft(testsSha);
+  write(dir, noApproach);
+  const r = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /^draft: .*approach/m);
   assert.ok(existsSync(join(dir, DRAFT)));
 });
 

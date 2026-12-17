@@ -7,11 +7,20 @@ import { validateMrDraft } from "./validate.ts";
 // biome-ignore lint/suspicious/noExplicitAny: documents are edited by path
 type Json = Record<string, any>;
 
-const draftSchema = JSON.parse(readFileSync("schemas/mr-draft.v1.json", "utf8")) as Json;
-const mrSchema = JSON.parse(readFileSync("schemas/mr.v1.json", "utf8")) as Json;
+const draftSchema = JSON.parse(readFileSync("schemas/mr-draft.v2.json", "utf8")) as Json;
+const mrSchema = JSON.parse(readFileSync("schemas/mr.v2.json", "utf8")) as Json;
 
 test("the draft's model keys are the saved description's, apart from what the script writes", () => {
-  const keys = ["summary", "changes", "reviewerGuide", "risk", "deployment", "screenshots"];
+  const keys = [
+    "summary",
+    "approach",
+    "changes",
+    "reviewerGuide",
+    "knownIssues",
+    "risk",
+    "deployment",
+    "screenshots",
+  ];
   for (const key of keys) {
     assert.deepEqual(draftSchema.properties[key], mrSchema.properties[key], key);
   }
@@ -49,19 +58,21 @@ test("testing: a commit is named by a prefix and has no subject", () => {
   );
 });
 
-test("the draft schema is 1.0 and its top level is as agreed", () => {
-  assert.equal(draftSchema["x-schemaVersion"], "1.0");
+test("the draft schema is 2.0 and its top level is as agreed", () => {
+  assert.equal(draftSchema["x-schemaVersion"], "2.0");
   assert.deepEqual(draftSchema.required, [
     "title",
     "summary",
-    "changes",
+    "approach",
     "reviewerGuide",
     "testing",
     "risk",
   ]);
   assert.deepEqual(Object.keys(draftSchema.properties).sort(), [
+    "approach",
     "changes",
     "deployment",
+    "knownIssues",
     "reviewerGuide",
     "risk",
     "screenshots",
@@ -78,6 +89,13 @@ test("a complete draft validates, with and without the optional sections", () =>
   assert.deepEqual(
     problems(
       draft({
+        knownIssues: ["Retries are not covered."],
+        reviewerGuide: {
+          start: [{ file: "src/app.ts", note: "the login flow" }],
+          skip: [{ file: "src/renamed.ts", note: "a rename" }],
+          focus: [],
+          questions: ["Is a per-request cache enough?"],
+        },
         deployment: "Set `X` first.",
         screenshots: ["The form"],
         testing: { evidence: [], notes: "n" },
@@ -121,6 +139,30 @@ rejects("a key the script writes: warnings", (d) => {
 });
 rejects("a missing required key", (d) => {
   delete d.risk;
+});
+rejects("no approach", (d) => {
+  delete d.approach;
+});
+rejects("an empty questions list", (d) => {
+  d.reviewerGuide.questions = [];
+});
+rejects("four questions", (d) => {
+  d.reviewerGuide.questions = ["a", "b", "c", "d"];
+});
+rejects("a question with a newline", (d) => {
+  d.reviewerGuide.questions = ["a\nb"];
+});
+rejects("an empty known issues list", (d) => {
+  d.knownIssues = [];
+});
+rejects("an empty skip list", (d) => {
+  d.reviewerGuide.skip = [];
+});
+
+test("a draft without changes validates", () => {
+  const d = structuredClone(draft()) as Json;
+  delete d.changes;
+  assert.deepEqual(problems(d), []);
 });
 rejects("an empty deployment", (d) => {
   d.deployment = "";

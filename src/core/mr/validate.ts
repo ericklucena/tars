@@ -1,6 +1,6 @@
 import { Ajv2020 } from "ajv/dist/2020.js";
-import mrSchema from "../../../schemas/mr.v1.json" with { type: "json" };
-import draftSchema from "../../../schemas/mr-draft.v1.json" with { type: "json" };
+import mrSchema from "../../../schemas/mr.v2.json" with { type: "json" };
+import draftSchema from "../../../schemas/mr-draft.v2.json" with { type: "json" };
 import type { DraftProblem } from "../review/check.ts";
 import { schemaProblems } from "../review/errors.ts";
 

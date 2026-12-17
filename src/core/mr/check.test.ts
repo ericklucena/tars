@@ -21,6 +21,29 @@ test("a start file and a test file must be changed files of the target", () => {
   ]);
 });
 
+test("a skip file must be a changed file of the target, and not also a start file", () => {
+  const d = draft({
+    reviewerGuide: {
+      start: [{ file: "src/app.ts", note: "n" }],
+      skip: [
+        { file: "src/renamed.ts", note: "a rename" },
+        { file: "dist/bundle.js", note: "built" },
+        { file: "src/app.ts", note: "wiring" },
+      ],
+      focus: [],
+    },
+  });
+  assert.deepEqual(check(d), [
+    "reviewerGuide.skip[1].file: not a changed file of the target: dist/bundle.js",
+    "reviewerGuide.skip[2].file: also in reviewerGuide.start: src/app.ts",
+  ]);
+});
+
+test("a draft without changes has no problems", () => {
+  const { changes: _changes, ...rest } = draft();
+  assert.deepEqual(check(rest), []);
+});
+
 test("a deleted file and a renamed file are accepted by the path the target lists", () => {
   const d = draft({
     reviewerGuide: {
@@ -78,8 +101,15 @@ test("placeholders: every spelling, in every kind of text field", () => {
 test("placeholders are refused wherever they stand", () => {
   const d = draft({
     summary: "N/A",
+    approach: "none",
     changes: [{ area: "Login", items: ["ok", "None"] }],
-    reviewerGuide: { start: [{ file: "src/app.ts", note: "TBD" }], focus: ["-"] },
+    reviewerGuide: {
+      start: [{ file: "src/app.ts", note: "TBD" }],
+      skip: [{ file: "src/renamed.ts", note: "n/a" }],
+      focus: ["-"],
+      questions: ["None."],
+    },
+    knownIssues: ["tbd"],
     testing: { evidence: [], notes: "n/a" },
     risk: { level: "low", reason: "none", rollback: "N/A." },
     deployment: "Not applicable",
@@ -89,9 +119,13 @@ test("placeholders are refused wherever they stand", () => {
     checkMrDraft(d, target(), "t").map((p) => p.path),
     [
       "summary",
+      "approach",
       "changes[0].items[1]",
       "reviewerGuide.start[0].note",
+      "reviewerGuide.skip[0].note",
       "reviewerGuide.focus[0]",
+      "reviewerGuide.questions[0]",
+      "knownIssues[0]",
       "testing.notes",
       "risk.reason",
       "risk.rollback",

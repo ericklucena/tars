@@ -1,7 +1,7 @@
 import type { Level, ReviewTarget } from "../review/types.ts";
 import type { Ticket } from "../ticket.ts";
 
-export const MR_SCHEMA_VERSION = "1.1";
+export const MR_SCHEMA_VERSION = "2.0";
 
 export const MR_TYPES = ["feat", "fix", "refactor", "chore", "docs", "test", "perf"] as const;
 export type MrType = (typeof MR_TYPES)[number];
@@ -35,10 +35,14 @@ export interface ChangeGroup {
 }
 
 export interface ReviewerGuide {
-  /** 1 to 5 files to open first. */
+  /** The reading order: 1 to 5 files to read first, in order. */
   start: { file: string; note: string }[];
+  /** 1 to 10 changed files a reviewer can skip, with why; absent when none. */
+  skip?: { file: string; note: string }[];
   /** 0 to 5 one-line points. */
   focus: string[];
+  /** 1 to 3 one-line decisions the author wants a second opinion on; absent when none. */
+  questions?: string[];
 }
 
 export type TestEvidence =
@@ -62,8 +66,13 @@ export interface MrDescription {
   review: MrReviewRef | null;
   title: MrTitle;
   summary: string;
-  changes: ChangeGroup[];
+  /** Markdown: how the change works, before and after, and the key decision. */
+  approach: string;
+  /** Absent when the approach covers the change. */
+  changes?: ChangeGroup[];
   reviewerGuide: ReviewerGuide;
+  /** 1 to 5 one-line known problems or work left out; absent when none. */
+  knownIssues?: string[];
   testing: { evidence: TestEvidence[]; notes?: string };
   risk: Risk;
   /** Migrations, config and deployment notes; absent when not relevant. */

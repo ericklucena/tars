@@ -42,7 +42,7 @@ const DEFAULT_TITLE_FORMAT = "{key} {type}: {summary}";
 const REQUIRED = [
   "Summary",
   "Ticket",
-  "Changes",
+  "Approach",
   "Reviewer guide",
   "How it was tested",
   "Risk and rollback",
@@ -106,7 +106,11 @@ export function checkRun(
   // sections
   const headings = lines.filter((l) => l.startsWith("## ")).map((l) => l.slice(3).trim());
   const wanted = [
-    ...REQUIRED,
+    ...REQUIRED.slice(0, 3),
+    ...(mr.changes === undefined ? [] : ["Changes"]),
+    "Reviewer guide",
+    ...(mr.knownIssues === undefined ? [] : ["Known issues"]),
+    ...REQUIRED.slice(4),
     ...(mr.deployment === undefined ? [] : ["Migrations and deployment"]),
     ...(mr.screenshots === undefined ? [] : ["Screenshots"]),
   ];

@@ -13,6 +13,15 @@ A\_B-1
 
 Also named: A\_B-2, C\*D-3
 
+## Approach
+
+A longer approach with *emphasis*, a `code span` and a | pipe.
+
+1. first
+2. second
+
+> a quote
+
 ## Changes
 
 **Area \`1\` \| x\_1**
@@ -194,12 +203,37 @@ Start with:
 - ``src/we`ird|dir/File4.java``: note 4
 - ``src/we`ird|dir/File5.java``: note 5
 
+Can be skipped:
+- ``build/we`ird|dir/bundle1.js``: built *bundle* 1
+- ``build/we`ird|dir/bundle2.js``: built *bundle* 2
+- ``build/we`ird|dir/bundle3.js``: built *bundle* 3
+- ``build/we`ird|dir/bundle4.js``: built *bundle* 4
+- ``build/we`ird|dir/bundle5.js``: built *bundle* 5
+- ``build/we`ird|dir/bundle6.js``: built *bundle* 6
+- ``build/we`ird|dir/bundle7.js``: built *bundle* 7
+- ``build/we`ird|dir/bundle8.js``: built *bundle* 8
+- ``build/we`ird|dir/bundle9.js``: built *bundle* 9
+- ``build/we`ird|dir/bundle10.js``: built *bundle* 10
+
 What matters:
 - Point 1
 - Point 2
 - Point 3
 - Point 4
 - Point 5
+
+Questions for the reviewer:
+- Question 1 with `code`?
+- Question 2 with a | pipe?
+- Question 3 with *stars*?
+
+## Known issues
+
+- Issue 1 with `code`
+- Issue 2 with a | pipe
+- Issue 3 with *stars*
+- Issue 4
+- Issue 5
 
 ## How it was tested
 

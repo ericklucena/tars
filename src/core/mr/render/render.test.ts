@@ -45,7 +45,7 @@ test("minimal: the six fixed sections, the no-ticket and no-evidence sentences",
   assert.deepEqual(headings(md), [
     "Summary",
     "Ticket",
-    "Changes",
+    "Approach",
     "Reviewer guide",
     "How it was tested",
     "Risk and rollback",
@@ -53,14 +53,17 @@ test("minimal: the six fixed sections, the no-ticket and no-evidence sentences",
   assert.ok(md.includes("No ticket key found in the branch name or the commits."));
   assert.ok(md.includes("No evidence of testing in the changed files or the commit messages."));
   assert.ok(!md.includes("What matters:"));
+  assert.ok(!md.includes("Can be skipped:") && !md.includes("Questions for the reviewer:"));
 });
 
-test("full: the eight sections, in order", () => {
+test("full: the ten sections, in order", () => {
   assert.deepEqual(headings(renderMrMarkdown(vector("full"))), [
     "Summary",
     "Ticket",
+    "Approach",
     "Changes",
     "Reviewer guide",
+    "Known issues",
     "How it was tested",
     "Risk and rollback",
     "Migrations and deployment",
@@ -82,7 +85,7 @@ test("the ticket: a link, a bare key without a link, and other keys", () => {
     ...mr,
     ticket: { ...(mr.ticket as NonNullable<typeof mr.ticket>), url: null, others: [] },
   });
-  assert.ok(bare.includes("## Ticket\n\nABC-123\n\n## Changes"));
+  assert.ok(bare.includes("## Ticket\n\nABC-123\n\n## Approach"));
 });
 
 test("a ticket URL with parentheses or spaces cannot end the link early", () => {
@@ -99,6 +102,60 @@ test("worst: paths and areas are escaped, the model's Markdown is passed through
     md.includes("- Commit `1111111` commit\\_1 with \\*stars\\* and \\[brackets\\]: ran them"),
   );
   assert.ok(md.includes("\n- one\n- two\n"));
+});
+
+test("the reviewer guide: skip and questions blocks, each only when present", () => {
+  const full = vector("full");
+  const md = renderMrMarkdown(full);
+  assert.ok(
+    md.includes(
+      "Can be skipped:\n- `src/test/java/app/UserServiceTest.java`: covered under How it was tested",
+    ),
+  );
+  assert.ok(
+    md.includes(
+      "Questions for the reviewer:\n- Should a locked account get the same reply as a wrong password?",
+    ),
+  );
+  assert.ok(md.indexOf("Can be skipped:") < md.indexOf("What matters:"));
+  assert.ok(md.indexOf("What matters:") < md.indexOf("Questions for the reviewer:"));
+  const { skip: _skip, questions: _questions, ...guide } = full.reviewerGuide;
+  const bare = renderMrMarkdown({ ...full, reviewerGuide: guide });
+  assert.ok(!bare.includes("Can be skipped:") && !bare.includes("Questions for the reviewer:"));
+  const skipOnly = renderMrMarkdown({
+    ...full,
+    reviewerGuide: { ...guide, skip: full.reviewerGuide.skip },
+  });
+  assert.ok(
+    skipOnly.includes("Can be skipped:") && !skipOnly.includes("Questions for the reviewer:"),
+  );
+  const questionsOnly = renderMrMarkdown({
+    ...full,
+    reviewerGuide: { ...guide, questions: full.reviewerGuide.questions },
+  });
+  assert.ok(
+    questionsOnly.includes("Questions for the reviewer:") &&
+      !questionsOnly.includes("Can be skipped:"),
+  );
+});
+
+test("Known issues and Changes appear only when present, in Markdown and chat", () => {
+  const { changes: _changes, knownIssues: _known, ...rest } = vector("full");
+  const md = renderMrMarkdown(rest);
+  assert.ok(!headings(md).includes("Changes") && !headings(md).includes("Known issues"));
+  const sections = renderMrChat(rest, POINTER)
+    .split("\n")
+    .find((l) => l.startsWith("Sections: "));
+  assert.equal(
+    sections,
+    "Sections: Summary, Ticket, Approach, Reviewer guide, How it was tested, Risk and rollback, Migrations and deployment, Screenshots",
+  );
+  const full = renderMrChat(vector("full"), POINTER);
+  assert.ok(
+    full.includes(
+      "Sections: Summary, Ticket, Approach, Changes (2 areas), Reviewer guide, Known issues, How it was tested,",
+    ),
+  );
 });
 
 test("the screenshots are a task list", () => {

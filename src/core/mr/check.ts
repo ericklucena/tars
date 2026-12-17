@@ -19,15 +19,23 @@ export function texts(d: MrDraft): [string, string][] {
   const out: [string, string][] = [
     ["title.summary", d.title.summary],
     ["summary", d.summary],
+    ["approach", d.approach],
   ];
-  for (const [i, g] of d.changes.entries()) {
+  for (const [i, g] of (d.changes ?? []).entries()) {
     out.push([`changes[${i}].area`, g.area]);
     for (const [j, item] of g.items.entries()) out.push([`changes[${i}].items[${j}]`, item]);
   }
   for (const [i, s] of d.reviewerGuide.start.entries()) {
     out.push([`reviewerGuide.start[${i}].note`, s.note]);
   }
+  for (const [i, s] of (d.reviewerGuide.skip ?? []).entries()) {
+    out.push([`reviewerGuide.skip[${i}].note`, s.note]);
+  }
   for (const [i, f] of d.reviewerGuide.focus.entries()) out.push([`reviewerGuide.focus[${i}]`, f]);
+  for (const [i, q] of (d.reviewerGuide.questions ?? []).entries()) {
+    out.push([`reviewerGuide.questions[${i}]`, q]);
+  }
+  for (const [i, k] of (d.knownIssues ?? []).entries()) out.push([`knownIssues[${i}]`, k]);
   for (const [i, e] of d.testing.evidence.entries())
     out.push([`testing.evidence[${i}].note`, e.note]);
   if (d.testing.notes !== undefined) out.push(["testing.notes", d.testing.notes]);
@@ -52,6 +60,14 @@ export function checkMrDraft(draft: MrDraft, target: Target, titleText: string):
 
   for (const [i, s] of draft.reviewerGuide.start.entries()) {
     notChanged(`reviewerGuide.start[${i}].file`, s.file);
+  }
+  const starts = new Set(draft.reviewerGuide.start.map((s) => s.file));
+  for (const [i, s] of (draft.reviewerGuide.skip ?? []).entries()) {
+    const path = `reviewerGuide.skip[${i}].file`;
+    notChanged(path, s.file);
+    if (starts.has(s.file)) {
+      problems.push({ path, message: `also in reviewerGuide.start: ${s.file}` });
+    }
   }
   for (const [i, e] of draft.testing.evidence.entries()) {
     if (e.kind === "test-file") {

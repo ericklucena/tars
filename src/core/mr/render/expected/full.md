@@ -8,6 +8,12 @@ Users could not sign in from the web client. This adds the login form and the lo
 
 Also named: ABC-124, ABC-130
 
+## Approach
+
+Before, the web client had no sign-in screen, so a session could only start from the mobile app. Now the login form posts to `UserService`, which looks the user up by name and compares the password hash.
+
+An unknown user and a wrong password take the same path and the same time, so the reply does not reveal which accounts exist. A separate "user not found" message was set aside for that reason.
+
 ## Changes
 
 **User lookup**
@@ -23,9 +29,19 @@ Start with:
 - `src/main/java/app/UserService.java`: the login flow, top to bottom
 - `src/main/java/app/UserRepo.java`: the query
 
+Can be skipped:
+- `src/test/java/app/UserServiceTest.java`: covered under How it was tested
+
 What matters:
 - Password comparison is constant time.
 - An unknown user and a wrong password give the same reply.
+
+Questions for the reviewer:
+- Should a locked account get the same reply as a wrong password?
+
+## Known issues
+
+- Failed logins are not rate-limited yet; ABC-130 tracks it.
 
 ## How it was tested
 

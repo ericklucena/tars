@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "2.0",
   "tool": {
     "name": "tars",
     "version": "0.3.0"
@@ -66,6 +66,7 @@
     "text": "ABC-123 feat: Add login form"
   },
   "summary": "Users could not sign in from the web client. This adds the login form and the lookup behind it, so a session starts from the first screen.",
+  "approach": "Before, the web client had no sign-in screen, so a session could only start from the mobile app. Now the login form posts to `UserService`, which looks the user up by name and compares the password hash.\n\nAn unknown user and a wrong password take the same path and the same time, so the reply does not reveal which accounts exist. A separate \"user not found\" message was set aside for that reason.",
   "changes": [
     {
       "area": "User lookup",
@@ -90,11 +91,19 @@
         "note": "the query"
       }
     ],
+    "skip": [
+      {
+        "file": "src/test/java/app/UserServiceTest.java",
+        "note": "covered under How it was tested"
+      }
+    ],
     "focus": [
       "Password comparison is constant time.",
       "An unknown user and a wrong password give the same reply."
-    ]
+    ],
+    "questions": ["Should a locked account get the same reply as a wrong password?"]
   },
+  "knownIssues": ["Failed logins are not rate-limited yet; ABC-130 tracks it."],
   "testing": {
     "evidence": [
       {

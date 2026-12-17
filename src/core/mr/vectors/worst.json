@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "2.0",
   "tool": {
     "name": "tars",
     "version": "0.3.0"
@@ -66,6 +66,7 @@
     "text": "A_B-1 refactor: Split the `billing` module | keep `{type}` as is"
   },
   "summary": "A longer summary.\n\nIt has two paragraphs and a list:\n\n- one\n- two",
+  "approach": "A longer approach with *emphasis*, a `code span` and a | pipe.\n\n1. first\n2. second\n\n> a quote",
   "changes": [
     {
       "area": "Area `1` | x_1",
@@ -291,8 +292,62 @@
         "note": "note 5"
       }
     ],
-    "focus": ["Point 1", "Point 2", "Point 3", "Point 4", "Point 5"]
+    "skip": [
+      {
+        "file": "build/we`ird|dir/bundle1.js",
+        "note": "built *bundle* 1"
+      },
+      {
+        "file": "build/we`ird|dir/bundle2.js",
+        "note": "built *bundle* 2"
+      },
+      {
+        "file": "build/we`ird|dir/bundle3.js",
+        "note": "built *bundle* 3"
+      },
+      {
+        "file": "build/we`ird|dir/bundle4.js",
+        "note": "built *bundle* 4"
+      },
+      {
+        "file": "build/we`ird|dir/bundle5.js",
+        "note": "built *bundle* 5"
+      },
+      {
+        "file": "build/we`ird|dir/bundle6.js",
+        "note": "built *bundle* 6"
+      },
+      {
+        "file": "build/we`ird|dir/bundle7.js",
+        "note": "built *bundle* 7"
+      },
+      {
+        "file": "build/we`ird|dir/bundle8.js",
+        "note": "built *bundle* 8"
+      },
+      {
+        "file": "build/we`ird|dir/bundle9.js",
+        "note": "built *bundle* 9"
+      },
+      {
+        "file": "build/we`ird|dir/bundle10.js",
+        "note": "built *bundle* 10"
+      }
+    ],
+    "focus": ["Point 1", "Point 2", "Point 3", "Point 4", "Point 5"],
+    "questions": [
+      "Question 1 with `code`?",
+      "Question 2 with a | pipe?",
+      "Question 3 with *stars*?"
+    ]
   },
+  "knownIssues": [
+    "Issue 1 with `code`",
+    "Issue 2 with a | pipe",
+    "Issue 3 with *stars*",
+    "Issue 4",
+    "Issue 5"
+  ],
   "testing": {
     "evidence": [
       {

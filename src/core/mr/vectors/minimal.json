@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "2.0",
   "tool": {
     "name": "tars",
     "version": "0.3.0"
@@ -39,12 +39,7 @@
     "text": "docs: Fix a typo in the README"
   },
   "summary": "The README named the wrong command.",
-  "changes": [
-    {
-      "area": "Docs",
-      "items": ["Corrected the install command."]
-    }
-  ],
+  "approach": "The README now names `npm run check`, the command the scripts actually define.",
   "reviewerGuide": {
     "start": [
       {

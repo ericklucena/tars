@@ -87,9 +87,19 @@ test("no review, and optional sections only when the draft has them", () => {
   const bare = build({ review: null });
   assert.equal(bare.review, null);
   assert.ok(!("deployment" in bare) && !("screenshots" in bare) && !("notes" in bare.testing));
+  assert.ok(!("knownIssues" in bare));
+  assert.equal(bare.approach, draft().approach);
+  const { changes: _changes, ...noChanges } = draft();
+  assert.ok(!("changes" in build({ draft: noChanges })));
   const full = build({
-    draft: draft({ deployment: "d", screenshots: ["s"], testing: { evidence: [], notes: "n" } }),
+    draft: draft({
+      deployment: "d",
+      screenshots: ["s"],
+      knownIssues: ["k"],
+      testing: { evidence: [], notes: "n" },
+    }),
   });
+  assert.deepEqual(full.knownIssues, ["k"]);
   assert.equal(full.deployment, "d");
   assert.deepEqual(full.screenshots, ["s"]);
   assert.equal(full.testing.notes, "n");
@@ -104,10 +114,13 @@ test("the built description passes its own schema, in every shape", () => {
         draft: draft({
           deployment: "d",
           screenshots: ["s"],
+          knownIssues: ["k"],
           testing: { evidence: [], notes: "n" },
         }),
       }),
     ),
     [],
   );
+  const { changes: _changes, ...noChanges } = draft();
+  assert.deepEqual(validateMr(build({ draft: noChanges })), []);
 });

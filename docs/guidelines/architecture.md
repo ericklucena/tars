@@ -1151,21 +1151,24 @@ review of the same commits; the model writes a **draft** to `.tars/drafts/mr.jso
 script checks it, builds the description, saves it and prints the chat block. A refused draft gets
 one repair, as in the [review flow](#review-flow).
 
-**Schema.** [schemas/mr.v1.json](../../schemas/mr.v1.json) describes the saved file
-`.tars/mr/<timestamp>-<slug>.json`, written beside its `.md`. Every top-level key is required and
-every object refuses unknown keys. As with the review, a script fills in what must not be typed by
+**Schema.** [schemas/mr.v2.json](../../schemas/mr.v2.json) describes the saved file
+`.tars/mr/<timestamp>-<slug>.json`, written beside its `.md`. Every top-level key is required except
+`changes`, `knownIssues`, `deployment` and `screenshots`, and every object refuses unknown keys.
+As with the review, a script fills in what must not be typed by
 the model.
 
 | Key | From | What it holds |
 |---|---|---|
-| `schemaVersion`, `tool`, `createdAt` | script | as in the [review](#review-schema); this version writes `1.1` |
+| `schemaVersion`, `tool`, `createdAt` | script | as in the [review](#review-schema); this version writes `2.0`, and a reader of 2.x accepts any 2.x |
 | `target` | script | the review's `target` definition, copied (a test keeps the two equal) |
 | `ticket` | script | the [ticket](#ticket-key) (`key`, `url`, `from`, `others`), or `null` |
 | `review` | script | the saved review used as input (M3): `file` (project-relative), `level`, `createdAt` and `open` (1.1: its `blocker` and `major` counts, what it left open); or `null`. The description does not print the review's findings or counts; `open` feeds the chat block |
 | `title` | model and script | `type` and `summary` (one line, at most 100 characters) from the model; `text` from the script, below |
 | `summary` | model | Markdown, 1–2000 characters: why the change exists |
-| `changes` | model | 1–10 groups: `area` (one line, at most 60) and 1–15 `items` (Markdown, at most 300) |
-| `reviewerGuide` | model | `start`: 1–5 `{ file, note }`; `focus`: 0–5 one-line points |
+| `approach` | model | Markdown, 1–3000 characters: how the change works, how it behaved before and how it behaves now, the key decision and why, and the alternative set aside when there was one |
+| `changes` | model | optional, absent when the approach covers the change: 1–10 groups, `area` (one line, at most 60) and 1–15 `items` (Markdown, at most 300) |
+| `reviewerGuide` | model | `start`: 1–5 `{ file, note }`, the reading order; `skip`: optional, 1–10 `{ file, note }` (note one line, at most 100), changed files a reviewer can skip, such as built bundles, generated files or wiring; `focus`: 0–5 one-line points; `questions`: optional, 1–3 one-line decisions the author wants a second opinion on, from the change's design, never from review findings |
+| `knownIssues` | model | optional, 1–5 one-line points: known problems left in the change, or work left out on purpose |
 | `testing` | model and script | `evidence`: 0–10 items, a `test-file` (`file`, `note`) or a `commit` (`sha`, `subject`, `note`); `notes`: optional Markdown. The script fills the full `sha` and the `subject` from the commit of the target that the model's prefix names. No evidence is an empty list, and the description says so (M4) |
 | `risk` | model | `level` (`low`, `medium`, `high`), `reason`, `rollback` |
 | `deployment` | model | optional Markdown, 1–2000: migrations, config and deployment notes |
@@ -1209,31 +1212,35 @@ order:
 |---|---|
 | Summary | `summary` |
 | Ticket | ``[ABC-123](link)`` (the key alone without a link), then `Also named: …` when there are other keys; with no key: `No ticket key found in the branch name or the commits.` |
-| Changes | each group as a bold area and a bullet list |
-| Reviewer guide | `Start with:` and the files with their notes; `What matters:` only with `focus` |
+| Approach | `approach` |
+| Changes | each group as a bold area and a bullet list, only when `changes` is present |
+| Reviewer guide | `Start with:` and the files with their notes; `Can be skipped:` and the files with their notes, only with `skip`; `What matters:` only with `focus`; `Questions for the reviewer:` and the questions, only with `questions` |
+| Known issues | a bullet list, only when `knownIssues` is present |
 | How it was tested | the evidence (`Test file …`, `Commit <7 characters> <subject>: <note>`), then `notes`; with no evidence: `No evidence of testing in the changed files or the commit messages.` |
 | Risk and rollback | `**Risk: <level>.** <reason>` and `**Rollback:** <rollback>` |
 | Migrations and deployment | `deployment`, only when present |
 | Screenshots | `- [ ] <screen>` task list, only when present |
 
 Paths and hashes are code spans; the area, a commit subject and the ticket key are plain text with
-Markdown-active characters escaped (`escapeText` in `src/core/markdown.ts`); the summary, items,
-focus points, notes and `deployment` are the model's Markdown, passed through. A link's URL has its
-parentheses and spaces percent-encoded.
+Markdown-active characters escaped (`escapeText` in `src/core/markdown.ts`); the summary, approach,
+items, focus points, questions, known issues, notes and `deployment` are the model's Markdown,
+passed through. A link's URL has its parentheses and spaces percent-encoded.
 
 **Chat block** (`renderMrChat(mr, savedMd)`, at most 24 lines, N9): the first line is
 `**MR description drafted.** <type> · <key> · risk <level>` (no key part without a key), then the
 title in a code span, the target and its changes in the review's wording
-([shared wording](#review-renderers)), `Sections:` with the sections the file has (`Changes (2
-areas)`), `No evidence of testing found.` only when there is none, `Based on review: <file>` only
+([shared wording](#review-renderers)), `Sections:` with the sections the file has, in the Markdown's
+order (`Summary, Ticket, Approach, Changes (2 areas), Reviewer guide, Known issues, …`),
+`No evidence of testing found.` only when there is none, `Based on review: <file>` only
 when a review was used, `Draft: <path of the saved Markdown>`, and the warnings, at most 3, then
 `… N more warnings in the saved file`. The description itself does not fit one screen, so chat
 points at the file.
 
-**The draft.** [schemas/mr-draft.v1.json](../../schemas/mr-draft.v1.json) (1.0) is what the model
+**The draft.** [schemas/mr-draft.v2.json](../../schemas/mr-draft.v2.json) (2.0) is what the model
 writes to `.tars/drafts/mr.json`: the saved description's model keys and nothing else, every
-object refusing unknown keys. `title`, `summary`, `changes`, `reviewerGuide`, `testing` and `risk`
-are required; `deployment` and `screenshots` are optional and absent when they do not apply. The
+object refusing unknown keys. `title`, `summary`, `approach`, `reviewerGuide`, `testing` and `risk`
+are required; `changes`, `knownIssues`, `deployment` and `screenshots` are optional and absent
+when they do not apply. The
 definitions are the saved schema's (a test keeps them equal), except that `title` has no `text`,
 and a `commit` evidence item has no `subject` and names its commit by a `sha` prefix of 7 to 40
 lower-case hex characters, so the model need not copy 40.
@@ -1242,7 +1249,8 @@ lower-case hex characters, so the model need not copy 40.
 
 | Check | Problem |
 |---|---|
-| a `reviewerGuide.start` file and a `test-file` item's file are changed files of the target (the path the target lists; a deleted file counts) | `<path>: not a changed file of the target: <file>` |
+| a `reviewerGuide.start` file, a `reviewerGuide.skip` file and a `test-file` item's file are changed files of the target (the path the target lists; a deleted file counts) | `<path>: not a changed file of the target: <file>` |
+| a `reviewerGuide.skip` file is not also a `start` file | `reviewerGuide.skip[<i>].file: also in reviewerGuide.start: <file>` |
 | a `commit` item's `sha` is the prefix of exactly one commit of the target; a working tree has none | `<path>: not a commit of the target: <sha>` (with ` (the working tree has no commits)`), `<path>: matches several commits of the target: <sha>` |
 | no text field is a placeholder: trimmed, one final `.` dropped, case ignored, it is not `n/a`, `na`, `none`, `not applicable`, `tbd` or `-` (M1) | `<path>: leave the section out instead of writing "<text>"` |
 | the built title, key included, is at most 200 characters | `title.summary: the title is <n> characters with the key; the limit is 200` |
@@ -2034,8 +2042,8 @@ match `DEFAULT_CONFIG`.
 | `profile.v1.json` | 1.0 | 1.2 |
 | `review.v1.json` | 1.2 | 2.1, 2.4, 2.13 |
 | `review-draft.v1.json` | 1.1 | 2.2, 2.4 |
-| `mr.v1.json` | 1.1 | 3.2, 3.3 |
-| `mr-draft.v1.json` | 1.0 | 3.3 |
+| `mr.v2.json` | 2.0 | 4.1 (replaces `mr.v1.json` 1.1: `approach` required, `changes` optional) |
+| `mr-draft.v2.json` | 2.0 | 4.1 (replaces `mr-draft.v1.json` 1.0, the same change) |
 | `test-gaps.v1.json` | 1.0 | 3.6 |
 | `test-gaps-draft.v1.json` | 1.0 | 3.7a |
 | `diagram.v1.json` | 1.0 | 3.8 |
