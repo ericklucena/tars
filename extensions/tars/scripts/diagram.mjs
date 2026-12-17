@@ -17314,7 +17314,7 @@ async function main() {
     const file2 = buildDiagramFile({
       draft: draft2,
       warnings: ctx.warnings,
-      version: "0.1.3",
+      version: "0.2.0",
       now: /* @__PURE__ */ new Date()
     });
     const bug = validateDiagramFile(file2)[0];

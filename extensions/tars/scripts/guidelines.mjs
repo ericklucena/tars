@@ -15764,7 +15764,7 @@ async function main() {
     }
     const out = {
       root,
-      tarsVersion: "0.1.3",
+      tarsVersion: "0.2.0",
       stacks: ctx.stacks,
       layers: ctx.layers,
       warnings: ctx.warnings

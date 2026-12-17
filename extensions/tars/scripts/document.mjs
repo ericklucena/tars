@@ -18145,7 +18145,7 @@ async function main() {
     const file3 = buildDocumentFile({
       draft: draft3,
       warnings: ctx.warnings,
-      version: "0.1.3",
+      version: "0.2.0",
       now: /* @__PURE__ */ new Date()
     });
     const bug = validateDocumentFile(file3)[0];
