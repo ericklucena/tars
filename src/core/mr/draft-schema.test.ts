@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { component, sequence } from "./diagram-data.ts";
+import { component, er, sequence } from "./diagram-data.ts";
 import { draft } from "./test-data.ts";
 import { validateMrDraft } from "./validate.ts";
 
@@ -60,8 +60,8 @@ test("testing: a commit is named by a prefix and has no subject", () => {
   );
 });
 
-test("the draft schema is 2.1 and its top level is as agreed", () => {
-  assert.equal(draftSchema["x-schemaVersion"], "2.1");
+test("the draft schema is 2.2 and its top level is as agreed", () => {
+  assert.equal(draftSchema["x-schemaVersion"], "2.2");
   assert.deepEqual(draftSchema.required, [
     "title",
     "summary",
@@ -186,6 +186,17 @@ test("a draft with an approach diagram, and with a before and after, validates",
   assert.deepEqual(
     problems({ ...draft(), diagrams: { approach: component(), before: component() } }),
     [],
+  );
+});
+
+test("a deployment diagram alone validates, and one that breaks the diagram schema is refused", () => {
+  assert.deepEqual(problems({ ...draft(), deployment: "d", diagrams: { deployment: er() } }), []);
+  const { relationships: _r, ...noRelations } = er();
+  const found = problems({ ...draft(), deployment: "d", diagrams: { deployment: noRelations } });
+  assert.ok(found.length > 0);
+  assert.ok(
+    found.every((p) => p.startsWith("diagrams.deployment")),
+    found.join("\n"),
   );
 });
 

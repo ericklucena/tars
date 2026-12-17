@@ -175,9 +175,34 @@ test("diagrams: one Mermaid block after the approach, or Before and After; none 
   const at = (t: string) => worst.indexOf(t);
   assert.ok(at("**Before**\n\n```mermaid") > 0);
   assert.ok(at("**Before**") < at("**After**\n\n```mermaid"));
-  assert.equal(worst.split("```mermaid").length - 1, 2);
+  assert.equal(worst.split("```mermaid").length - 1, 3);
   const { diagrams: _d, ...plain } = vector("full");
   assert.ok(!renderMrMarkdown(plain).includes("```mermaid"));
+});
+
+test("a deployment diagram: after the deployment notes, named in chat; none without", () => {
+  const worst = renderMrMarkdown(vector("worst"));
+  const notes = worst.slice(
+    worst.indexOf("## Migrations and deployment"),
+    worst.indexOf("## Screenshots"),
+  );
+  assert.ok(
+    notes.startsWith(
+      "## Migrations and deployment\n\nRun the migration first.\n\n```mermaid\nerDiagram\n",
+    ),
+  );
+  const full = renderMrMarkdown(vector("full"));
+  const plain = full.slice(
+    full.indexOf("## Migrations and deployment"),
+    full.indexOf("## Screenshots"),
+  );
+  assert.ok(!plain.includes("```mermaid"));
+  const line = (mr: MrDescription) =>
+    renderMrChat(mr, POINTER)
+      .split("\n")
+      .find((l) => / form: /.test(l));
+  assert.ok(line(vector("worst"))?.includes(", Migrations and deployment (diagram), Screenshots"));
+  assert.ok(line(vector("full"))?.includes(", Migrations and deployment, Screenshots"));
 });
 
 test("Known issues and Changes appear only when present, in Markdown and chat", () => {

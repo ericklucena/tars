@@ -1,14 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { put, tempDir } from "../target/test-repo.ts";
-import { component, sequence } from "./diagram-data.ts";
+import { component, er, sequence } from "./diagram-data.ts";
 import { checkMrSources } from "./sources.ts";
 import { draft, target } from "./test-data.ts";
 import type { MrDiagrams } from "./types.ts";
 
-/** A project with `src/app.ts` (3 lines) and an unchanged `src/caller.ts` (2 lines). */
+/**
+ * A project with `src/app.ts` (3 lines), an unchanged `src/caller.ts` (2 lines) and a two-line
+ * migration `db/migrations/002_orders.sql`.
+ */
 function project(): string {
   const dir = tempDir("tars-mrsrc-");
+  put(dir, "db/migrations/002_orders.sql", "create table orders;\nalter table orders;\n");
   put(dir, "src/app.ts", "a\nb\nc\n");
   put(dir, "src/caller.ts", "x\ny\n");
   return dir;
@@ -79,4 +83,28 @@ test("the before: changed files are taken as they are, other files are read", as
   assert.match(none ?? "", /^diagrams\.before\.nodes\[0\]\.source\.file: /);
   // no source at all
   assert.deepEqual(await run({ approach, before: component() }), []);
+});
+
+test("the deployment: at least one source, each file read in the project", async () => {
+  assert.deepEqual(await run({ deployment: er() }), []);
+  const bare = er({ entities: er().entities.map(({ source: _s, ...e }) => e) });
+  assert.deepEqual(await run({ approach: component(), deployment: bare }), [
+    "diagrams.approach: no item says where it is in the code; give at least one a source",
+    "diagrams.deployment: no item says where it is in the code; give at least one a source",
+  ]);
+  const cite = (source: { file: string; startLine?: number; endLine?: number }) =>
+    er({ entities: [{ ...er().entities[0]!, source }, er().entities[1]!] });
+  const [gone] = await run({ deployment: cite({ file: "db/migrations/nope.sql" }) });
+  assert.match(gone ?? "", /^diagrams\.deployment\.entities\[0\]\.source\.file: /);
+  assert.deepEqual(
+    await run({
+      deployment: cite({ file: "db/migrations/002_orders.sql", startLine: 1, endLine: 4 }),
+    }),
+    [
+      "diagrams.deployment.entities[0].source: endLine 4 is past the end of db/migrations/002_orders.sql (2 lines)",
+    ],
+  );
+  // a deleted changed file is not taken as it is, unlike in the before
+  const [deleted] = await run({ deployment: cite({ file: "src/gone.ts" }) });
+  assert.match(deleted ?? "", /^diagrams\.deployment\.entities\[0\]\.source\.file: /);
 });

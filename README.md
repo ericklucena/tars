@@ -176,11 +176,13 @@ no "N/A" sections. The approach says how the change works and why it was built t
 reviewer guide gives a reading order, the files that can be skipped and the questions the author
 wants a second opinion on. The ticket is a line at the top of the summary. A change that reshapes a
 flow or a component can get a diagram in the approach, with a before and after when it restructures
-one. When nothing says why the change was made, TARS asks you once; `no questions` skips it. The
-title follows `mr.titleFormat` (`{key} {type}: {summary}` by default, with the type one of `feat`,
-`fix`, `refactor`, `chore`, `docs`, `test`, `perf`). "How it was tested" rests on evidence: changed
-tests and test commands in your commits, and it says so when there is none. If you reviewed the same
-commits with `/tars-review`, what the review left open becomes reviewer-guide points.
+one, and a migration that changes tables or their relations can get a diagram of them in the
+deployment notes. When nothing says why the change was made, TARS asks you once; `no questions`
+skips it. The title follows `mr.titleFormat` (`{key} {type}: {summary}` by default, with the type
+one of `feat`, `fix`, `refactor`, `chore`, `docs`, `test`, `perf`). "How it was tested" rests on
+evidence: changed tests and test commands in your commits, and it says so when there is none. If you
+reviewed the same commits with `/tars-review`, what the review left open becomes reviewer-guide
+points.
 
 The ticket key is read from your branch name, then your commit subjects, using
 `tracker.keyPattern`; with `tracker.baseUrl` set it becomes a link.

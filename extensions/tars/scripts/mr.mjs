@@ -16066,8 +16066,9 @@ function buildTitle(format, parts2) {
 }
 
 // src/core/mr/types.ts
-var MR_SCHEMA_VERSION = "2.2";
+var MR_SCHEMA_VERSION = "2.3";
 var MR_DIAGRAM_KINDS = ["sequence", "component"];
+var MR_DEPLOYMENT_DIAGRAM_KIND = "er";
 var MR_DIAGRAM_MAX_PARTS = 10;
 
 // src/core/mr/draft.ts
@@ -16114,10 +16115,10 @@ function buildMr(opts) {
 }
 
 // src/core/mr/check.ts
-var parts = (d) => d.kind === "sequence" ? d.participants.length : d.kind === "component" ? d.nodes.length : 0;
+var parts = (d) => d.kind === "sequence" ? d.participants.length : d.kind === "component" ? d.nodes.length : d.kind === "er" ? d.entities.length : 0;
 function diagramChecks(draft3) {
   const out = [];
-  const { approach, before } = draft3.diagrams ?? {};
+  const { approach, before, deployment } = draft3.diagrams ?? {};
   if (approach && !MR_DIAGRAM_KINDS.includes(approach.kind)) {
     out.push({
       path: "diagrams.approach.kind",
@@ -16130,11 +16131,24 @@ function diagramChecks(draft3) {
       message: `the before diagram is a ${approach.kind} diagram, like the approach's, not ${before.kind}`
     });
   }
+  if (deployment && deployment.kind !== MR_DEPLOYMENT_DIAGRAM_KIND) {
+    out.push({
+      path: "diagrams.deployment.kind",
+      message: `the deployment diagram is an er diagram, not ${deployment.kind}`
+    });
+  }
+  if (deployment && draft3.deployment === void 0) {
+    out.push({
+      path: "diagrams.deployment",
+      message: "only with deployment notes; add them or leave the diagram out"
+    });
+  }
   const looked = [
     ["approach", approach],
-    ["before", before]
+    ["before", before],
+    ["deployment", deployment]
   ].filter(
-    (e) => e[1] !== void 0 && MR_DIAGRAM_KINDS.includes(e[1].kind) && (e[0] === "approach" || approach === void 0 || e[1].kind === approach.kind)
+    (e) => e[1] !== void 0 && (e[0] === "deployment" ? e[1].kind === MR_DEPLOYMENT_DIAGRAM_KIND : MR_DIAGRAM_KINDS.includes(e[1].kind) && (e[0] === "approach" || approach === void 0 || e[1].kind === approach.kind))
   );
   for (const [key, d] of looked) {
     const n = parts(d);
@@ -16247,7 +16261,11 @@ function sections(mr2) {
   out.push("Reviewer guide");
   if (mr2.knownIssues !== void 0) out.push("Known issues");
   out.push("How it was tested", "Risk and rollback");
-  if (mr2.deployment !== void 0) out.push("Migrations and deployment");
+  if (mr2.deployment !== void 0) {
+    out.push(
+      d?.deployment !== void 0 ? "Migrations and deployment (diagram)" : "Migrations and deployment"
+    );
+  }
   if (mr2.screenshots !== void 0) out.push("Screenshots");
   return out;
 }
@@ -16525,7 +16543,11 @@ ${groups}
 **Rollback:** ${mr2.risk.rollback}`
     )
   );
-  if (mr2.deployment !== void 0) out.push(section("Migrations and deployment", mr2.deployment));
+  if (mr2.deployment !== void 0) {
+    const er3 = mr2.diagrams?.deployment;
+    const body = [mr2.deployment, ...er3 === void 0 ? [] : [mermaid(er3)]];
+    out.push(section("Migrations and deployment", body.join("\n\n")));
+  }
   if (mr2.screenshots !== void 0) {
     out.push(section("Screenshots", mr2.screenshots.map((s) => `- [ ] ${s}`).join("\n")));
   }
@@ -16609,19 +16631,21 @@ async function checkSourceRefs(items, root) {
 
 // src/core/mr/sources.ts
 async function checkMrSources(draft3, target, root) {
-  const { approach, before } = draft3.diagrams ?? {};
+  const { approach, before, deployment } = draft3.diagrams ?? {};
   const out = [];
   const items = [];
-  if (approach) {
-    const cited = sourcesOf(approach);
+  const sourced = (key, d) => {
+    const cited = sourcesOf(d);
     if (cited.length === 0) {
       out.push({
-        path: "diagrams.approach",
+        path: `diagrams.${key}`,
         message: "no item says where it is in the code; give at least one a source"
       });
     }
-    items.push(...cited.map((s) => ({ path: `diagrams.approach.${s.path}`, source: s.source })));
-  }
+    return cited.map((s) => ({ path: `diagrams.${key}.${s.path}`, source: s.source }));
+  };
+  if (approach) items.push(...sourced("approach", approach));
+  const late = deployment ? sourced("deployment", deployment) : [];
   if (before) {
     const changed = new Set(
       target.files.flatMap((f) => f.oldPath ? [f.path, f.oldPath] : [f.path])
@@ -16632,6 +16656,7 @@ async function checkMrSources(draft3, target, root) {
       }
     }
   }
+  items.push(...late);
   return [...out, ...await checkSourceRefs(items, root)];
 }
 
@@ -16644,7 +16669,7 @@ var mr_v2_default = {
   $id: "https://tars.invalid/schemas/mr.v2.json",
   title: "TARS MR description",
   description: "A saved merge request description: .tars/mr/<timestamp>-<slug>.json.",
-  "x-schemaVersion": "2.2",
+  "x-schemaVersion": "2.3",
   type: "object",
   additionalProperties: false,
   required: [
@@ -17039,7 +17064,7 @@ var mr_v2_default = {
       }
     },
     diagrams: {
-      description: "The description's diagrams; absent when there are none. Each is a diagram definition of diagram.v1.json, which code validates.",
+      description: "The description's approach, before and deployment diagrams; absent when there are none. Each is a diagram definition of diagram.v1.json, which code validates.",
       type: "object",
       additionalProperties: false,
       minProperties: 1,
@@ -17053,6 +17078,10 @@ var mr_v2_default = {
         },
         before: {
           description: "How it worked before, only with approach and of the same kind, when the change restructured it; a diagram definition of diagram.v1.json.",
+          type: "object"
+        },
+        deployment: {
+          description: "The tables and relations a migration changes, only with deployment notes: an er diagram definition of diagram.v1.json; code validates it against that schema.",
           type: "object"
         }
       }
@@ -17259,7 +17288,7 @@ var mr_draft_v2_default = {
   $id: "https://tars.invalid/schemas/mr-draft.v2.json",
   title: "TARS MR description draft",
   description: "What the model writes to .tars/drafts/mr.json; the mr script builds the description from it.",
-  "x-schemaVersion": "2.1",
+  "x-schemaVersion": "2.2",
   type: "object",
   additionalProperties: false,
   required: ["title", "summary", "approach", "reviewerGuide", "testing", "risk"],
@@ -17425,7 +17454,7 @@ var mr_draft_v2_default = {
       }
     },
     diagrams: {
-      description: "The description's diagrams; absent when there are none. Each is a diagram definition of diagram.v1.json, which code validates.",
+      description: "The description's approach, before and deployment diagrams; absent when there are none. Each is a diagram definition of diagram.v1.json, which code validates.",
       type: "object",
       additionalProperties: false,
       minProperties: 1,
@@ -17439,6 +17468,10 @@ var mr_draft_v2_default = {
         },
         before: {
           description: "How it worked before, only with approach and of the same kind, when the change restructured it; a diagram definition of diagram.v1.json.",
+          type: "object"
+        },
+        deployment: {
+          description: "The tables and relations a migration changes, only with deployment notes: an er diagram definition of diagram.v1.json; code validates it against that schema.",
           type: "object"
         }
       }
@@ -18402,7 +18435,7 @@ var isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 function diagramProblems(value) {
   const diagrams = isObject(value) ? value.diagrams : void 0;
   if (!isObject(diagrams)) return [];
-  return ["approach", "before"].flatMap((key) => {
+  return ["approach", "before", "deployment"].flatMap((key) => {
     const d = diagrams[key];
     if (!isObject(d)) return [];
     return validateDiagram(d).map((p) => ({

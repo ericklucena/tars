@@ -3,7 +3,7 @@
   "$id": "https://tars.invalid/schemas/mr.v2.json",
   "title": "TARS MR description",
   "description": "A saved merge request description: .tars/mr/<timestamp>-<slug>.json.",
-  "x-schemaVersion": "2.2",
+  "x-schemaVersion": "2.3",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -398,7 +398,7 @@
       }
     },
     "diagrams": {
-      "description": "The description's diagrams; absent when there are none. Each is a diagram definition of diagram.v1.json, which code validates.",
+      "description": "The description's approach, before and deployment diagrams; absent when there are none. Each is a diagram definition of diagram.v1.json, which code validates.",
       "type": "object",
       "additionalProperties": false,
       "minProperties": 1,
@@ -412,6 +412,10 @@
         },
         "before": {
           "description": "How it worked before, only with approach and of the same kind, when the change restructured it; a diagram definition of diagram.v1.json.",
+          "type": "object"
+        },
+        "deployment": {
+          "description": "The tables and relations a migration changes, only with deployment notes: an er diagram definition of diagram.v1.json; code validates it against that schema.",
           "type": "object"
         }
       }

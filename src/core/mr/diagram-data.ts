@@ -1,4 +1,4 @@
-import type { ComponentDiagram, SequenceDiagram } from "../diagram/types.ts";
+import type { ComponentDiagram, ErDiagram, SequenceDiagram } from "../diagram/types.ts";
 
 /** A valid sequence diagram of three parts; the second cites `src/app.ts`. */
 export function sequence(over: Partial<SequenceDiagram> = {}): SequenceDiagram {
@@ -28,6 +28,41 @@ export function component(over: Partial<ComponentDiagram> = {}): ComponentDiagra
       { id: "b", label: "B", shape: "store" },
     ],
     edges: [{ from: "a", to: "b", style: "solid" }],
+    ...over,
+  };
+}
+
+/** A valid ER diagram of two tables; `orders` cites `db/migrations/002_orders.sql`. */
+export function er(over: Partial<ErDiagram> = {}): ErDiagram {
+  return {
+    kind: "er",
+    title: "Orders",
+    entities: [
+      {
+        id: "orders",
+        label: "orders",
+        attributes: [
+          { type: "int", name: "id", keys: ["PK"] },
+          { type: "int", name: "customer_id", keys: ["FK"] },
+        ],
+        source: { file: "db/migrations/002_orders.sql" },
+      },
+      {
+        id: "customers",
+        label: "customers",
+        attributes: [{ type: "int", name: "id", keys: ["PK"] }],
+      },
+    ],
+    relationships: [
+      {
+        from: "customers",
+        to: "orders",
+        fromCardinality: "exactly-one",
+        toCardinality: "zero-or-more",
+        identifying: false,
+        label: "places",
+      },
+    ],
     ...over,
   };
 }

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Diagram } from "../diagram/types.ts";
 import { checkMrDraft, isPlaceholder, TITLE_MAX } from "./check.ts";
-import { component, sequence } from "./diagram-data.ts";
+import { component, er, sequence } from "./diagram-data.ts";
 import { draft, SHA_A, SHA_B, target } from "./test-data.ts";
 
 const check = (d = draft(), t = target(), title = "ABC-123 feat: Add login form") =>
@@ -77,6 +77,50 @@ test("diagrams: a sequence or component, a before of the same kind, at most 10 p
   assert.ok(
     both.slice(1).every((p) => p.startsWith("diagrams.approach.")),
     both.join("\n"),
+  );
+});
+
+test("a deployment diagram: er only, only with deployment notes, at most 10 tables", () => {
+  const notes = "Run the migration first.";
+  assert.deepEqual(check(draft({ deployment: notes, diagrams: { deployment: er() } })), []);
+  assert.deepEqual(
+    check(draft({ deployment: notes, diagrams: { approach: sequence(), deployment: er() } })),
+    [],
+  );
+  // another kind is refused and not looked into
+  const wide = sequence({
+    participants: Array.from({ length: 11 }, (_, i) => ({ id: `p${i}`, label: `P${i}` })),
+    steps: [],
+  });
+  assert.deepEqual(check(draft({ deployment: notes, diagrams: { deployment: wide } })), [
+    "diagrams.deployment.kind: the deployment diagram is an er diagram, not sequence",
+  ]);
+  assert.deepEqual(check(draft({ diagrams: { deployment: er() } })), [
+    "diagrams.deployment: only with deployment notes; add them or leave the diagram out",
+  ]);
+  const tables = er({
+    entities: Array.from({ length: 11 }, (_, i) => ({
+      id: `t${i}`,
+      label: `t${i}`,
+      attributes: [],
+    })),
+    relationships: [],
+  });
+  assert.deepEqual(check(draft({ deployment: notes, diagrams: { deployment: tables } })), [
+    "diagrams.deployment: 11 parts; at most 10",
+  ]);
+  const ghost = er({
+    relationships: [{ ...er().relationships[0]!, to: "ghost" }],
+  });
+  const found = check(draft({ deployment: notes, diagrams: { deployment: ghost } }));
+  assert.ok(
+    found.length > 0 && found.every((p) => p.startsWith("diagrams.deployment.")),
+    found.join("\n"),
+  );
+  // the approach's part limit comes before the deployment's
+  assert.deepEqual(
+    check(draft({ deployment: notes, diagrams: { approach: wide, deployment: tables } })),
+    ["diagrams.approach: 11 parts; at most 10", "diagrams.deployment: 11 parts; at most 10"],
   );
 });
 

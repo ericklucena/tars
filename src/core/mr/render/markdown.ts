@@ -102,7 +102,11 @@ function renderFull(mr: MrDescription): string[] {
       `**Risk: ${mr.risk.level}.** ${mr.risk.reason}\n\n**Rollback:** ${mr.risk.rollback}`,
     ),
   );
-  if (mr.deployment !== undefined) out.push(section("Migrations and deployment", mr.deployment));
+  if (mr.deployment !== undefined) {
+    const er = mr.diagrams?.deployment;
+    const body = [mr.deployment, ...(er === undefined ? [] : [mermaid(er)])];
+    out.push(section("Migrations and deployment", body.join("\n\n")));
+  }
   if (mr.screenshots !== undefined) {
     out.push(section("Screenshots", mr.screenshots.map((s) => `- [ ] ${s}`).join("\n")));
   }

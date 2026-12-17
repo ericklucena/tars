@@ -2,7 +2,7 @@ import type { Diagram } from "../diagram/types.ts";
 import type { Level, ReviewTarget } from "../review/types.ts";
 import type { Ticket } from "../ticket.ts";
 
-export const MR_SCHEMA_VERSION = "2.2";
+export const MR_SCHEMA_VERSION = "2.3";
 
 export const MR_TYPES = ["feat", "fix", "refactor", "chore", "docs", "test", "perf"] as const;
 export type MrType = (typeof MR_TYPES)[number];
@@ -13,13 +13,20 @@ export type MrForm = (typeof MR_FORMS)[number];
 
 /** The diagram kinds a description may carry. */
 export const MR_DIAGRAM_KINDS = ["sequence", "component"] as const;
-/** At most this many participants or nodes in one diagram. */
+/** The kind of the diagram in the deployment notes. */
+export const MR_DEPLOYMENT_DIAGRAM_KIND = "er" as const;
+/** At most this many participants, nodes or entities in one diagram. */
 export const MR_DIAGRAM_MAX_PARTS = 10;
 
-/** How the change works now, and how it worked before when it restructured something. */
+/**
+ * How the change works now, how it worked before when it restructured something, and the tables a
+ * migration changes.
+ */
 export interface MrDiagrams {
   approach?: Diagram;
   before?: Diagram;
+  /** The tables and relations a migration changes; only with deployment notes. */
+  deployment?: Diagram;
 }
 
 export const RISK_LEVELS = ["low", "medium", "high"] as const;

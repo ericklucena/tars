@@ -244,10 +244,13 @@ Decisions waiting on the user or on someone else.
   > Diagrams sit in a top-level `diagrams` key (draft 2.1, saved 2.2), at most 10 parts each. A before
   > may cite changed files, old paths of renames included, as they are; other files are read on disk.
   > Edge labels are now quoted in every Mermaid flowchart: a bracket in one did not parse.
-- [ ] **4.5 An optional ER diagram for migrations (spec) (S).** An optional
+- [x] **4.5 An optional ER diagram for migrations (spec) (S).** An optional
   `deployment.diagram`, `er` only, shows the tables and relations a migration changes, in
   Migrations and deployment.
   [notes](../.case/notes.md#45-an-optional-er-diagram-for-migrations)
+  > The key is `diagrams.deployment` (draft 2.2, saved 2.3), not `deployment.diagram`: `deployment`
+  > stays a string. It needs deployment notes and at least one source, read on disk like the
+  > approach's; a dropped table cites its migration file.
 - [ ] **4.6 Evaluate the new descriptions (M).** Extend `evals/mr-cases` with expectations for
   the form, the approach and each diagram place, add a small case that must get no diagram, a
   restructured-flow case, and a migration case, and run both tools as a new baseline in

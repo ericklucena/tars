@@ -20,7 +20,13 @@ function sections(mr: MrDescription): string[] {
   out.push("Reviewer guide");
   if (mr.knownIssues !== undefined) out.push("Known issues");
   out.push("How it was tested", "Risk and rollback");
-  if (mr.deployment !== undefined) out.push("Migrations and deployment");
+  if (mr.deployment !== undefined) {
+    out.push(
+      d?.deployment !== undefined
+        ? "Migrations and deployment (diagram)"
+        : "Migrations and deployment",
+    );
+  }
   if (mr.screenshots !== undefined) out.push("Screenshots");
   return out;
 }

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.2",
+  "schemaVersion": "2.3",
   "tool": {
     "name": "tars",
     "version": "0.3.0"
@@ -412,6 +412,45 @@
           "to": "db",
           "label": "reads [directly]",
           "style": "solid"
+        }
+      ]
+    },
+    "deployment": {
+      "kind": "er",
+      "title": "Sessions table",
+      "entities": [
+        {
+          "id": "user",
+          "label": "user [accounts]",
+          "attributes": [{ "type": "int", "name": "id", "keys": ["PK"] }],
+          "source": { "file": "db/migrations/0042_sessions.sql" }
+        },
+        {
+          "id": "session",
+          "label": "login session",
+          "attributes": [
+            { "type": "int", "name": "id", "keys": ["PK"] },
+            { "type": "int", "name": "user_id", "keys": ["FK"], "comment": "owner (cascade)" }
+          ]
+        },
+        { "id": "device", "label": "device", "attributes": [] }
+      ],
+      "relationships": [
+        {
+          "from": "user",
+          "to": "session",
+          "fromCardinality": "exactly-one",
+          "toCardinality": "zero-or-more",
+          "identifying": false,
+          "label": "opens"
+        },
+        {
+          "from": "session",
+          "to": "device",
+          "fromCardinality": "zero-or-more",
+          "toCardinality": "zero-or-one",
+          "identifying": false,
+          "label": "from"
         }
       ]
     }

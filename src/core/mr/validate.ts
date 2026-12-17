@@ -17,7 +17,7 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 function diagramProblems(value: unknown): DraftProblem[] {
   const diagrams = isObject(value) ? value.diagrams : undefined;
   if (!isObject(diagrams)) return [];
-  return (["approach", "before"] as const).flatMap((key) => {
+  return (["approach", "before", "deployment"] as const).flatMap((key) => {
     const d = diagrams[key];
     if (!isObject(d)) return [];
     return validateDiagram(d).map((p) => ({

@@ -279,6 +279,20 @@ Notes.
 
 Run the migration first.
 
+```mermaid
+erDiagram
+  t1["user [accounts]"] {
+    int id PK
+  }
+  t2["login session"] {
+    int id PK
+    int user_id FK "owner (cascade)"
+  }
+  t3["device"]
+  t1 ||..o{ t2 : "opens"
+  t2 }o..o| t3 : "from"
+```
+
 ## Screenshots
 
 - [ ] Screen 1

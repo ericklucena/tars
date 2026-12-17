@@ -1159,7 +1159,7 @@ the model.
 
 | Key | From | What it holds |
 |---|---|---|
-| `schemaVersion`, `tool`, `createdAt` | script | as in the [review](#review-schema); this version writes `2.2`, and a reader of 2.x accepts any 2.x |
+| `schemaVersion`, `tool`, `createdAt` | script | as in the [review](#review-schema); this version writes `2.3`, and a reader of 2.x accepts any 2.x |
 | `target` | script | the review's `target` definition, copied (a test keeps the two equal) |
 | `ticket` | script | the [ticket](#ticket-key) (`key`, `url`, `from`, `others`), or `null` |
 | `review` | script | the saved review used as input (M3): `file` (project-relative), `level`, `createdAt` and `open` (1.1: its `blocker` and `major` counts, what it left open); or `null`. The description does not print the review's findings or counts; `open` feeds the chat block |
@@ -1170,7 +1170,7 @@ the model.
 | `changes` | model | optional, absent when the approach covers the change: 1–10 groups, `area` (one line, at most 60) and 1–15 `items` (Markdown, at most 300) |
 | `reviewerGuide` | model | `start`: 1–5 `{ file, note }`, the reading order; `skip`: optional, 1–10 `{ file, note }` (note one line, at most 100), changed files a reviewer can skip, such as built bundles, generated files or wiring; `focus`: 0–5 one-line points; `questions`: optional, 1–3 one-line decisions the author wants a second opinion on, from the change's design, never from review findings |
 | `knownIssues` | model | optional, 1–5 one-line points: known problems left in the change, or work left out on purpose |
-| `diagrams` | model | optional (2.2), at least one key: `approach`, a [diagram](#diagrams) definition of how the change works now (a `sequence` or `component`), and `before`, only with `approach` and of its kind, of how it worked before when the change restructured it. The schema types each as an object; code validates it against `diagram.v1.json`, its problems under `diagrams.<key>.` |
+| `diagrams` | model | optional (2.2), at least one key: `approach`, a [diagram](#diagrams) definition of how the change works now (a `sequence` or `component`); `before`, only with `approach` and of its kind, of how it worked before when the change restructured it; and (2.3) `deployment`, an `er` diagram of the tables and relations a migration changes, only with `deployment`. The schema types each as an object; code validates it against `diagram.v1.json`, its problems under `diagrams.<key>.` |
 | `testing` | model and script | `evidence`: 0–10 items, a `test-file` (`file`, `note`) or a `commit` (`sha`, `subject`, `note`); `notes`: optional Markdown. The script fills the full `sha` and the `subject` from the commit of the target that the model's prefix names. No evidence is an empty list, and the description says so (M4) |
 | `risk` | model | `level` (`low`, `medium`, `high`), `reason`, `rollback` |
 | `deployment` | model | optional Markdown, 1–2000: migrations, config and deployment notes |
@@ -1240,7 +1240,7 @@ The **full form** has these sections, each `## <name>`, in this order:
 | Known issues | a bullet list, only when `knownIssues` is present |
 | How it was tested | the evidence (`Test file …`, `Commit <7 characters> <subject>: <note>`), then `notes`; with no evidence: `No evidence of testing in the changed files or the commit messages.` (the short form's is the same) |
 | Risk and rollback | `**Risk: <level>.** <reason>` and `**Rollback:** <rollback>` |
-| Migrations and deployment | `deployment`, only when present |
+| Migrations and deployment | `deployment`, only when present; then, with `diagrams.deployment`, its Mermaid block (title not printed) |
 | Screenshots | `- [ ] <screen>` task list, only when present |
 
 Paths and hashes are code spans; the area, a commit subject and the ticket key are plain text with
@@ -1254,13 +1254,14 @@ title in a code span, the target and its changes in the review's wording
 ([shared wording](#review-renderers)), the form and its sections in the Markdown's order:
 `Short form: Summary, How it was tested, Risk and rollback` or `Full form: Summary, Approach,
 Changes (2 areas), Reviewer guide, Known issues, …` (Changes only with `changes`; `Approach
-(diagram)` with an approach diagram, `Approach (before and after)` with both),
+(diagram)` with an approach diagram, `Approach (before and after)` with both; `Migrations and
+deployment (diagram)` with a deployment diagram),
 `No evidence of testing found.` only when there is none, `Based on review: <file>` only
 when a review was used, `Draft: <path of the saved Markdown>`, and the warnings, at most 3, then
 `… N more warnings in the saved file`. The description itself does not fit one screen, so chat
 points at the file.
 
-**The draft.** [schemas/mr-draft.v2.json](../../schemas/mr-draft.v2.json) (2.1) is what the model
+**The draft.** [schemas/mr-draft.v2.json](../../schemas/mr-draft.v2.json) (2.2) is what the model
 writes to `.tars/drafts/mr.json`: the saved description's model keys and nothing else, every
 object refusing unknown keys. `title`, `summary`, `approach`, `reviewerGuide`, `testing` and `risk`
 are required; `changes`, `knownIssues`, `diagrams`, `deployment` and `screenshots` are optional and absent
@@ -1277,8 +1278,10 @@ lower-case hex characters, so the model need not copy 40.
 | a `reviewerGuide.skip` file is not also a `start` file | `reviewerGuide.skip[<i>].file: also in reviewerGuide.start: <file>` |
 | `diagrams.approach` is a `sequence` or `component` (`MR_DIAGRAM_KINDS`) | `diagrams.approach.kind: a description's diagram is a sequence or component diagram, not <kind>` |
 | `diagrams.before` is of the approach's kind | `diagrams.before.kind: the before diagram is a <kind> diagram, like the approach's, not <kind>` |
-| each diagram has at most `MR_DIAGRAM_MAX_PARTS` (10) participants or nodes | `diagrams.<key>: <n> parts; at most 10` |
-| each diagram of an allowed kind passes `checkDiagram` | its problems, under `diagrams.<key>.` |
+| `diagrams.deployment` is an `er` diagram (`MR_DEPLOYMENT_DIAGRAM_KIND`) | `diagrams.deployment.kind: the deployment diagram is an er diagram, not <kind>` |
+| `diagrams.deployment` comes with `deployment` | `diagrams.deployment: only with deployment notes; add them or leave the diagram out` |
+| each diagram has at most `MR_DIAGRAM_MAX_PARTS` (10) participants, nodes or entities, approach, before then deployment | `diagrams.<key>: <n> parts; at most 10` |
+| each diagram of an allowed kind passes `checkDiagram`, in the same order | its problems, under `diagrams.<key>.` |
 | a `commit` item's `sha` is the prefix of exactly one commit of the target; a working tree has none | `<path>: not a commit of the target: <sha>` (with ` (the working tree has no commits)`), `<path>: matches several commits of the target: <sha>` |
 | no text field is a placeholder: trimmed, one final `.` dropped, case ignored, it is not `n/a`, `na`, `none`, `not applicable`, `tbd` or `-` (M1) | `<path>: leave the section out instead of writing "<text>"` |
 | the built title, key included, is at most 200 characters | `title.summary: the title is <n> characters with the key; the limit is 200` |
@@ -1291,7 +1294,10 @@ give at least one a source`), and each of its sources is read in the working tre
 change removed or moved: a source whose file is a changed file of the target (deleted or renamed
 included) is taken as it is, with no read and no line check; any other file was not changed, so it
 is read in the working tree like the approach's, and one that is neither changed nor there is
-refused.
+refused. The deployment diagram is checked like the approach's (at least one source, each read in
+the working tree, `diagrams.deployment: no item says …`); a dropped table cites the migration that
+drops it. The missing-source lines come first, approach then deployment, then the
+`checkSourceRefs` problems of the approach, the before and the deployment diagram.
 
 **What the script fills in.**
 
@@ -1539,7 +1545,7 @@ fenced (the fence tag is `fenceLang` of the file); `## Not examined`, `## Warnin
 ## Diagrams
 
 What `/tars-diagram` produces (D1), and what explanations and guides embed (E1, O1); MR descriptions
-embed them too ([MR description](#mr-description), 4.4). This section
+embed them too ([MR description](#mr-description), 4.4, 4.5). This section
 is the schema, the checks and the Mermaid renderer (3.8), then the draft, the saved file, the
 `diagram` script, the Markdown and chat renderers, and the command and skill (3.9). Code:
 `src/core/diagram/` (`types.ts`, `validate.ts`, `check.ts`, `sources.ts`, `draft.ts`,
@@ -2104,8 +2110,8 @@ match `DEFAULT_CONFIG`.
 | `profile.v1.json` | 1.0 | 1.2 |
 | `review.v1.json` | 1.2 | 2.1, 2.4, 2.13 |
 | `review-draft.v1.json` | 1.1 | 2.2, 2.4 |
-| `mr.v2.json` | 2.2 | 4.1 (replaces `mr.v1.json` 1.1: `approach` required, `changes` optional), 4.2 (`form`), 4.4 (`diagrams`) |
-| `mr-draft.v2.json` | 2.1 | 4.1 (replaces `mr-draft.v1.json` 1.0, the same change), 4.4 (`diagrams`) |
+| `mr.v2.json` | 2.3 | 4.1 (replaces `mr.v1.json` 1.1: `approach` required, `changes` optional), 4.2 (`form`), 4.4 (`diagrams`), 4.5 (`diagrams.deployment`) |
+| `mr-draft.v2.json` | 2.2 | 4.1 (replaces `mr-draft.v1.json` 1.0, the same change), 4.4 (`diagrams`), 4.5 (`diagrams.deployment`) |
 | `test-gaps.v1.json` | 1.0 | 3.6 |
 | `test-gaps-draft.v1.json` | 1.0 | 3.7a |
 | `diagram.v1.json` | 1.0 | 3.8 |

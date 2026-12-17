@@ -3,15 +3,23 @@ import type { Diagram } from "../diagram/types.ts";
 import type { DraftProblem } from "../review/check.ts";
 import type { Target } from "../target/resolve.ts";
 import { commitsByPrefix, type MrDraft } from "./draft.ts";
-import { MR_DIAGRAM_KINDS, MR_DIAGRAM_MAX_PARTS } from "./types.ts";
+import { MR_DEPLOYMENT_DIAGRAM_KIND, MR_DIAGRAM_KINDS, MR_DIAGRAM_MAX_PARTS } from "./types.ts";
 
 const parts = (d: Diagram): number =>
-  d.kind === "sequence" ? d.participants.length : d.kind === "component" ? d.nodes.length : 0;
+  d.kind === "sequence"
+    ? d.participants.length
+    : d.kind === "component"
+      ? d.nodes.length
+      : d.kind === "er"
+        ? d.entities.length
+        : 0;
+
+type DiagramKey = "approach" | "before" | "deployment";
 
 /** The kinds, sizes and inner checks of the description's diagrams. */
 function diagramChecks(draft: MrDraft): DraftProblem[] {
   const out: DraftProblem[] = [];
-  const { approach, before } = draft.diagrams ?? {};
+  const { approach, before, deployment } = draft.diagrams ?? {};
   if (approach && !(MR_DIAGRAM_KINDS as readonly string[]).includes(approach.kind)) {
     out.push({
       path: "diagrams.approach.kind",
@@ -24,19 +32,34 @@ function diagramChecks(draft: MrDraft): DraftProblem[] {
       message: `the before diagram is a ${approach.kind} diagram, like the approach's, not ${before.kind}`,
     });
   }
+  if (deployment && deployment.kind !== MR_DEPLOYMENT_DIAGRAM_KIND) {
+    out.push({
+      path: "diagrams.deployment.kind",
+      message: `the deployment diagram is an er diagram, not ${deployment.kind}`,
+    });
+  }
+  if (deployment && draft.deployment === undefined) {
+    out.push({
+      path: "diagrams.deployment",
+      message: "only with deployment notes; add them or leave the diagram out",
+    });
+  }
   // a kind refused above, or a before of another kind, is not looked into
   const looked = (
     [
       ["approach", approach],
       ["before", before],
+      ["deployment", deployment],
     ] as const
   ).filter(
-    (e): e is readonly ["approach" | "before", Diagram] =>
+    (e): e is readonly [DiagramKey, Diagram] =>
       e[1] !== undefined &&
-      (MR_DIAGRAM_KINDS as readonly string[]).includes(e[1].kind) &&
-      (e[0] === "approach" || approach === undefined || e[1].kind === approach.kind),
+      (e[0] === "deployment"
+        ? e[1].kind === MR_DEPLOYMENT_DIAGRAM_KIND
+        : (MR_DIAGRAM_KINDS as readonly string[]).includes(e[1].kind) &&
+          (e[0] === "approach" || approach === undefined || e[1].kind === approach.kind)),
   );
-  // the Spec's order: the part limits of both, then the inner checks of each
+  // the Spec's order: the part limits of all, then the inner checks of each
   for (const [key, d] of looked) {
     const n = parts(d);
     if (n > MR_DIAGRAM_MAX_PARTS) {

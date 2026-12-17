@@ -257,6 +257,49 @@ test("an approach diagram: checked against the project and rendered as Mermaid",
   assert.ok(out.chat.includes("Full form: Summary, Approach (diagram),"));
 });
 
+test("a deployment diagram: only with notes, checked against the project, rendered in them", () => {
+  const { dir, testsSha } = repo();
+  const er = (file: string) => ({
+    deployment: {
+      kind: "er",
+      title: "Orders",
+      entities: [
+        { id: "orders", label: "orders", attributes: [], source: { file } },
+        { id: "customers", label: "customers", attributes: [] },
+      ],
+      relationships: [
+        {
+          from: "customers",
+          to: "orders",
+          fromCardinality: "exactly-one",
+          toCardinality: "zero-or-more",
+          identifying: false,
+          label: "places",
+        },
+      ],
+    },
+  });
+  write(dir, draft(testsSha, { diagrams: er("src/app.ts") }));
+  const lone = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(lone.status, 1);
+  assert.match(
+    lone.stderr,
+    /^draft: diagrams\.deployment: only with deployment notes; add them or leave the diagram out$/m,
+  );
+  const notes = "Run the migration first.";
+  write(dir, draft(testsSha, { deployment: notes, diagrams: er("db/missing.sql") }));
+  const bad = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /^draft: diagrams\.deployment\.entities\[0\]\.source\.file: /m);
+  write(dir, draft(testsSha, { deployment: notes, diagrams: er("src/app.ts") }));
+  const ok = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(ok.status, 0, ok.stderr);
+  const out = JSON.parse(ok.stdout);
+  const md = readFileSync(out.files[1], "utf8");
+  assert.ok(md.includes(`## Migrations and deployment\n\n${notes}\n\n\`\`\`mermaid\nerDiagram\n`));
+  assert.ok(out.chat.includes("Migrations and deployment (diagram)"));
+});
+
 test("a draft without an approach is exit 1, naming it", () => {
   const { dir, testsSha } = repo();
   const { approach: _approach, ...noApproach } = draft(testsSha);

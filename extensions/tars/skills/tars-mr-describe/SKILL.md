@@ -108,6 +108,15 @@ when it only added to it.
   (`shape` `component`, `store` or `external`) and `edges` `[{ from, to, label?, style }]`
   (`style` `solid` or `dotted`). The `id`s only name things inside the diagram.
 
+**A diagram of a migration, rarely.** Add `diagrams.deployment`, an `er` diagram, only with
+`deployment` notes, and only when a migration adds or removes tables, changes columns that carry
+relations, or changes the relations themselves. Not for an index, a data backfill or a column that
+relates to nothing. Show only the changed tables and those they relate to directly, at most 10;
+give at least one a `source`, such as the migration file. An `er` diagram is `kind`, `title`,
+`entities` `[{ id, label, attributes: [{ type, name, keys?, comment? }], source? }]` (`keys` from
+`PK`, `FK`, `UK`) and `relationships` `[{ from, to, fromCardinality, toCardinality, identifying,
+label }]` (cardinality `zero-or-one`, `exactly-one`, `zero-or-more` or `one-or-more`).
+
 ```json
 {
   "title": { "type": "feat", "summary": "Add a login form to the web client" },
@@ -169,8 +178,8 @@ out**, never written as `N/A`, `none` or `TBD`: the script refuses those.
 - **`risk`:** `low`, `medium` or `high`, why, and how to undo the change. At least `medium` when a
   review has an open major, `high` when it has an open blocker.
 - **`deployment`:** only for migrations, configuration, environment variables or infrastructure
-  the change needs. **`screenshots`:** only when user-facing UI files changed: one line each on
-  what to capture.
+  the change needs. With a migration, see **A diagram of a migration**. **`screenshots`:** only
+  when user-facing UI files changed: one line each on what to capture.
 
 ## 5. Save it
 
