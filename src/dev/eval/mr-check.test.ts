@@ -335,6 +335,34 @@ test("answer: applies only with an answer file", () => {
   assert.ok(f.some((x) => x.problem === "a line after the block; none when a blocker is open"));
 });
 
+test("answer: the reason line is not counted, a blocker open or not", () => {
+  const reason =
+    "The reason for this change is not in the commits, the branch or your note. To add it: /tars-mr-describe <the reason>.";
+  const run = passingRun();
+  const block = renderMrChat(run.json, ".tars/mr/a.md");
+  const check = (answer: string) =>
+    checkRun(mrCase(), run.json, run.md, answer).map((f) => f.problem);
+  assert.deepEqual(check(`${block}\n${reason}`), []);
+  assert.deepEqual(check(`${block}\n${reason}\nOne line.`), []);
+  assert.deepEqual(check(`${block}\n${reason}\na\nb`), ["2 lines after the block; at most 1"]);
+  const blocker = passingRun((mr) => {
+    mr.review = {
+      file: ".tars/reviews/x.json",
+      level: "standard",
+      createdAt: "2026-01-02T09:00:00Z",
+      open: { blocker: 1, major: 0 },
+    };
+  });
+  const text = renderMrChat(blocker.json, ".tars/mr/a.md");
+  const c2 = mrCase({ review: { createdAt: "2026-01-02T09:00:00Z" } });
+  assert.deepEqual(
+    checkRun(c2, blocker.json, blocker.md, `${text}\n${reason}`).filter(
+      (x) => x.check === "answer",
+    ),
+    [],
+  );
+});
+
 test("answer: the report counts runs with text after the block", () => {
   const c = mrCase();
   const run = (file: string, after: number | null) => ({

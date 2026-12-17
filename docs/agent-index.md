@@ -150,7 +150,7 @@ the steps in [plan.md](plan.md) create them.
 |---|---|
 | Code | `src/core/mr/types.ts`, `src/core/mr/form.ts`, `src/core/mr/title.ts`, `src/core/mr/draft.ts`, `src/core/mr/check.ts`, `src/core/mr/validate.ts`, `src/core/mr/render/markdown.ts`, `src/core/mr/render/chat.ts`, `src/core/review/latest.ts`, `src/bin/mr.ts` |
 | Schemas | `schemas/mr.v2.json`, `schemas/mr-draft.v2.json` |
-| Extension | `extensions/tars/skills/tars-mr-describe/SKILL.md` |
+| Extension | `extensions/tars/skills/tars-mr-describe/SKILL.md`, `src/dev/docs/mr-describe-skill.test.ts` |
 | Tests and vectors | `src/core/mr/*.test.ts`, `src/core/mr/render/render.test.ts`, `src/core/review/latest.test.ts`, `src/bin/mr.test.ts`, `src/core/mr/vectors/`, `src/core/mr/render/expected/` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § MR description, [product.md](guidelines/product.md) M1–M5 |
 

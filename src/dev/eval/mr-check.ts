@@ -58,13 +58,20 @@ export const runChecksOf = (c: MrCase, hasAnswer: boolean): CheckId[] =>
 
 const SAVED = "<saved>";
 
+/** The start of the skill's fixed line when no reason was given; it is not counted after the block. */
+export const REASON_LINE_START = "The reason for this change is not in the commits";
+
 /**
  * What follows the chat block in the answer: `null` when the description is not valid or no line
  * of the answer is the block's last line.
  */
 export function afterOf(json: unknown, answer: string): { after: number; longest: number } | null {
   if (json === undefined || validateMr(json).length > 0) return null;
-  return linesAfterBlock(answer, renderMrChat(json as MrDescription, SAVED), SAVED);
+  const kept = answer
+    .split("\n")
+    .filter((l) => !l.trim().startsWith(REASON_LINE_START))
+    .join("\n");
+  return linesAfterBlock(kept, renderMrChat(json as MrDescription, SAVED), SAVED);
 }
 
 /**

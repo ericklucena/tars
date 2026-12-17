@@ -228,11 +228,14 @@ Decisions waiting on the user or on someone else.
   > The script saves the form (schema 2.1): short at most 100 lines in 3 files, ignored and binary
   > files not counted, and only when the draft has nothing beyond summary, approach and testing.
   > The Ticket section is gone in both forms; the ticket is a line at the top of the summary.
-- [ ] **4.3 The skill writes for a reader and asks for the reason (spec) (M).** Rewrite
+- [x] **4.3 The skill writes for a reader and asks for the reason (spec) (M).** Rewrite
   `tars-mr-describe` around the reader: who reads it, a realistic example, the approach and
   questions, and one question to the author when the commits and note give no reason, with a
   fixed chat line when it cannot ask. README and the skill's document test follow.
   [notes](../.case/notes.md#43-the-skill-writes-for-a-reader-and-asks-for-the-reason)
+  > The question uses the question tool only; with no tool (one-shot runs), `no questions` or
+  > "Draft without it", the skill drafts and ends with the fixed reason line, which the eval
+  > checker does not count. The example is a neutral login change, not TARS's own /tars-fix.
 - [ ] **4.4 An optional diagram in the approach, and its before (spec) (M).** An optional
   `approach.diagram` embeds a `diagram.v1` definition (`sequence` or `component`), and
   `approach.before`, only with it and of the same kind, renders the pair as Before / After; both

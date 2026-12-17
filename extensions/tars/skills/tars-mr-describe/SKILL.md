@@ -8,7 +8,7 @@ argument-hint: "[worktree|branch|<range>] [against <base>] [a note about the cha
 
 Run every script below with `--project` set to the absolute path of the user's project
 folder; the script paths are relative to this skill's folder, and you do not change into that
-folder. Write nothing except the draft in section 3, inside `.tars/drafts/`. Nothing is posted
+folder. Write nothing except the draft in section 4, inside `.tars/drafts/`. Nothing is posted
 to GitLab or anywhere else. For the tone of your reply follow `../tars-voice/SKILL.md`, with
 `voice.humor` from the scope's `config`; if you cannot read that file, keep the reply short and
 plain and go on. The draft and the saved description carry no humor at all.
@@ -22,7 +22,8 @@ plain and go on. The draft and the saved description carry no humor at all.
 | a range or one revision: `main..HEAD`, `a...b`, `HEAD~3..`, `abc1234` | `--range <text as typed>` |
 | `against <ref>`, `base <ref>`, `vs <ref>` | `--base <ref>`, with `--branch` |
 | a merge request number or link (`!482`, `…/merge_requests/482`) | stop: the whole reply is `TARS: describing a merge request by number needs GitLab, which is not available yet; describe the branch instead: /tars-mr-describe branch` |
-| anything else | **the author's note** about the change: context for section 3, not a target |
+| `no questions` | do not ask the question of section 3; not part of the note |
+| anything else | **the author's note** about the change: context for section 4, not a target |
 
 With no kind, use `--branch`: a merge request is a branch, and uncommitted work is not in it (the
 target's warning says so).
@@ -49,32 +50,67 @@ Read:
 - any other file you need to understand the change: the code around it, the tests next to it.
   Guidelines are not read here.
 
-## 3. Write the draft
+## 3. The reason
+
+The reason is known when a commit subject, the branch name or the author's note says **why**: a
+problem, a need, a request, an incident, a goal. Saying what the change does is not a reason, and
+neither is a ticket key alone: the ticket itself is not read yet.
+
+When the reason is not known and the user's text does not say `no questions`, ask once, before
+you draft, with your question tool (`AskUserQuestion`):
+
+- question: `Why was this change needed? The commits, the branch and your note don't say.`
+- option `Draft without it`, description `The summary says what the change does instead.`
+- option `Stop`, description `Nothing is written.`
+
+The user types the reason as their own answer.
+
+- **A typed answer** is the reason: add it to the author's note, and let the summary's first
+  sentence rest on it, in the author's words where they fit.
+- **`Draft without it`:** draft, and end the reply with the reason line (section 6).
+- **`Stop`:** the whole reply is `Not drafted.` and you write nothing.
+- **No question tool, or the call fails or returns no answer:** do not ask in plain chat and do
+  not wait. Draft, and end the reply with the reason line.
+- **`no questions`:** the same: draft, and end the reply with the reason line.
+
+## 4. Write the draft
 
 Write `<project>/.tars/drafts/mr.json`, creating the folders if they are missing and replacing a
 draft left by an earlier run. It is the only file you write. The script fills in the title text
-(with the ticket key), the full commit hashes, the ticket, the target and the rest; you do not
-write them. No humor anywhere in it.
+(with the ticket key), the full commit hashes, the ticket, the target, the form and the rest; you
+do not write them. No humor anywhere in it.
+
+**Who reads it:** a teammate who has not seen the ticket or the code, reading between other
+tasks. After the summary and the approach they can say why the change exists and how it works.
+
+- Write about behaviour, not symbols: name a file or function only where the reader needs it to
+  find their way. No file-by-file lists, and do not restate the diff.
+- One idea per paragraph, in plain words.
+- A small change gets a short description (summary, testing, risk): leave out the optional keys
+  unless they matter, since any of them gives the full form.
 
 ```json
 {
-  "title": { "type": "feat", "summary": "Add login form" },
-  "summary": "Users could not sign in from the web client. This adds the login form and the lookup behind it.",
-  "approach": "Before, a session could only start from the mobile app. Now the login form posts to the user service, which looks the user up by name and compares the password hash.\n\nAn unknown user and a wrong password take the same path, so the reply does not reveal which accounts exist; a separate \"user not found\" message was set aside for that reason.",
+  "title": { "type": "feat", "summary": "Add a login form to the web client" },
+  "summary": "People could only sign in from the mobile app, so anyone on the web client was stuck on the landing page. This adds a login form and the lookup behind it, so a session starts from the first screen.",
+  "approach": "Before, the web client had no way to start a session. Now the form posts the name and password to the login service, which finds the user and compares the stored password hash in constant time.\n\nAn unknown user and a wrong password take the same path and get the same reply, so the form does not reveal which accounts exist. A separate \"no such user\" message was set aside for that reason.",
   "reviewerGuide": {
-    "start": [{ "file": "src/users/service", "note": "the login flow, top to bottom" }],
-    "skip": [{ "file": "src/users/routes", "note": "wiring only" }],
-    "focus": ["An unknown user and a wrong password give the same reply."],
+    "start": [
+      { "file": "src/auth/login-service", "note": "the decision is here: one path for an unknown user and a wrong password" },
+      { "file": "src/auth/user-repo", "note": "the lookup by name and the prepared statement" }
+    ],
+    "skip": [{ "file": "src/auth/routes", "note": "wiring only" }],
+    "focus": ["The password comparison must stay constant time."],
     "questions": ["Should a locked account get the same reply as a wrong password?"]
   },
   "knownIssues": ["Failed logins are not rate-limited yet."],
   "testing": {
     "evidence": [
-      { "kind": "test-file", "file": "src/users/service.test", "note": "valid login, wrong password, unknown user" },
+      { "kind": "test-file", "file": "src/auth/login-service.test", "note": "valid login, wrong password, unknown user" },
       { "kind": "commit", "sha": "a1b2c3d", "note": "added the tests above" }
     ]
   },
-  "risk": { "level": "medium", "reason": "It touches the sign-in path every user takes.", "rollback": "Revert the merge; no data changes." }
+  "risk": { "level": "medium", "reason": "It is the sign-in path every web user takes.", "rollback": "Revert the merge; no data changes." }
 }
 ```
 
@@ -83,15 +119,17 @@ a changed file of the target, as the scope lists it. A section that does not app
 out**, never written as `N/A`, `none` or `TBD`: the script refuses those.
 
 - **`title.summary`:** one line, imperative, at most 100 characters, without the ticket key.
-- **`summary`:** why the change exists, from the commits, the branch name, the ticket key and the
-  author's note. A reason that none of them gives is not invented: say what the change does.
+- **`summary`:** two to four sentences: the reason first (section 3), as a problem or a need in
+  terms of behaviour or users, then what the change does about it. A reason that nothing gives is
+  not invented: say what the change does.
 - **`approach`:** one to three short paragraphs on how the change works: how it behaved before
   and how it behaves now, the key decision and why, and the alternative set aside when there was
   one.
 - **`changes`:** optional, only when the change spans several areas the approach does not walk
   through. Grouped by area of the code, 1 to 10 groups, each item a change a reviewer would
   notice, not a list of files.
-- **`reviewerGuide.start`:** one to five changed files, in the order to read them, and why.
+- **`reviewerGuide.start`:** one to five changed files, in the order to read them; each note says
+  what to look at there, not what the file is.
   **`skip`:** up to ten changed files a reviewer can skip (built bundles, generated files,
   wiring), each with why; never a `start` file. **`focus`:** up to five one-line points on what
   deserves attention. **`questions`:** up to three one-line decisions the author would want a
@@ -115,7 +153,7 @@ out**, never written as `N/A`, `none` or `TBD`: the script refuses those.
   the change needs. **`screenshots`:** only when user-facing UI files changed: one line each on
   what to capture.
 
-## 4. Save it
+## 5. Save it
 
 Run `node ../../scripts/mr.mjs --project <project> --draft .tars/drafts/mr.json <options>` with
 the target options from section 2.
@@ -126,7 +164,7 @@ the target options from section 2.
   then `The draft is in .tars/drafts/mr.json.`
 - **Exit 2:** the whole reply is `TARS: <first line of stderr>`.
 
-## 5. Reply
+## 6. Reply
 
 On exit 0 the script prints one JSON line. Its `chat` is the reply: copy it character for character,
 as Markdown with the line breaks restored. Do not retype, capitalise, reword or reorder anything in
@@ -134,6 +172,9 @@ it, and keep the paths relative as they are (`.tars/mr/<name>.md`, never an abso
 warnings are already in it, so do not repeat them.
 
 - Before it, when it applies: the humor warning line.
-- After it, at most one short line under the voice rules, and none when the block says a blocker is
-  open in the review. Do not say which target you chose, and do not say that nothing was posted.
+- After it, when section 3 left the reason missing, exactly this line and nothing else, even when a
+  blocker is open:
+  `The reason for this change is not in the commits, the branch or your note. To add it: /tars-mr-describe <the reason>.`
+- Otherwise, at most one short line under the voice rules, and none when the block says a blocker
+  is open in the review. Do not say which target you chose, and do not say that nothing was posted.
 - The description to paste is the `.md` file the block names; the title is in the block.

@@ -1313,9 +1313,31 @@ under `.tars/`.
 uncommitted work is not in it. A merge request number or link stops with `TARS: describing a merge
 request by number needs GitLab, which is not available yet; describe the branch instead:
 /tars-mr-describe branch`. Other text after the command is the author's note: context for the
-draft. What the author says they tested by hand is never evidence; it goes in `testing.notes` as
-`The author reports: …`. Guidelines are not read. The reply is the script's `chat` copied exactly,
-the humor warning line before it when it applies, and at most one line after it.
+draft, except `no questions`, which skips the question below. What the author says they tested by
+hand is never evidence; it goes in `testing.notes` as `The author reports: …`. Guidelines are not
+read.
+
+The description is written for a teammate who has not seen the ticket or the code, reading between
+other tasks: after the summary and the approach they can say why the change exists and how it
+works. The skill asks for behaviour, not symbols, no file-by-file lists and no restated diff, and
+its example is a full-form description of a neutral change (no TARS change, no stack named).
+
+**The reason (4.3).** The reason is known when a commit subject, the branch name or the author's
+note says why (a problem, a need, a request, an incident, a goal). A ticket key alone does not
+count until the ticket is read (T3). When it is not known and the text does not say
+`no questions`, the skill asks once, before drafting, with the question tool:
+`Why was this change needed? The commits, the branch and your note don't say.`, with the options
+`Draft without it` (`The summary says what the change does instead.`) and `Stop`
+(`Nothing is written.`); the user types the reason as their own answer. A typed reason joins the
+author's note and leads the summary. `Stop` makes the whole reply `Not drafted.` with nothing
+written. `Draft without it`, `no questions`, and a run with no question tool or no answer (a
+one-shot run has none, E41) draft without it; the skill never asks in plain chat, so a one-shot run
+still drafts. In those cases the line after the chat block is
+`The reason for this change is not in the commits, the branch or your note. To add it: /tars-mr-describe <the reason>.`,
+given even when a blocker is open, in place of a voice line.
+
+The reply is the script's `chat` copied exactly, the humor warning line before it when it applies,
+and at most one line after it: the reason line, or else a voice line (none when a blocker is open).
 
 ## Test gaps
 
