@@ -144,6 +144,9 @@ not read personal files or files in subfolders.
 - Junie copies a local-folder extension to its cache and refreshes the copy on the next start when
   the source files, sizes or times change (E10). Git and URL marketplaces update only through
   `/extensions`.
+- User scope, `~/.junie/extensions/extensions.json`, enables the extension in every project;
+  `/extensions install <name> --user` (or `--project`) skips the scope question (Junie docs,
+  "Add and configure extensions").
 - Project scope, `.junie/extensions.json`, can be committed so teammates get the extension. In a
   project Junie has not been told to trust, it does not load `.junie/` at all.
 - Claude Code: add the marketplace (`/plugin marketplace add <path or repo>` in the VS Code

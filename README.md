@@ -33,15 +33,17 @@ GitLab and Jira features are planned, not available yet ([Limits](#limits)).
 
 ## Install
 
-Clone this repository. The repository folder is the marketplace.
+**Claude Code:**
 
-**Junie:** open `/extensions`, go to Marketplaces, add the repository folder as a local
-marketplace, then install `tars` at project scope in the project where you want it. A local
-marketplace refreshes when Junie starts.
+    claude plugin marketplace add <repository URL>
+    claude plugin install tars@tars
 
-**Claude Code:** run `/plugin marketplace add <repository folder>`, then
-`/plugin install tars@tars` (project scope). To try it for one session without installing:
-`claude --plugin-dir <repository folder>/extensions/tars`.
+**Junie:** run `/extensions marketplace add <repository URL>`, then `/extensions install tars` and
+choose user scope.
+
+The URL is the full clone URL, `https://<host>/<owner>/tars.git` or `git@<host>:<owner>/tars.git`.
+To update in Claude Code: `claude plugin marketplace update tars`, then
+`claude plugin update tars@tars`. In Junie, a git marketplace updates only through `/extensions`.
 
 Then run `/tars`. It lists the commands; `/tars status` shows what TARS found in your project.
 
@@ -399,6 +401,11 @@ you, and never next to a blocker. Honesty is not configurable.
 | A command does nothing in Junie CLI | Type some text after it |
 
 ## Development
+
+To try your changes from a clone, add the repository folder as a local marketplace instead of the
+URL: in Claude Code `claude plugin marketplace add <repository folder>`, in Junie `/extensions`,
+Marketplaces. A local marketplace refreshes when Junie starts. For one Claude Code session without
+installing: `claude --plugin-dir <repository folder>/extensions/tars`.
 
 Setting up, running the checks, the evaluation suite and how work is planned are in
 [docs/development.md](docs/development.md). What TARS must do and how it is built are in the
