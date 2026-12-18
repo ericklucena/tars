@@ -4,10 +4,11 @@ import { parseArgs } from "node:util";
 import { ConfigReadError, formatProblems, personalConfigPath } from "../core/config/load.ts";
 import { loadContext, projectRoot } from "../core/context.ts";
 import { ProfileError } from "../core/stacks/profiles.ts";
-import { renderStatus, type TicketInfo } from "../core/status/render.ts";
+import { renderStatus, type TicketInfo, type TicketsInfo } from "../core/status/render.ts";
 import { GitError, GitMissingError } from "../core/target/git.ts";
 import { resolveTarget, TargetError } from "../core/target/resolve.ts";
 import { ticketOf } from "../core/ticket.ts";
+import { credentialsPath, readCredentials } from "../tracker/jira/credentials.ts";
 
 declare const TARS_VERSION: string;
 
@@ -25,6 +26,14 @@ async function branchTicket(
     }
     throw e;
   }
+}
+
+/** Whether Jira credentials are in place; the token itself is not tried. Never throws. */
+async function ticketsInfo(home: string): Promise<TicketsInfo> {
+  const path = credentialsPath(process.env, home);
+  const r = await readCredentials(path).catch(() => null);
+  if (r === null) return { state: "credentials-invalid" };
+  return r.ok ? { state: "ok" } : { state: r.state, path };
 }
 
 async function main(): Promise<number> {
@@ -61,6 +70,7 @@ async function main(): Promise<number> {
         home,
         personalPath: personalConfigPath(process.env, home),
         ticket: await branchTicket(root, ctx.config.tracker),
+        tickets: await ticketsInfo(home),
       }),
     );
     return 0;

@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
@@ -49,6 +56,8 @@ test("the mixed fixture renders the whole block", () => {
       "Config files: personal `~/.config/tars/config.yml` (none), project `.tars/config.yml`",
       "",
       "**Stacks** (detected): java (`backend/pom.xml`), java-spring (`backend/pom.xml`), react-vite (`apps/web/package.json`)",
+      "",
+      "**Tickets:** not read: no Jira credentials. See the Jira setup in the README.",
       "",
       "**Guidelines**, highest precedence first:",
       "- project (7): `.tars/guidelines/review.md`, `docs/architecture.md`, `AGENTS.md`, `.junie/rules/style.md`, `CLAUDE.md`, `.claude/rules/api.md` (only `backend/src/api/**/*.java`), `README.md`",
@@ -138,4 +147,85 @@ test("the ticket line: a detached HEAD", () => {
     run(["--project", dir]).stdout,
     /\n\*\*Ticket:\*\* no branch to read: HEAD is detached; use --range or --worktree\n/,
   );
+});
+
+function withCredentials(content: string | null, mode = 0o600) {
+  const home = temp();
+  const xdg = join(home, "cfg");
+  mkdirSync(join(xdg, "tars"), { recursive: true });
+  const path = join(xdg, "tars", "jira-credentials.json");
+  if (content !== null) {
+    writeFileSync(path, content);
+    chmodSync(path, mode);
+  }
+  const project = temp();
+  const r = spawnSync(process.execPath, [bundle, "--project", project], {
+    encoding: "utf8",
+    env: { ...process.env, HOME: home, XDG_CONFIG_HOME: xdg },
+  });
+  assert.equal(r.status, 0, r.stderr);
+  return { out: r.stdout, path };
+}
+
+const ticketsLine = (out: string): string =>
+  out.split("\n").find((l) => l.startsWith("**Tickets:**")) ?? "";
+const GOOD = JSON.stringify({
+  email: "me@example.invalid",
+  token: "test-token-9f3a",
+  cloudId: "11111111-2222-3333-4444-555555555555",
+});
+
+test("the tickets line: no file, a good file, a file others can read, a bad file", () => {
+  assert.equal(
+    ticketsLine(withCredentials(null).out),
+    "**Tickets:** not read: no Jira credentials. See the Jira setup in the README.",
+  );
+  const good = withCredentials(GOOD);
+  assert.equal(
+    ticketsLine(good.out),
+    "**Tickets:** can be read (Jira credentials found; the token is checked when a ticket is read)",
+  );
+  const open = withCredentials(GOOD, 0o644);
+  assert.equal(
+    ticketsLine(open.out),
+    `**Tickets:** not read: the credentials file is readable by other users. Run chmod 600 \`${open.path}\`.`,
+  );
+  assert.equal(
+    ticketsLine(withCredentials("not json").out),
+    "**Tickets:** not read: the credentials file is not valid. See the Jira setup in the README.",
+  );
+});
+
+test("the tickets line never shows the token, the email or the cloud id", () => {
+  for (const out of [withCredentials(GOOD).out, withCredentials(GOOD, 0o644).out]) {
+    assert.ok(!/test-token|me@example|11111111-2222/.test(out));
+  }
+});
+
+test("the tickets line: a credentials path that is a folder is invalid, and the script still exits 0", () => {
+  const home = temp();
+  const xdg = join(home, "cfg");
+  mkdirSync(join(xdg, "tars", "jira-credentials.json"), { recursive: true });
+  const r = spawnSync(process.execPath, [bundle, "--project", temp()], {
+    encoding: "utf8",
+    env: { ...process.env, HOME: home, XDG_CONFIG_HOME: xdg },
+  });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(ticketsLine(r.stdout), /not read: the credentials file is not valid/);
+});
+
+test("the tickets line: a credentials file nobody can read is invalid, and the script still exits 0", (t) => {
+  const home = temp();
+  const xdg = join(home, "cfg");
+  mkdirSync(join(xdg, "tars"), { recursive: true });
+  const file = join(xdg, "tars", "jira-credentials.json");
+  writeFileSync(file, GOOD);
+  chmodSync(file, 0o000);
+  t.after(() => chmodSync(file, 0o600));
+  const r = spawnSync(process.execPath, [bundle, "--project", temp()], {
+    encoding: "utf8",
+    env: { ...process.env, HOME: home, XDG_CONFIG_HOME: xdg },
+  });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(ticketsLine(r.stdout), /not read: the credentials file is not valid/);
 });

@@ -6,7 +6,13 @@ const skill = readFileSync("extensions/tars/skills/tars-router/SKILL.md", "utf8"
 const command = readFileSync("extensions/tars/commands/tars.md", "utf8");
 const guide = readFileSync("docs/guidelines/architecture.md", "utf8");
 
-const ALLOWED_OUTSIDE_TABLE = ["tars-voice", "tars-project-context", "tars-config", "tars-router"];
+const ALLOWED_OUTSIDE_TABLE = [
+  "tars-voice",
+  "tars-project-context",
+  "tars-config",
+  "tars-router",
+  "tars-ticket",
+];
 
 const rows = [...skill.matchAll(/^\| `(\/(tars-[a-z-]+))` \|/gm)].map((m) => ({
   command: m[1] as string,

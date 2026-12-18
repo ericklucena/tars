@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mergeConfig } from "../config/merge.ts";
 import type { Context } from "../context.ts";
-import { renderStatus, type TicketInfo } from "./render.ts";
+import { renderStatus, type TicketInfo, type TicketsInfo } from "./render.ts";
 
 const opts = {
   version: "1.2.3",
   home: "/home/u",
   personalPath: "/home/u/.config/tars/config.yml",
   ticket: { ticket: null } as TicketInfo,
+  tickets: { state: "ok" } as TicketsInfo,
 };
 
 function context(over: Partial<Context> = {}, project?: object, personal?: object): Context {
@@ -187,9 +188,49 @@ test("the ticket line: with a link, without one, with others, none, and an error
   assert.equal(line({ ticket: { ...t, key: "A_B-1" } }), "**Ticket:** `A_B-1` (from a commit)");
 });
 
-test("the ticket line sits between the stacks and the guidelines", () => {
+test("the ticket line sits between the stacks and the tickets line, then the guidelines", () => {
   const lines = renderStatus(context(), opts).split("\n");
   const at = lines.findIndex((l) => l.startsWith("**Ticket:**"));
   assert.ok(lines[at - 2]?.startsWith("**Stacks"));
-  assert.equal(lines[at + 2], "**Guidelines**, highest precedence first:");
+  assert.ok(lines[at + 2]?.startsWith("**Tickets:**"));
+  assert.equal(lines[at + 4], "**Guidelines**, highest precedence first:");
+});
+
+test("the tickets line: credentials found, absent, readable by others, and invalid", () => {
+  const line = (tickets: TicketsInfo): string | undefined =>
+    renderStatus(context(), { ...opts, tickets })
+      .split("\n")
+      .find((l) => l.startsWith("**Tickets:**"));
+  assert.equal(
+    line({ state: "ok" }),
+    "**Tickets:** can be read (Jira credentials found; the token is checked when a ticket is read)",
+  );
+  assert.equal(
+    line({ state: "no-credentials" }),
+    "**Tickets:** not read: no Jira credentials. See the Jira setup in the README.",
+  );
+  assert.equal(
+    line({ state: "credentials-unsafe", path: "/home/u/.config/tars/jira-credentials.json" }),
+    "**Tickets:** not read: the credentials file is readable by other users. Run chmod 600 `/home/u/.config/tars/jira-credentials.json`.",
+  );
+  assert.equal(
+    line({ state: "credentials-invalid" }),
+    "**Tickets:** not read: the credentials file is not valid. See the Jira setup in the README.",
+  );
+});
+
+test("the tickets line holds no email address or cloud id", () => {
+  for (const tickets of [
+    { state: "ok" },
+    { state: "no-credentials" },
+    { state: "credentials-unsafe", path: "/home/u/.config/tars/jira-credentials.json" },
+    { state: "credentials-invalid" },
+  ] as TicketsInfo[]) {
+    const out = renderStatus(context(), { ...opts, tickets });
+    assert.ok(
+      !/@|[0-9a-f]{8}-[0-9a-f]{4}-/i.test(
+        out.split("\n").find((l) => l.startsWith("**Tickets:**")) ?? "",
+      ),
+    );
+  }
 });

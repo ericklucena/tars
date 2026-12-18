@@ -174,12 +174,12 @@ the steps in [plan.md](plan.md) create them.
 
 ### Ticket reading
 
-The record, the ADF converter (5.3), the `ticket` script, the credentials check and the Jira client (5.4) are built; the skill and callers are not (5.5 to 5.8 of [plan.md](plan.md)).
+The record, the ADF converter (5.3), the `ticket` script, the credentials check and the Jira client (5.4), and the `tars-ticket` skill with the `/tars` tickets line (5.5) are built; the callers are not (5.6 to 5.8 of [plan.md](plan.md)).
 
 | | |
 |---|---|
 | Schemas | `schemas/ticket.v1.json` |
-| Code | `src/core/tickets/types.ts`, `src/core/tickets/text.ts`, `src/core/tickets/record.ts`, `src/core/tickets/validate.ts`, `src/core/tickets/reader.ts`, `src/core/tickets/read.ts`, `src/bin/ticket.ts`, `src/tracker/jira/adf.ts`, `src/tracker/jira/credentials.ts`, `src/tracker/jira/client.ts` |
+| Code | `src/core/tickets/types.ts`, `src/core/tickets/text.ts`, `src/core/tickets/record.ts`, `src/core/tickets/validate.ts`, `src/core/tickets/reader.ts`, `src/core/tickets/read.ts`, `src/bin/ticket.ts`, `src/tracker/jira/adf.ts`, `src/tracker/jira/credentials.ts`, `src/tracker/jira/client.ts`, `extensions/tars/skills/tars-ticket/SKILL.md`, the tickets line in `src/core/status/render.ts` and `src/bin/status.ts` |
 | Tests and vectors | `src/core/tickets/*.test.ts`, `src/core/tickets/vectors/`, `src/tracker/jira/*.test.ts`, `src/tracker/jira/vectors/`, `src/bin/ticket.test.ts` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Ticket reading, [product.md](guidelines/product.md) T3, T4, R9, [extension-format.md](guidelines/extension-format.md) E50 to E56 |
 

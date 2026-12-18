@@ -15786,6 +15786,35 @@ function cell(text) {
   return text.replaceAll("|", "\\|");
 }
 
+// src/core/tickets/reader.ts
+var SETUP = "See the Jira setup in the README.";
+var PREFIX = "Tickets are not read: ";
+function ticketReason(state, args = {}) {
+  const message = ticketMessage(state, args);
+  return message.startsWith(PREFIX) ? message.slice(PREFIX.length) : message;
+}
+function ticketMessage(state, args = {}) {
+  const key = args.key ?? "";
+  switch (state) {
+    case "read":
+      return `Ticket ${key} read.`;
+    case "no-key":
+      return "No ticket key found, so no ticket was read.";
+    case "no-credentials":
+      return `Tickets are not read: no Jira credentials. ${SETUP}`;
+    case "credentials-unsafe":
+      return `Tickets are not read: the credentials file is readable by other users. Run chmod 600 ${args.path ?? ""}.`;
+    case "credentials-invalid":
+      return `Tickets are not read: the credentials file is not valid. ${SETUP}`;
+    case "rejected":
+      return `Tickets are not read: Jira rejected the token. It may have expired or lack the read:jira-work scope. Create a new token and replace the credentials file (see the Jira setup in the README).`;
+    case "not-found":
+      return `Ticket ${key} was not found. It may not exist, you may not have access, or the cloudId in the credentials file may be wrong.`;
+    case "unreachable":
+      return `Tickets are not read: Jira could not be reached (${args.reason ?? "unknown"}).`;
+  }
+}
+
 // src/core/status/render.ts
 var ACTIVE = /[`*_\\[\]{}<>|#]/;
 var plain = (text) => ACTIVE.test(text) ? code(text) : text;
@@ -15824,6 +15853,13 @@ function ticketLine(info) {
   if (t.others.length > 0) line += `; also named: ${t.others.map(plain).join(", ")}`;
   return line;
 }
+function ticketsLine(info) {
+  if (info.state === "ok") {
+    return "**Tickets:** can be read (Jira credentials found; the token is checked when a ticket is read)";
+  }
+  const path = info.path === void 0 ? void 0 : code(info.path);
+  return `**Tickets:** not read: ${ticketReason(info.state, { path })}`;
+}
 function renderStatus(ctx, opts) {
   const out = [`**TARS ${opts.version}** \xB7 ${code(ctx.root)}`, ""];
   out.push("| Setting | Value | From |", "|---|---|---|");
@@ -15839,6 +15875,8 @@ function renderStatus(ctx, opts) {
     stackLine(ctx),
     "",
     ticketLine(opts.ticket),
+    "",
+    ticketsLine(opts.tickets),
     "",
     "**Guidelines**, highest precedence first:"
   );
@@ -16181,6 +16219,40 @@ function ticketOf(target, tracker) {
   };
 }
 
+// src/tracker/jira/credentials.ts
+import { readFile as readFile6, stat as stat7 } from "node:fs/promises";
+import { join as join8 } from "node:path";
+var CREDENTIALS_FILE = "jira-credentials.json";
+var UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+function credentialsPath(env, home) {
+  return join8(tarsConfigDir(env, home), CREDENTIALS_FILE);
+}
+var nonEmpty = (v) => typeof v === "string" && v !== "";
+async function readCredentials(path, platform = process.platform) {
+  const info = await stat7(path).catch((e) => e);
+  if (info instanceof Error) {
+    return { ok: false, state: info.code === "ENOENT" ? "no-credentials" : "credentials-invalid" };
+  }
+  if (!info.isFile()) return { ok: false, state: "credentials-invalid" };
+  if (platform !== "win32" && (info.mode & 63) !== 0) {
+    return { ok: false, state: "credentials-unsafe" };
+  }
+  let doc;
+  try {
+    doc = JSON.parse(await readFile6(path, "utf8"));
+  } catch {
+    return { ok: false, state: "credentials-invalid" };
+  }
+  if (typeof doc !== "object" || doc === null || Array.isArray(doc)) {
+    return { ok: false, state: "credentials-invalid" };
+  }
+  const { email, token, cloudId, ...rest } = doc;
+  if (Object.keys(rest).length > 0 || !nonEmpty(email) || !nonEmpty(token) || !nonEmpty(cloudId) || !UUID.test(cloudId)) {
+    return { ok: false, state: "credentials-invalid" };
+  }
+  return { ok: true, credentials: { email, token, cloudId } };
+}
+
 // src/bin/status.ts
 async function branchTicket(root, tracker) {
   try {
@@ -16192,6 +16264,12 @@ async function branchTicket(root, tracker) {
     }
     throw e;
   }
+}
+async function ticketsInfo(home) {
+  const path = credentialsPath(process.env, home);
+  const r = await readCredentials(path).catch(() => null);
+  if (r === null) return { state: "credentials-invalid" };
+  return r.ok ? { state: "ok" } : { state: r.state, path };
 }
 async function main() {
   let project;
@@ -16227,7 +16305,8 @@ async function main() {
         version: "0.2.0",
         home,
         personalPath: personalConfigPath(process.env, home),
-        ticket: await branchTicket(root, ctx.config.tracker)
+        ticket: await branchTicket(root, ctx.config.tracker),
+        tickets: await ticketsInfo(home)
       })
     );
     return 0;

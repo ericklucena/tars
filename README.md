@@ -76,8 +76,9 @@ command for you and says which one (`Routing to /tars-review.`): `/tars review m
 which you mean; one that fits none is answered in TARS's voice.
 
 `/tars status` shows the TARS version and project root, every setting with
-where it came from, the stacks detected and why, the guideline files in effect, and the ticket key
-found in your branch name.
+where it came from, the stacks detected and why, the guideline files in effect, the ticket key
+found in your branch name, and whether tickets can be read from Jira
+([Tickets from Jira](#tickets-from-jira)).
 
 Change a setting by saying it:
 
@@ -285,6 +286,49 @@ A run that cannot ask questions (a one-shot run, for example) asks the first que
 stops. Add `just summarize` to the text to get a summary with the questions listed as open, each
 with a recommended answer.
 
+## Tickets from Jira
+
+TARS can read one Jira Cloud ticket: its summary, description, status, type and labels. It does
+not read comments or attachments. Reading is optional, and every command works without it. Reviews
+and merge request descriptions do not use the ticket yet; so far, the `tars-ticket` skill reads
+it, and `/tars status` tells you whether it can.
+
+TARS reads the ticket with a small script and an API token that only the script sees. The model
+gets the ticket, never the token. Set it up once, by hand:
+
+1. Create an API token with the scope `read:jira-work` and no other, at
+   [Atlassian's API tokens page](https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/).
+   A token lives at most a year.
+2. Find your site's cloud id, a UUID. Open `https://<your-site>.atlassian.net/_edge/tenant_info` and
+   copy the `cloudId`. It does not answer on every site; if it does not answer on yours, ask your
+   Jira admin for the site's cloud id.
+3. Write the credentials file, in bash or zsh. `read -rs` neither shows the token nor puts it in
+   your shell history:
+
+       umask 077; mkdir -p ~/.config/tars
+       read -rs T; printf '{"email":"you@example.com","token":"%s","cloudId":"<cloud id>"}\n' "$T" > ~/.config/tars/jira-credentials.json
+
+   The file is `jira-credentials.json` in `$XDG_CONFIG_HOME/tars/` when that is set, and
+   `~/.config/tars/` otherwise. It holds `email`, `token` and `cloudId`, and nothing else. TARS
+   refuses it when other users can read it: run `chmod 600` on it.
+4. Run `/tars status`. The `Tickets:` line says whether the file was found and is valid. It cannot
+   say whether Jira accepts the token; that is checked when a ticket is read.
+
+The ticket key comes from your branch name or your commits, as in
+[Merge request description](#merge-request-description), and `tracker.baseUrl` is only the link.
+
+**Keep the model away from the file.** TARS never reads the credentials file and no skill prints
+it. You can also tell your tool not to let the model read it. In Claude Code, add this to
+`~/.claude/settings.json`, with the path changed if you set `XDG_CONFIG_HOME`:
+
+    { "permissions": { "deny": ["Read(~/.config/tars/jira-credentials.json)"] } }
+
+That stops the model's file reads and `cat`, not code the model runs, such as `node -e`. Junie has
+no deny rule, only `ask`. A token with the `read:jira-work` scope only, from a Jira user who sees
+only the projects you need, limits the harm if the file is ever read. A ticket's text reaches the
+model as data. Two low-cost models did not follow an instruction hidden in it, in one run each;
+that is not a guarantee.
+
 ## Where TARS writes
 
 TARS writes only inside `.tars/` in your project, and asks before writing anywhere else.
@@ -293,7 +337,7 @@ TARS writes only inside `.tars/` in your project, and asks before writing anywhe
 .tars/
   config.yml        project settings
   guidelines/       your own guideline files for TARS, optional
-  reviews/  mr/  test-gaps/  diagrams/  explain/  onboarding/  brainstorm/
+  reviews/  mr/  test-gaps/  diagrams/  explain/  onboarding/  brainstorm/  tickets/
   drafts/           work in progress, removed once a command has saved its output
   .gitignore        written by TARS; ignores everything in .tars/, itself included
 ```
@@ -391,9 +435,10 @@ you, and never next to a blocker. Honesty is not configurable.
 
 ## Limits
 
-- **No GitLab or Jira yet.** Reviews, merge request descriptions and test gaps work on your local
-  change. Posting to a merge request, reading one by number, the `gitlab` renderer and reading
-  ticket details are planned. TARS does not approve or merge anything.
+- **No GitLab yet, and tickets are not used yet.** Reviews, merge request descriptions and test
+  gaps work on your local change. Posting to a merge request, reading one by number and the
+  `gitlab` renderer are planned. TARS can read a Jira ticket, but reviews and merge request
+  descriptions do not use it yet. TARS does not approve or merge anything.
 - **Models vary.** The structure, the checks and the saved files come from scripts, so they are the
   same every run. What the model finds and how it words it can still differ between runs and
   between Junie and Claude Code, more so at `quick`.

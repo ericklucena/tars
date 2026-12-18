@@ -4,6 +4,7 @@ import type { Context } from "../context.ts";
 import type { Source } from "../guidelines/types.ts";
 import { cell, code } from "../markdown.ts";
 import type { Ticket } from "../ticket.ts";
+import { type TicketUnavailable, ticketReason } from "../tickets/reader.ts";
 
 const ACTIVE = /[`*_\\[\]{}<>|#]/;
 const plain = (text: string): string => (ACTIVE.test(text) ? code(text) : text);
@@ -53,10 +54,27 @@ function ticketLine(info: TicketInfo): string {
   return line;
 }
 
+/** Whether tickets can be read, from the credentials file alone. */
+export type TicketsInfo = { state: "ok" } | { state: TicketUnavailable; path?: string };
+
+function ticketsLine(info: TicketsInfo): string {
+  if (info.state === "ok") {
+    return "**Tickets:** can be read (Jira credentials found; the token is checked when a ticket is read)";
+  }
+  const path = info.path === undefined ? undefined : code(info.path);
+  return `**Tickets:** not read: ${ticketReason(info.state, { path })}`;
+}
+
 /** The chat block of `/tars`: settings with their origin, stacks, guideline layers, warnings. */
 export function renderStatus(
   ctx: Context,
-  opts: { version: string; home: string; personalPath: string; ticket: TicketInfo },
+  opts: {
+    version: string;
+    home: string;
+    personalPath: string;
+    ticket: TicketInfo;
+    tickets: TicketsInfo;
+  },
 ): string {
   const out: string[] = [`**TARS ${opts.version}** · ${code(ctx.root)}`, ""];
 
@@ -75,6 +93,8 @@ export function renderStatus(
     stackLine(ctx),
     "",
     ticketLine(opts.ticket),
+    "",
+    ticketsLine(opts.tickets),
     "",
     "**Guidelines**, highest precedence first:",
   );

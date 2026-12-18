@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type TicketState, ticketMessage } from "./reader.ts";
+import { type TicketState, ticketMessage, ticketReason } from "./reader.ts";
 
 const STATES: TicketState[] = [
   "read",
@@ -43,4 +43,20 @@ test("each state has the wording of the spec", () => {
 
 test("a message with no arguments has no placeholder left", () => {
   for (const s of STATES) assert.doesNotMatch(ticketMessage(s), /[<>]|undefined/, s);
+});
+
+test("a reason is the message without its lead, and a message without the lead is whole", () => {
+  assert.equal(
+    ticketReason("no-credentials"),
+    "no Jira credentials. See the Jira setup in the README.",
+  );
+  assert.equal(
+    ticketReason("credentials-unsafe", { path: "/p" }),
+    "the credentials file is readable by other users. Run chmod 600 /p.",
+  );
+  assert.equal(
+    ticketReason("credentials-invalid"),
+    "the credentials file is not valid. See the Jira setup in the README.",
+  );
+  assert.equal(ticketReason("no-key"), ticketMessage("no-key"));
 });

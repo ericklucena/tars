@@ -32,6 +32,14 @@ export interface MessageArgs {
 
 const SETUP = "See the Jira setup in the README.";
 
+const PREFIX = "Tickets are not read: ";
+
+/** A state's message without its `Tickets are not read: ` lead, for a line that says it already. */
+export function ticketReason(state: TicketState, args: MessageArgs = {}): string {
+  const message = ticketMessage(state, args);
+  return message.startsWith(PREFIX) ? message.slice(PREFIX.length) : message;
+}
+
 /** The line a caller may show for a state. It never holds the token, the email or the cloud id. */
 export function ticketMessage(state: TicketState, args: MessageArgs = {}): string {
   const key = args.key ?? "";
