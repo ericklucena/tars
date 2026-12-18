@@ -44,4 +44,6 @@ A state other than `read` is not a failure to repair: say it and stop.
 
 The `record` stays in the conversation, as the script printed it, for the command that called
 you: it is the description to compare the change with (`record.description`), cut at 6000
-characters when `record.truncated` is true.
+characters when `record.truncated` is true. The script's line also has `file`, the
+project-relative path of the saved record, for a command that needs to hand the record to a
+script.

@@ -289,9 +289,11 @@ with a recommended answer.
 ## Tickets from Jira
 
 TARS can read one Jira Cloud ticket: its summary, description, status, type and labels. It does
-not read comments or attachments. Reading is optional, and every command works without it. Reviews
-and merge request descriptions do not use the ticket yet; so far, the `tars-ticket` skill reads
-it, and `/tars status` tells you whether it can.
+not read comments or attachments. Reading is optional, and every command works without it. A
+`standard` or `deep` review compares the change with the ticket and lists where it differs; a
+project with no Jira credentials, or a branch with no ticket key, sees nothing new at `standard`.
+Merge request descriptions do not use the ticket yet. `/tars status` tells you whether tickets can
+be read.
 
 TARS reads the ticket with a small script and an API token that only the script sees. The model
 gets the ticket, never the token. Set it up once, by hand:

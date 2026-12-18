@@ -14,7 +14,7 @@ are in [guidelines/product.md](guidelines/product.md).
     Slice 1  Core            ──▶ /tars reports config, stacks and guideline layers correctly on sample repos
     Slice 2  Review          ──▶ /tars-review writes validated JSON at three levels, rendered to chat, Markdown and HTML, measured against N1
     Slice 3  Local commands  ──▶ MR description drafts, test gaps, diagrams, explanations and guides, all without GitLab
-    Slice 5  Jira            ──▶ tickets read by a script over Jira's REST API with a read-only token; `deep` reviews and MR descriptions use them
+    Slice 5  Jira            ──▶ tickets read by a script over Jira's REST API with a read-only token; `standard` and `deep` reviews and MR descriptions use them
     Slice 6  GitLab          ──▶ reviews and MR descriptions posted to real MRs on the self-hosted GitLab, no duplicates
     Slice 7  Architecture    ──▶ design docs, ADRs and impact analysis grounded in the code
 
@@ -248,7 +248,10 @@ Decisions waiting on the user or on someone else.
   > `review` is 1.3 and `review-draft` 1.2: `checked` has `ticket`, `compared` (1 to 10) and `mismatches` (0 to 10, kinds `unmet`, `partial`, `beyond`); mismatches are not findings and do not change the verdict.
   > `review --ticket <record>` (inside `.tars/tickets/`) supplies the ticket and must go with a `checked` draft; the HTML page shows the ticket address as text, not a link.
   > The Jira link comes from `tracker.baseUrl`; without it `url` is `null` and the key shows plain.
-- [ ] **5.7 Check the change against the ticket at `deep` (M).** `tars-review` at `deep` runs `tars-ticket` and compares the change with the acceptance criteria (R9); when the ticket cannot be read it records `skipped` with the reason from 5.2.
+- [x] **5.7 Check the change against the ticket at `standard` and `deep` (M).** `tars-review` at `standard` and `deep` runs `tars-ticket` and compares the change with the acceptance criteria (R9); when the ticket cannot be read it records `skipped` with the reason from 5.2.
+  > `standard` checks the ticket too (user decision); `quick` never does. At `standard`, `no-key` and `no-credentials` leave the key out, so a project without Jira sees nothing new.
+  > `review` is 1.4 and `review-draft` 1.3, descriptions only; the `deep` default reason for an absent key is now `the review did not record a ticket check`. The `ticket` script's line has `file` for `review --ticket`.
+  > Hand runs (E60, E61) covered the skipped and silent states; the `checked` path awaits the real-site check in 5.9. A chat footer `..` found there was fixed.
 - [ ] **5.8 Use the ticket in MR descriptions (M).** A ticket read counts as knowing the reason (4.3), so the skill asks less, and the summary can link the ticket's title; an unread ticket behaves as today.
 - [ ] **5.9 Evaluate and release-check ticket reading (S).** Evaluation cases with a fixture ticket record, a checker for the `deep` alignment and the MR reason, and a manual release check against the real Jira Cloud site, added to testing.md.
 

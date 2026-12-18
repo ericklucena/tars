@@ -174,7 +174,7 @@ the steps in [plan.md](plan.md) create them.
 
 ### Ticket reading
 
-The record, the ADF converter (5.3), the `ticket` script, the credentials check and the Jira client (5.4), and the `tars-ticket` skill with the `/tars` tickets line (5.5) are built; the callers are not (5.6 to 5.8 of [plan.md](plan.md)).
+The record, the ADF converter (5.3), the `ticket` script, the credentials check and the Jira client (5.4), and the `tars-ticket` skill with the `/tars` tickets line (5.5) are built, and so are the review's ticket alignment (5.6, 5.7: `extensions/tars/skills/tars-review/SKILL.md` § 3b, `src/dev/docs/review-skill.test.ts`); the MR description's use of the ticket is not (5.8 of [plan.md](plan.md)).
 
 | | |
 |---|---|

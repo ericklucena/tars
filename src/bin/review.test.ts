@@ -563,7 +563,7 @@ test("a related place in an unchanged file is saved", () => {
   const r = run(["--draft", DRAFT, "--branch"], dir);
   assert.equal(r.status, 0, r.stderr);
   const review = JSON.parse(readFileSync(JSON.parse(r.stdout).files[0], "utf8"));
-  assert.equal(review.schemaVersion, "1.3");
+  assert.equal(review.schemaVersion, "1.4");
   assert.equal(review.findings[0].related.length, 2);
   assert.deepEqual(validateReview(review), []);
 });
@@ -649,7 +649,7 @@ test("a suggestion with code gets the located lines as original, and the Markdow
   const out = JSON.parse(r.stdout);
   const review = JSON.parse(readFileSync(out.files[0], "utf8"));
   assert.deepEqual(validateReview(review), []);
-  assert.equal(review.schemaVersion, "1.3");
+  assert.equal(review.schemaVersion, "1.4");
   assert.deepEqual(review.findings[0].suggestion, { ...FIX, original: "const total = a + b + 1;" });
   const md = readFileSync(out.files[1], "utf8");
   assert.ok(md.includes("Before:\n\n```ts\nconst total = a + b + 1;\n```\n\nAfter:\n\n```ts\n"));
@@ -899,10 +899,37 @@ test("a criterion that was not compared: exit 1, draft kept, nothing saved", () 
   );
 });
 
-test("ticketAlignment in a standard draft: exit 1", () => {
+test("ticketAlignment in a quick draft: exit 1", () => {
+  const dir = ticketRepo();
+  writeDraft(dir, draft({ level: "quick", ticketAlignment: ALIGNED }));
+  const r = run(["--draft", DRAFT, "--branch", "--ticket", TICKET], dir);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /ticketAlignment: a quick review does not check the ticket; leave it out/);
+  assert.ok(existsSync(join(dir, DRAFT)));
+});
+
+test("a standard draft with a checked alignment and --ticket is saved", () => {
   const dir = ticketRepo();
   writeDraft(dir, draft({ ticketAlignment: ALIGNED }));
   const r = run(["--draft", DRAFT, "--branch", "--ticket", TICKET], dir);
-  assert.equal(r.status, 1);
-  assert.match(r.stderr, /ticketAlignment: only a deep review checks the ticket; leave it out/);
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  const review = JSON.parse(readFileSync(out.files[0], "utf8"));
+  assert.equal(review.level, "standard");
+  assert.equal(review.ticketAlignment.status, "checked");
+  assert.deepEqual(validateReview(review), []);
+  assert.ok(out.chat.includes("Ticket ABC-1: 1 mismatch against 2 criteria"));
+});
+
+test("a standard draft with a skipped alignment shows the reason; with none it is silent", () => {
+  const dir = repo();
+  const reason = "Tickets are not read: Jira rejected the token.";
+  writeDraft(dir, draft({ ticketAlignment: { status: "skipped", reason } }));
+  const a = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(a.status, 0, a.stderr);
+  assert.ok(JSON.parse(a.stdout).chat.includes(`Ticket alignment skipped: ${reason}`));
+  writeDraft(dir, draft());
+  const b = run(["--draft", DRAFT, "--branch"], dir);
+  assert.equal(b.status, 0, b.stderr);
+  assert.ok(!JSON.parse(b.stdout).chat.includes("Ticket"));
 });

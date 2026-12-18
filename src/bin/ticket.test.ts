@@ -62,7 +62,9 @@ test("no key gives no-key", () => {
 });
 
 test("a key without a credentials file gives no-credentials", () => {
-  assert.equal(line(run(project(), ["--key", "ABC-1"])).state, "no-credentials");
+  const out = line(run(project(), ["--key", "ABC-1"]));
+  assert.equal(out.state, "no-credentials");
+  assert.equal("file" in out, false);
 });
 
 test("a credentials file others can read gives credentials-unsafe with its path", () => {

@@ -7,6 +7,8 @@ export interface TicketLine {
   state: TicketState;
   message: string;
   record?: TicketRecord;
+  /** Only for `read`: the saved record, project-relative and `/`-separated. */
+  file?: string;
 }
 
 /**
@@ -25,7 +27,7 @@ export async function readAndSave(opts: {
     const args: MessageArgs = { key: opts.key, reason: outcome.reason };
     return { state: outcome.state, message: ticketMessage(outcome.state, args) };
   }
-  await writeOutput({
+  const written = await writeOutput({
     root: opts.root,
     type: "tickets",
     label: opts.key,
@@ -36,5 +38,6 @@ export async function readAndSave(opts: {
     state: "read",
     message: ticketMessage("read", { key: opts.key }),
     record: outcome.record,
+    file: `${written.base}.json`,
   };
 }

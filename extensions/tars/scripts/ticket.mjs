@@ -15551,7 +15551,7 @@ async function readAndSave(opts) {
     const args = { key: opts.key, reason: outcome.reason };
     return { state: outcome.state, message: ticketMessage(outcome.state, args) };
   }
-  await writeOutput({
+  const written = await writeOutput({
     root: opts.root,
     type: "tickets",
     label: opts.key,
@@ -15562,7 +15562,8 @@ async function readAndSave(opts) {
   return {
     state: "read",
     message: ticketMessage("read", { key: opts.key }),
-    record: outcome.record
+    record: outcome.record,
+    file: `${written.base}.json`
   };
 }
 

@@ -27,8 +27,8 @@ test("a draft finding is the review finding without its id", () => {
 });
 
 test("the draft schema is 1.0 and its top level is as agreed", () => {
-  assert.equal(draftSchema["x-schemaVersion"], "1.2");
-  assert.equal(reviewSchema["x-schemaVersion"], "1.3");
+  assert.equal(draftSchema["x-schemaVersion"], "1.3");
+  assert.equal(reviewSchema["x-schemaVersion"], "1.4");
   assert.deepEqual(draftSchema.required, ["level", "headline", "findings", "dropped"]);
   assert.deepEqual(Object.keys(draftSchema.properties).sort(), [
     "dropped",

@@ -3,7 +3,7 @@
   "$id": "https://tars.invalid/schemas/review.v1.json",
   "title": "TARS review",
   "description": "A saved review: .tars/reviews/<timestamp>-<slug>.json.",
-  "x-schemaVersion": "1.3",
+  "x-schemaVersion": "1.4",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -212,7 +212,7 @@
       "required": ["status"],
       "properties": {
         "status": {
-          "description": "not-run at quick and standard; at deep skipped when no ticket was read, else checked.",
+          "description": "not-run at quick, and at standard when no ticket check was recorded; skipped when the ticket was not read; checked when the change was compared with it.",
           "enum": ["not-run", "skipped", "checked"]
         },
         "reason": {

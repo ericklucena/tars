@@ -18,7 +18,7 @@ import {
 /** What the model writes: a finding has no id, and the script derives the rest of the review. */
 export type DraftFinding = Omit<Finding, "id">;
 
-/** The `deep` ticket check as the model writes it. */
+/** The `standard` or `deep` ticket check as the model writes it. */
 export type DraftAlignment =
   | { status: "skipped"; reason: string }
   | { status: "checked"; compared: string[]; mismatches: DraftMismatch[] };
@@ -82,16 +82,18 @@ export function sourceRecord(s: Source): SourceRecord {
   return out;
 }
 
-export const TICKET_SKIPPED_REASON = "ticket reading is not available yet";
+export const TICKET_SKIPPED_REASON = "the review did not record a ticket check";
 
 /**
- * The review's ticket check. Below `deep` it was not run; at `deep` a draft without one is
- * skipped; a `checked` one takes the ticket from the record, never from the model, and its
- * mismatches are numbered `unmet`, then `partial`, then `beyond`, each in draft order.
+ * The review's ticket check. At `quick` it was not run, and a `standard` draft without one has
+ * none recorded; a `deep` draft without one is skipped; a `checked` one takes the ticket from
+ * the record, never from the model, and its mismatches are numbered `unmet`, then `partial`,
+ * then `beyond`, each in draft order.
  */
 function alignment(draft: Draft, ticket: AlignedTicket | undefined): TicketAlignment {
-  if (draft.level !== "deep") return { status: "not-run" };
+  if (draft.level === "quick") return { status: "not-run" };
   const given = draft.ticketAlignment;
+  if (given === undefined && draft.level === "standard") return { status: "not-run" };
   if (given === undefined) return { status: "skipped", reason: TICKET_SKIPPED_REASON };
   if (given.status === "skipped") return { status: "skipped", reason: given.reason };
   if (ticket === undefined) throw new Error("a checked ticketAlignment needs the ticket record");

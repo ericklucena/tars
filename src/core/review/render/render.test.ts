@@ -383,3 +383,18 @@ test("ticket alignment: skipped and not-run reviews are unchanged", () => {
     renderChat(vector("full"), POINTER).includes("Ticket alignment skipped: no ticket reader"),
   );
 });
+
+test("ticket alignment: a reason that ends with a full stop is not given a second one", () => {
+  const skipped = (reason: string) =>
+    renderChat(withAlignment({ status: "skipped", reason }), POINTER)
+      .split("\n")
+      .find((l) => l.startsWith("Ticket alignment skipped"));
+  assert.equal(
+    skipped("Tickets are not read: no Jira credentials."),
+    "Ticket alignment skipped: Tickets are not read: no Jira credentials.",
+  );
+  assert.equal(
+    skipped("no ticket reader is available"),
+    "Ticket alignment skipped: no ticket reader is available.",
+  );
+});

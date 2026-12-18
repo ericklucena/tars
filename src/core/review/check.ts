@@ -307,16 +307,19 @@ export function notReviewedProblems(
 }
 
 /**
- * The checks on the draft's `ticketAlignment` that a schema cannot express: only a deep review
- * has one, a criterion is one of the compared items and goes with `unmet` and `partial` only, and
+ * The checks on the draft's `ticketAlignment` that a schema cannot express: a quick review
+ * has none, a criterion is one of the compared items and goes with `unmet` and `partial` only, and
  * a location is a file that exists in the new version with its lines inside it.
  */
 export async function alignmentProblems(draft: Draft, source: CodeSource): Promise<DraftProblem[]> {
   const given = draft.ticketAlignment;
   if (given === undefined) return [];
-  if (draft.level !== "deep") {
+  if (draft.level === "quick") {
     return [
-      { path: "ticketAlignment", message: "only a deep review checks the ticket; leave it out" },
+      {
+        path: "ticketAlignment",
+        message: "a quick review does not check the ticket; leave it out",
+      },
     ];
   }
   if (given.status !== "checked") return [];

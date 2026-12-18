@@ -77,7 +77,7 @@ TARS is named after the robot in *Interstellar*, and talks like it.
 
 | ID | Requirement |
 |---|---|
-| R1 | Three levels. `quick`: one pass, blockers and majors only. `standard` (default): full checklist and a verification pass. `deep`: five parallel specialists (correctness, security, performance, maintainability, tests), verification pass, ticket alignment. |
+| R1 | Three levels. `quick`: one pass, blockers and majors only. `standard` (default): full checklist, a verification pass and ticket alignment. `deep`: five parallel specialists (correctness, security, performance, maintainability, tests), verification pass, ticket alignment. |
 | R2 | Output is JSON in a versioned review schema. A script validates it before rendering. Invalid output gets one repair attempt, then fails clearly. |
 | R3 | Severities are `blocker`, `major`, `minor`, `nit`, each with a fixed written definition ([below](#severities-and-confidence)). |
 | R4 | Every finding has a location, evidence from the code, a [confidence level](#severities-and-confidence) and a rule reference ([format](architecture.md#profile-rules); `baseline/general` when no rule applies). |
@@ -85,7 +85,7 @@ TARS is named after the robot in *Interstellar*, and talks like it.
 | R6 | Renderers: `chat`, `md`, `html` (a file to open in a browser; TARS opens nothing), `gitlab` (summary note plus inline discussions; findings without a valid diff position go in the summary). |
 | R7 | Respect `review.ignore`. Large diffs are split by file or area. Anything not reviewed is listed in the output, never skipped silently. |
 | R8 | Posting to GitLab is idempotent: re-running on the same MR updates TARS's earlier comments instead of duplicating them. |
-| R9 | At `deep`, check the change against the ticket's acceptance criteria when the ticket was read (T3); otherwise record that the check was skipped and why. |
+| R9 | At `standard` and `deep`, check the change against the ticket's acceptance criteria when the ticket was read (T3); otherwise record that the check was skipped and why. At `standard` a branch with no ticket key, or no Jira credentials, records nothing and says nothing, so a project that does not use Jira sees no change. `quick` never reads the ticket. |
 | R10 | `/tars-fix <id>` fixes one finding of a saved review. It checks the finding against the code, shows the change and edits only after a yes (N2). It never commits, switches branch or changes the saved review. |
 
 ### Severities and confidence

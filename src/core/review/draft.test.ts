@@ -149,7 +149,39 @@ test("counts, verification and ticket alignment follow the level", () => {
   const deep = build(draft({ level: "deep" }));
   assert.deepEqual(deep.ticketAlignment, {
     status: "skipped",
-    reason: "ticket reading is not available yet",
+    reason: "the review did not record a ticket check",
+  });
+});
+
+test("ticket alignment: a standard draft takes a skipped or checked entry; without one it is not-run", () => {
+  assert.deepEqual(
+    build(
+      draft({
+        level: "standard",
+        ticketAlignment: {
+          status: "skipped",
+          reason: "Tickets are not read: Jira rejected the token.",
+        },
+      }),
+    ).ticketAlignment,
+    { status: "skipped", reason: "Tickets are not read: Jira rejected the token." },
+  );
+  const checked = buildWith(
+    draft({
+      level: "standard",
+      ticketAlignment: { status: "checked", compared: ["one"], mismatches: [] },
+    }),
+    TICKET,
+  );
+  assert.deepEqual(checked.ticketAlignment, {
+    status: "checked",
+    ticket: TICKET,
+    compared: ["one"],
+    mismatches: [],
+  });
+  assert.deepEqual(build(draft({ level: "standard" })).ticketAlignment, { status: "not-run" });
+  assert.deepEqual(build(draft({ level: "quick", findings: [] })).ticketAlignment, {
+    status: "not-run",
   });
 });
 

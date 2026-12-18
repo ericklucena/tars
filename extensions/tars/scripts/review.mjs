@@ -16271,9 +16271,12 @@ function notReviewedProblems(entries, files, scoped) {
 async function alignmentProblems(draft2, source) {
   const given = draft2.ticketAlignment;
   if (given === void 0) return [];
-  if (draft2.level !== "deep") {
+  if (draft2.level === "quick") {
     return [
-      { path: "ticketAlignment", message: "only a deep review checks the ticket; leave it out" }
+      {
+        path: "ticketAlignment",
+        message: "a quick review does not check the ticket; leave it out"
+      }
     ];
   }
   if (given.status !== "checked") return [];
@@ -16366,7 +16369,7 @@ async function checkDraft(draft2, target, layers, stacks, scope, source, read = 
 }
 
 // src/core/review/types.ts
-var REVIEW_SCHEMA_VERSION = "1.3";
+var REVIEW_SCHEMA_VERSION = "1.4";
 var AREAS = [
   "correctness",
   "security",
@@ -16403,10 +16406,11 @@ function sourceRecord(s) {
   if (s.paths) out.paths = s.paths;
   return out;
 }
-var TICKET_SKIPPED_REASON = "ticket reading is not available yet";
+var TICKET_SKIPPED_REASON = "the review did not record a ticket check";
 function alignment(draft2, ticket) {
-  if (draft2.level !== "deep") return { status: "not-run" };
+  if (draft2.level === "quick") return { status: "not-run" };
   const given = draft2.ticketAlignment;
+  if (given === void 0 && draft2.level === "standard") return { status: "not-run" };
   if (given === void 0) return { status: "skipped", reason: TICKET_SKIPPED_REASON };
   if (given.status === "skipped") return { status: "skipped", reason: given.reason };
   if (ticket === void 0) throw new Error("a checked ticketAlignment needs the ticket record");
@@ -16643,7 +16647,8 @@ function renderChat(review2, fullReview, htmlUrl) {
     footer.push(`Verification dropped ${plural(verification.dropped, "finding")}.`);
   }
   if (ticketAlignment.status === "skipped") {
-    footer.push(`Ticket alignment skipped: ${ticketAlignment.reason}.`);
+    const reason2 = ticketAlignment.reason;
+    footer.push(`Ticket alignment skipped: ${reason2}${/[.!?]$/.test(reason2) ? "" : "."}`);
   } else if (ticketAlignment.status === "checked") {
     footer.push(alignmentChatText(ticketAlignment));
   }
@@ -17531,7 +17536,7 @@ var review_v1_default = {
   $id: "https://tars.invalid/schemas/review.v1.json",
   title: "TARS review",
   description: "A saved review: .tars/reviews/<timestamp>-<slug>.json.",
-  "x-schemaVersion": "1.3",
+  "x-schemaVersion": "1.4",
   type: "object",
   additionalProperties: false,
   required: [
@@ -17740,7 +17745,7 @@ var review_v1_default = {
       required: ["status"],
       properties: {
         status: {
-          description: "not-run at quick and standard; at deep skipped when no ticket was read, else checked.",
+          description: "not-run at quick, and at standard when no ticket check was recorded; skipped when the ticket was not read; checked when the change was compared with it.",
           enum: ["not-run", "skipped", "checked"]
         },
         reason: {
@@ -18167,7 +18172,7 @@ var review_draft_v1_default = {
   $id: "https://tars.invalid/schemas/review-draft.v1.json",
   title: "TARS review draft",
   description: "What the model writes to .tars/drafts/review.json; the review script builds the review from it.",
-  "x-schemaVersion": "1.2",
+  "x-schemaVersion": "1.3",
   type: "object",
   additionalProperties: false,
   required: ["level", "headline", "findings", "dropped"],
@@ -18220,7 +18225,7 @@ var review_draft_v1_default = {
       }
     },
     ticketAlignment: {
-      description: "Deep only: the ticket check. Absent means skipped, with the reason that ticket reading is not available yet. checked needs --ticket on the review script.",
+      description: "Standard and deep: the ticket check. Absent means not-run at standard, and skipped at deep with the reason that the review did not record a ticket check. checked needs --ticket on the review script.",
       type: "object",
       additionalProperties: false,
       required: ["status"],

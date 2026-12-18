@@ -637,15 +637,26 @@ const unmet = {
   criterion: "A code is used once",
 };
 
-test("ticket alignment: only a deep review has one", async () => {
+test("ticket alignment: a quick review has none, standard and deep may", async () => {
   const skipped = { status: "skipped" as const, reason: "no credentials" };
   assert.deepEqual(await alignment(skipped), []);
-  for (const level of ["quick", "standard"] as const) {
-    assert.deepEqual(await alignment(skipped, { level }), [
-      "ticketAlignment: only a deep review checks the ticket; leave it out",
-    ]);
-  }
+  assert.deepEqual(await alignment(skipped, { level: "standard" }), []);
+  assert.deepEqual(await alignment(checked([]), { level: "standard" }), []);
+  assert.deepEqual(await alignment(skipped, { level: "quick" }), [
+    "ticketAlignment: a quick review does not check the ticket; leave it out",
+  ]);
+  assert.deepEqual(await alignment(checked([]), { level: "quick" }), [
+    "ticketAlignment: a quick review does not check the ticket; leave it out",
+  ]);
   assert.deepEqual(await alignment(undefined), []);
+});
+
+test("ticket alignment: a standard checked entry gets the same criterion and location checks", async () => {
+  const out = await alignment(checked([{ ...unmet, criterion: "not compared" }]), {
+    level: "standard",
+  });
+  assert.equal(out.length, 1);
+  assert.match(out[0] as string, /criterion: must be one of ticketAlignment\.compared/);
 });
 
 test("ticket alignment: a valid checked entry has no problems", async () => {

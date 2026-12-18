@@ -12,6 +12,8 @@ const product = productFile.slice(
   productFile.indexOf("### MR description (M)"),
 );
 const skill = readFileSync("extensions/tars/skills/tars-review/SKILL.md", "utf8");
+/** Section 5, whose first JSON block is the example draft. */
+const draftSection = skill.slice(skill.indexOf("## 5. Write the draft"));
 
 /** Table rows whose first cell is one of the given words in a code span. */
 function rows(text: string, words: string[]): string[] {
@@ -34,7 +36,7 @@ test("the review skill has the same confidence table as product.md", () => {
 });
 
 test("the draft example in the review skill is a valid draft", () => {
-  const json = /```json\n([\s\S]*?)\n```/.exec(skill)?.[1];
+  const json = /```json\n([\s\S]*?)\n```/.exec(draftSection)?.[1];
   assert.ok(json, "no json block in the skill");
   assert.deepEqual(validateDraft(JSON.parse(json)), []);
 });
@@ -116,4 +118,81 @@ test("the task text names the same output files as the review script deletes", (
   for (const area of SPECIALIST_AREAS) {
     assert.equal(line.replace("<area>", area), specialistFile(area));
   }
+});
+
+const draftSchema = JSON.parse(readFileSync("schemas/review-draft.v1.json", "utf8")) as {
+  $defs: { mismatch: { properties: { kind: { enum: string[] } } } };
+  properties: { ticketAlignment: { properties: { compared: { maxItems: number } } } };
+};
+const ticketSection = skill.slice(
+  skill.indexOf("## 3b. Ticket alignment (standard and deep)"),
+  skill.indexOf("## 4. Verify (standard and deep)"),
+);
+
+test("the ticket section sits between 3a and 4 and follows the ticket skill", () => {
+  const a = skill.indexOf("## 3a. Deep: the specialists");
+  const b = skill.indexOf("## 3b. Ticket alignment (standard and deep)");
+  const c = skill.indexOf("## 4. Verify (standard and deep)");
+  assert.ok(a >= 0 && b > a && c > b, "3a, 3b, 4 in order");
+  const ticket = "../tars-ticket/SKILL.md";
+  assert.ok(ticketSection.includes(`\`${ticket}\``));
+  assert.ok(existsSync(resolve("extensions/tars/skills/tars-review", ticket)));
+});
+
+test("the ticket section's example is a valid standard and deep draft entry", () => {
+  const json = /```json\n([\s\S]*?)\n```/.exec(ticketSection)?.[1];
+  assert.ok(json, "no json block in the ticket section");
+  const entry = JSON.parse(json);
+  assert.equal(entry.status, "checked");
+  for (const level of ["standard", "deep"]) {
+    const findings = level === "deep" ? [{ ...exampleFinding(), reviewer: "security" }] : [];
+    assert.deepEqual(
+      validateDraft({
+        level,
+        headline: "h",
+        findings,
+        dropped: 0,
+        ticketAlignment: entry,
+      }),
+      [],
+      level,
+    );
+  }
+  assert.deepEqual(
+    validateDraft({
+      level: "standard",
+      headline: "h",
+      findings: [],
+      dropped: 0,
+      ticketAlignment: { status: "skipped", reason: "Tickets are not read: no Jira credentials." },
+    }),
+    [],
+  );
+});
+
+function exampleFinding(): Record<string, unknown> {
+  const json = /```json\n([\s\S]*?)\n```/.exec(draftSection)?.[1] as string;
+  return (JSON.parse(json) as { findings: Record<string, unknown>[] }).findings[0] as Record<
+    string,
+    unknown
+  >;
+}
+
+test("the ticket section names the mismatch kinds and the bounds of the draft schema", () => {
+  for (const kind of draftSchema.$defs.mismatch.properties.kind.enum) {
+    assert.ok(ticketSection.includes(`\`${kind}\``), kind);
+  }
+  const max = draftSchema.properties.ticketAlignment.properties.compared.maxItems;
+  assert.ok(ticketSection.includes(`1 to ${max} one-line statements`));
+  assert.ok(ticketSection.includes(`0 to ${max}`));
+});
+
+test("the ticket section says when the key is left out and when --ticket is passed", () => {
+  assert.ok(
+    ticketSection.includes("| `no-key` or `no-credentials`, at `standard` | leave it out |"),
+  );
+  assert.ok(ticketSection.includes("`skipped`"));
+  assert.ok(skill.includes("add\n`--ticket <file>` with the `file` of the ticket script's line"));
+  assert.ok(skill.includes("never."));
+  assert.ok(skill.includes("At `standard` and `deep`, add `ticketAlignment` as section 3b says."));
 });

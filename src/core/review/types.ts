@@ -2,7 +2,7 @@ import type { Severity } from "../guidelines/rules.ts";
 import type { Source } from "../guidelines/types.ts";
 import type { Target } from "../target/resolve.ts";
 
-export const REVIEW_SCHEMA_VERSION = "1.3";
+export const REVIEW_SCHEMA_VERSION = "1.4";
 
 export const LEVELS = ["quick", "standard", "deep"] as const;
 export type Level = (typeof LEVELS)[number];

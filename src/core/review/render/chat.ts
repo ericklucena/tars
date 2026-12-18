@@ -50,7 +50,9 @@ export function renderChat(review: Review, fullReview: string, htmlUrl?: string)
     footer.push(`Verification dropped ${plural(verification.dropped, "finding")}.`);
   }
   if (ticketAlignment.status === "skipped") {
-    footer.push(`Ticket alignment skipped: ${ticketAlignment.reason}.`);
+    const reason = ticketAlignment.reason;
+    // The ticket script's messages end with a full stop already.
+    footer.push(`Ticket alignment skipped: ${reason}${/[.!?]$/.test(reason) ? "" : "."}`);
   } else if (ticketAlignment.status === "checked") {
     footer.push(alignmentChatText(ticketAlignment));
   }

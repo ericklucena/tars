@@ -316,8 +316,8 @@ Reading a ticket's content (T3, T4, R9). **Slice 5, built in parts.** Built: the
 schema and bounds (`src/core/tickets/`) and the ADF converter (`src/tracker/jira/adf.ts`) in 5.3;
 the `ticket` script, the credentials check and the Jira client in 5.4
 (see **The `ticket` script** below); the `tars-ticket` skill, the `/tars` line and the README setup
-in 5.5 (see **The `tars-ticket` skill**). Not built: the callers (5.6 to 5.8), so the callers
-below are still the design. It rests on
+in 5.5 (see **The `tars-ticket` skill**); the review's alignment in 5.6 and 5.7. Not built: the MR
+description's use of it (5.8), so that part below is still the design. It rests on
 [E50 to E56](extension-format.md#spike-log).
 
 **The idea.** A Node script, the `ticket` script in the `tracker/jira` adapter, reads one issue
@@ -452,8 +452,10 @@ status number.
 **The `ticket` script** (`src/bin/ticket.ts`, 5.4). `node ticket.mjs [--key <KEY>] [--project <dir>]`.
 The skill passes the key the `scope` script found; without `--key` the state is `no-key`.
 
-- **Output.** One JSON line on stdout, `{ "state", "message", "record" }`, exit 0 whenever the
-  script ran. A record that is printed was saved first (`readAndSave`, `src/core/tickets/read.ts`).
+- **Output.** One JSON line on stdout, `{ "state", "message", "record", "file" }`, exit 0 whenever
+  the script ran. A record that is printed was saved first (`readAndSave`,
+  `src/core/tickets/read.ts`); `file` (5.7, only with `read`) is its project-relative,
+  `/`-separated path, which the review skill gives to `review --ticket`.
 - **Exit codes.** 1: invalid config (the problems on stderr, as `scope` prints them), or the record
   could not be written (`ticket: cannot write …`, nothing on stdout). 2: a usage error (an unknown
   option, `--project` not a folder, unreadable config, or a `--key` that does not match
@@ -501,8 +503,11 @@ the email or the cloud id.
 and relays the state; a caller that gets anything but `read` goes on without the ticket and says
 the message once.
 
-- `deep` review (5.7): `read` gives `ticketAlignment` `checked`; any other state gives `skipped`
-  with the message as the reason. `quick` and `standard` stay `not-run`.
+- `standard` and `deep` review (5.7, `tars-review` § 3b): `read` gives `ticketAlignment` `checked`;
+  any other state gives `skipped` with the message as the reason, except `no-key` and
+  `no-credentials` at `standard`, which leave the key out (`not-run`, no line in the review) so a
+  project without Jira sees nothing new. `quick` never reads the ticket. The skill passes the
+  record's `file` to `review --ticket`, only when the draft is `checked`.
 - MR description (5.8): `read` counts as knowing the reason; any other state behaves as before.
 - Alignment problems are a separate `mismatches` list in the review, not findings with a severity:
   the rubric ranks code defects, and an unmet criterion is not one. Fields: [Ticket alignment in the review](#review-schema).
@@ -834,7 +839,7 @@ any 1.x.
 
 | Key | What it holds |
 |---|---|
-| `schemaVersion` | `1.<minor>`; this version writes `1.3` |
+| `schemaVersion` | `1.<minor>`; this version writes `1.4` |
 | `tool` | `name` (`tars`) and `version` (semver) |
 | `createdAt` | ISO 8601 with seconds and a zone offset (checked by pattern; strict Ajv loads no formats) |
 | `level` | `quick`, `standard`, `deep` |
@@ -844,7 +849,7 @@ any 1.x.
 | `findings` | list, may be empty |
 | `verification` | `ran` and `dropped`, the findings the verification pass removed (R5). `quick` has `ran: false, dropped: 0` |
 | `coverage` | `notReviewed`: `path`, `reason` (`ignored`, `binary`, `too-large`, `not-reached`) and an optional `detail` (the glob, or why) (R7) |
-| `ticketAlignment` | `status` `not-run` (`quick`, `standard`), `skipped` (`deep`, ticket not read) with a `reason`, or `checked` (`deep`, ticket read) with `ticket`, `compared` and `mismatches` (R9; [ticket alignment](#review-schema)) |
+| `ticketAlignment` | `status` `not-run` (`quick`, and `standard` when no ticket check was recorded), `skipped` (`standard` or `deep`, ticket not read) with a `reason`, or `checked` (`standard` or `deep`, ticket read) with `ticket`, `compared` and `mismatches` (R9; [ticket alignment](#review-schema)) |
 | `warnings` | the warnings of the `target` and `guidelines` scripts, unchanged |
 
 There is no `verdict`: it follows from `counts` (any blocker, any major, neither), so a renderer
@@ -930,7 +935,7 @@ script fills in everything else:
 | `findings` | the draft's, sorted by severity, then file, then first line (a finding about a whole file first), then title, equal ones in draft order; numbered `F1`, `F2`, … in that order, so the same findings always get the same ids |
 | `verification` | `ran` is `false` at `quick`, else `true`; `dropped` from the draft |
 | `coverage.notReviewed` | the [scope's](#review-scope) entries and the draft's `not-reached` ones, sorted by path |
-| `ticketAlignment` | `not-run` at `quick` and `standard`. At `deep`: the draft's `{status: "skipped", reason}`; or `{status: "checked", compared, mismatches}` with `ticket` taken from the `--ticket` record, mismatches ordered and numbered as above; with no `ticketAlignment` in the draft, `skipped` with the reason `ticket reading is not available yet` |
+| `ticketAlignment` | `not-run` at `quick`. At `standard` and `deep`: the draft's `{status: "skipped", reason}`; or `{status: "checked", compared, mismatches}` with `ticket` taken from the `--ticket` record, mismatches ordered and numbered as above. With no `ticketAlignment` in the draft: `not-run` at `standard`, `skipped` at `deep` with the reason `the review did not record a ticket check` (before 5.7: `ticket reading is not available yet`) |
 | `warnings` | the target's, then the context's |
 
 ## The `review` script
@@ -1006,7 +1011,7 @@ to 8 names and `…`.
 | no `reviewer` at `deep` | `findings[i].reviewer: deep findings name the specialist that raised them` |
 | `notReviewed` path not changed, or listed twice | `notReviewed[i].path: <path> is not changed by this target` / `is listed twice` |
 | `notReviewed` path the scope already lists | `notReviewed[i].path: <path> is already listed by the scope (<reason>)` |
-| `ticketAlignment` below `deep`, or `checked` without `compared` | `ticketAlignment: only a deep review checks the ticket; leave it out` |
+| `ticketAlignment` at `quick` | `ticketAlignment: a quick review does not check the ticket; leave it out` |
 | a mismatch `criterion` that is not in `compared`, missing on `unmet` or `partial`, or present on `beyond` | `ticketAlignment.mismatches[j].criterion: …` |
 | a mismatch `location` | the finding location checks that apply: `ticketAlignment.mismatches[j].location.file: <file> does not exist in this version`, `startLine X is after endLine Y`, `endLine X is past the end of <file> (N lines)` |
 | `notReviewed` reason other than `not-reached` | `notReviewed[i].reason: the scope lists ignored, binary and too-large files; only not-reached belongs in the draft` |
@@ -1178,7 +1183,7 @@ findings, one line each, in review order, then `- … 15 more (major 4 · minor 
 full review`; no findings, no list. Footer lines, each only when it applies and in this order:
 `Not reviewed: 4 files (ignored 1, binary 1, too-large 1, not-reached 1).`,
 `Verification dropped <n> finding(s).` (it ran and dropped some), `Ticket alignment skipped:
-<reason>.` or, when checked, `Ticket <key>: <n> mismatches against <m> criteria, listed in the full
+<reason>.` (no second full stop when the reason ends with one) or, when checked, `Ticket <key>: <n> mismatches against <m> criteria, listed in the full
 review.` (`no mismatches against <m> criteria.` with none; singular `1 mismatch`, `1 criterion`), `Warning: <text>` for the first 3 warnings then `… <n> more warnings in the full
 review`, and always `Full review: <file>`, the `.md`, or the `.json` when `md` is not rendered.
 Detail, evidence, suggestions, related places and sources are only in the file.
@@ -1295,7 +1300,15 @@ extension is, and Junie returns a subagent's result only as "a final summary", s
 A specialist runs only the `target` script; `scope` and `review` are run once, by the parent (a
 2.12 check saved two reviews in one run, most likely because a specialist ran `review`).
 
-Ticket alignment: a specialist never reads the ticket; the parent does (5.7). Claude Code delegates to all five
+Ticket alignment: a specialist never reads the ticket; the parent does, in § 3b of the skill
+(5.7): after the specialists at `deep`, after the chunks at `standard`. It follows `tars-ticket`,
+records `skipped` with the script's message for any state but `read` (at `standard` not for
+`no-key` and `no-credentials`), and at `read` writes `compared` (the acceptance criteria in the
+description, else its requirements, else the summary alone; a ticket with no summary and no
+description is `skipped` with `The ticket has no summary or description to compare the change
+with.`) and `mismatches` (`beyond` only for behaviour a user or caller could notice). The
+verification pass reopens each mismatch's lines and criterion and removes ones the code does not
+show; those removals are not in `dropped`. Claude Code delegates to all five
 ([E26, E27](extension-format.md#spike-log)). **Headless Junie offers plugin subagents only in
 some sessions**: 9 of 30 runs delegated with the Subagents setting on Auto, 1 of 3 on Inherit
 (`subagentsMode: SameModelOnly` in `~/.junie/settings.json`), and the other runs reported the
@@ -2387,8 +2400,8 @@ match `DEFAULT_CONFIG`.
 |---|---|---|
 | `config.v1.json` | 1.1 | 1.1, `review.open` |
 | `profile.v1.json` | 1.0 | 1.2 |
-| `review.v1.json` | 1.3 | 2.1, 2.4, 2.13, 5.6 (`ticketAlignment` `checked`, mismatches) |
-| `review-draft.v1.json` | 1.2 | 2.2, 2.4, 5.6 (`ticketAlignment`) |
+| `review.v1.json` | 1.4 | 2.1, 2.4, 2.13, 5.6 (`ticketAlignment` `checked`, mismatches), 5.7 (descriptions only: `standard` checks the ticket too) |
+| `review-draft.v1.json` | 1.3 | 2.2, 2.4, 5.6 (`ticketAlignment`), 5.7 (descriptions only; the absent-key reason) |
 | `mr.v2.json` | 2.3 | 4.1 (replaces `mr.v1.json` 1.1: `approach` required, `changes` optional), 4.2 (`form`), 4.4 (`diagrams`), 4.5 (`diagrams.deployment`) |
 | `mr-draft.v2.json` | 2.2 | 4.1 (replaces `mr-draft.v1.json` 1.0, the same change), 4.4 (`diagrams`), 4.5 (`diagrams.deployment`) |
 | `test-gaps.v1.json` | 1.0 | 3.6 |
