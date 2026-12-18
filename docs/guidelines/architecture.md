@@ -211,7 +211,7 @@ to use, with no search (`source: "config"`, no markers).
 ## Target resolution
 
 What a review or an MR description looks at (C6). Core code in `src/core/target/` runs `git`
-without a shell and only reads. Merge request targets come with the `vcs` adapter (slice 4).
+without a shell and only reads. Merge request targets come with the `vcs` adapter (slice 6).
 
 | Kind | What is compared | `refs` |
 |---|---|---|
@@ -1142,7 +1142,7 @@ is still there: an earlier fix may have touched the lines.
 ## MR description
 
 What `/tars-mr-describe` produces (M1–M5): a description to paste into the merge request, saved
-under `.tars/mr/`. Nothing is posted: that is slice 4. Code: `src/core/mr/` (`types.ts`, `form.ts`,
+under `.tars/mr/`. Nothing is posted: that is slice 6. Code: `src/core/mr/` (`types.ts`, `form.ts`,
 `sources.ts`, `title.ts`, `draft.ts`, `check.ts`, `validate.ts`, `render/markdown.ts`,
 `render/chat.ts`), `src/core/review/latest.ts`, `src/bin/mr.ts`; vectors in `src/core/mr/vectors/`.
 
