@@ -1,5 +1,6 @@
 // Scores saved reviews against the seeded cases in evals/cases (testing.md § Evaluation suite).
 import { parseArgs } from "node:util";
+import { alignmentLevels } from "./eval/alignment.ts";
 import { scoreResults, UsageError } from "./eval/results.ts";
 import { formatReport, scoreLevels } from "./eval/score.ts";
 
@@ -15,9 +16,10 @@ async function main(): Promise<number> {
     }
     const cases = await scoreResults(results, values.cases);
     const levels = scoreLevels(cases);
+    const alignment = alignmentLevels(cases);
     process.stdout.write(
       values.json
-        ? `${JSON.stringify({ levels, cases }, null, 2)}\n`
+        ? `${JSON.stringify({ levels, cases, ...(alignment.length > 0 ? { alignment } : {}) }, null, 2)}\n`
         : formatReport(results, levels, cases),
     );
     return 0;

@@ -9,6 +9,7 @@ import {
   formatMrReport,
   hasReasonLine,
   NO_EVIDENCE,
+  runChecksOf,
   titleFormatOf,
 } from "./mr-check.ts";
 import { mrCase, passingRun } from "./mr-fixtures.ts";
@@ -466,4 +467,70 @@ test("the reason line: found in the answer, counted in the report", () => {
     /\n {2}reason line {3}1\/2 runs\n/,
   );
   assert.doesNotMatch(report(run("run-1.json", null)), /reason line/);
+});
+
+const RECORD = {
+  schemaVersion: "1.0",
+  tool: { name: "tars" as const, version: "0.2.0" },
+  key: "ABC-123",
+  url: null,
+  fetchedAt: "2026-12-18T10:30:00Z",
+  summary: "Let people sign in",
+  issueType: "Story",
+  status: "To Do",
+  labels: [],
+  description: "People cannot sign in.",
+  truncated: false,
+};
+const ticketCase = (reason: "ticket" | "task-only") =>
+  mrCase({ ticket: RECORD, expect: { ...mrCase().expect, reason } });
+const titled = (summary: string | null) => (mr: MrDescription) => {
+  if (mr.ticket) mr.ticket.summary = summary;
+};
+const REASON_LINE =
+  "The reason for this change is not in the commits, the branch or your note. To add it: /tars-mr-describe <the reason>.";
+
+test("ticketTitle: only for a case with a ticket record; the saved title must be the record's", () => {
+  assert.ok(!checksOf(mrCase()).includes("ticketTitle"));
+  assert.ok(checksOf(ticketCase("ticket")).includes("ticketTitle"));
+  const run = (edit: (mr: MrDescription) => void) => {
+    const r = passingRun(edit);
+    return checkRun(ticketCase("ticket"), r.json, r.md).filter((f) => f.check === "ticketTitle");
+  };
+  assert.deepEqual(run(titled("Let people sign in")), []);
+  assert.deepEqual(
+    run(titled(null)).map((f) => f.problem),
+    ['the saved ticket title is null; expected "Let people sign in"'],
+  );
+  assert.match(run(titled("Another"))[0]?.problem ?? "", /"Another"; expected/);
+  // a case with no record does not judge the title
+  const r = passingRun(titled("Anything"));
+  assert.deepEqual(checkRun(mrCase(), r.json, r.md), []);
+});
+
+test("reason: the line is there exactly when the ticket only names a task; not without an answer", () => {
+  const run = passingRun(titled("Let people sign in"));
+  const block = renderMrChat(run.json, ".tars/mr/a.md");
+  const reason = (c: ReturnType<typeof ticketCase>, answer: string | null) =>
+    checkRun(c, run.json, run.md, answer).filter((f) => f.check === "reason");
+  assert.deepEqual(reason(ticketCase("ticket"), block), []);
+  assert.deepEqual(reason(ticketCase("task-only"), `${block}\n${REASON_LINE}`), []);
+  assert.deepEqual(
+    reason(ticketCase("ticket"), `${block}\n${REASON_LINE}`).map((f) => f.problem),
+    ["the reason line is there; the ticket says why"],
+  );
+  assert.deepEqual(
+    reason(ticketCase("task-only"), block).map((f) => f.problem),
+    ["no reason line; the ticket only names a task"],
+  );
+  assert.deepEqual(reason(ticketCase("task-only"), null), []);
+  assert.deepEqual(runChecksOf(ticketCase("ticket"), false).includes("reason"), false);
+  assert.deepEqual(runChecksOf(ticketCase("ticket"), true).slice(-2), ["answer", "reason"]);
+  assert.deepEqual(runChecksOf(mrCase(), true).slice(-1), ["answer"]);
+});
+
+test("ticketTitle and reason fail with every check on an invalid run", () => {
+  const f = checkRun(ticketCase("ticket"), { nope: true }, "x", "block");
+  assert.ok(f.some((x) => x.check === "ticketTitle" && x.problem === "not a valid description"));
+  assert.ok(f.some((x) => x.check === "reason" && x.problem === "not a valid description"));
 });

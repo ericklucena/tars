@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "tars",
+    "version": "0.2.0"
+  },
+  "key": "SHOP-310",
+  "url": "https://jira.example.invalid/browse/SHOP-310",
+  "fetchedAt": "2026-12-18T10:30:00Z",
+  "summary": "Filter the order list by customer",
+  "issueType": "Story",
+  "status": "In Progress",
+  "labels": [],
+  "description": "Support wants to find the orders of one customer without paging through everyone's.\n\nAcceptance criteria:\n- GET /orders?customer=<name> lists only the orders of that customer.\n- The customer name is matched ignoring upper and lower case.\n- The result is paged and comes newest first (highest id first).",
+  "truncated": false
+}

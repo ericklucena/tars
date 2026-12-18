@@ -6,6 +6,7 @@ import { slugify, timestamp } from "../../core/output/slug.ts";
 import { ensureTars } from "../../core/output/store.ts";
 import type { MrCase } from "./mr-case.ts";
 import { copyBase, git } from "./repo.ts";
+import { placeTicket } from "./ticket-fixture.ts";
 
 /**
  * Builds a git repository for an MR case in a new temporary folder (or `dest`, which must be
@@ -17,7 +18,7 @@ import { copyBase, git } from "./repo.ts";
 export async function buildMrCaseRepo(
   c: MrCase,
   opts: { reposDir: string; casesDir: string; dest?: string },
-): Promise<{ dir: string; branch: string; heads: string[] }> {
+): Promise<{ dir: string; branch: string; heads: string[]; ticketFile: string | null }> {
   const dir = await realpath(opts.dest ?? (await mkdtemp(join(tmpdir(), "tars-mreval-"))));
   const home = await mkdtemp(join(tmpdir(), "tars-mrevalhome-"));
   try {
@@ -62,7 +63,8 @@ export async function buildMrCaseRepo(
       const name = `${timestamp(new Date(review.createdAt))}-${slugify(c.branch)}.json`;
       await writeFile(join(reviews, name), `${JSON.stringify(review, null, 2)}\n`);
     }
-    return { dir, branch: c.branch, heads };
+    const ticketFile = c.ticket ? await placeTicket(dir, c.ticket) : null;
+    return { dir, branch: c.branch, heads, ticketFile };
   } finally {
     await rm(home, { recursive: true, force: true });
   }

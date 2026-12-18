@@ -120,3 +120,61 @@ test("a missing case.json is reported", async () => {
   await mkdir(join(root, "r", "c"), { recursive: true });
   await assert.rejects(loadMrCase(root, "r", "c"), /r\/c\/case\.json: no case\.json/);
 });
+
+const TICKET = {
+  schemaVersion: "1.0",
+  tool: { name: "tars", version: "0.2.0" },
+  key: "ABC-1",
+  url: null,
+  fetchedAt: "2026-12-18T10:30:00Z",
+  summary: "A title",
+  issueType: "Story",
+  status: "To Do",
+  labels: [],
+  description: "Why.",
+  truncated: false,
+};
+const WITH_TICKET = withExpect({
+  ticket: { key: "ABC-1", from: "branch", others: [] },
+  reason: "ticket",
+});
+
+async function ticketCase(json: unknown, ticket: unknown | null = TICKET): Promise<string> {
+  const root = await make(json);
+  if (ticket !== null) {
+    await writeFile(join(root, "r", "c", "ticket.json"), JSON.stringify(ticket));
+  }
+  return root;
+}
+
+test("a case with a ticket record loads it and its reason", async () => {
+  const c = await loadMrCase(await ticketCase(WITH_TICKET), "r", "c");
+  assert.equal(c.ticket?.summary, "A title");
+  assert.equal(c.expect.reason, "ticket");
+  const plain = await loadMrCase(await make(VALID), "r", "c");
+  assert.equal(plain.ticket, null);
+  assert.equal(plain.expect.reason, undefined);
+});
+
+test("ticket.json and expect.reason go together; the key must be the expected one", async () => {
+  const fails = async (root: string, problem: RegExp) =>
+    assert.rejects(loadMrCase(root, "r", "c"), (e: Error) => {
+      assert.match(e.message, /^r\/c\/case\.json: /);
+      assert.match(e.message, problem);
+      return true;
+    });
+  await fails(
+    await ticketCase(withExpect({ ticket: { key: "ABC-1", from: "branch", others: [] } })),
+    /ticket\.json needs expect\.reason/,
+  );
+  await fails(await ticketCase(WITH_TICKET, null), /expect\.reason needs a ticket\.json/);
+  await fails(
+    await ticketCase(WITH_TICKET, { ...TICKET, key: "ABC-2" }),
+    /is not expect\.ticket\.key/,
+  );
+  await fails(await ticketCase(WITH_TICKET, { ...TICKET, key: "" }), /ticket\.json: /);
+  await fails(
+    await ticketCase(withExpect({ ...WITH_TICKET.expect, reason: "other" })),
+    /expect\.reason: must be ticket or task-only/,
+  );
+});

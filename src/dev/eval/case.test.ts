@@ -92,3 +92,131 @@ test("listCases is sorted", async () => {
     { repo: "b", name: "y" },
   ]);
 });
+
+const TICKET = {
+  schemaVersion: "1.0",
+  tool: { name: "tars", version: "0.2.0" },
+  key: "ABC-9",
+  url: null,
+  fetchedAt: "2026-12-18T10:30:00Z",
+  summary: "A title",
+  issueType: "Story",
+  status: "To Do",
+  labels: [],
+  description: "Do it.",
+  truncated: false,
+};
+const MISMATCH = { id: "M1", kind: "unmet", file: "src/A.java", summary: "Missing." };
+
+/** A case folder with `case.json` and, unless `ticket` is `null`, a `ticket.json`. */
+async function withTicket(body: unknown, ticket: unknown = TICKET): Promise<string> {
+  const dir = await write(body);
+  if (ticket !== null) await writeFile(join(dir, "r", "c", "ticket.json"), JSON.stringify(ticket));
+  return dir;
+}
+
+const OK = { description: "ABC-9: do it.", expected: [] };
+
+test("a ticket case loads with its record and its expected mismatches", async () => {
+  const dir = await withTicket({
+    ...OK,
+    alignment: {
+      mismatches: [MISMATCH, { ...MISMATCH, id: "M2", kind: "beyond", startLine: 2, endLine: 3 }],
+    },
+  });
+  const c = await loadCase(dir, "r", "c");
+  assert.equal(c.ticket?.key, "ABC-9");
+  assert.deepEqual(
+    c.alignment?.mismatches.map((m) => m.id),
+    ["M1", "M2"],
+  );
+  const plain = await loadCase(await write({ description: "One.", expected: [] }), "r", "c");
+  assert.equal(plain.ticket, null);
+  assert.equal(plain.alignment, null);
+});
+
+test("ticket.json and alignment go together", async () => {
+  await assert.rejects(loadCase(await withTicket(OK), "r", "c"), /ticket\.json needs alignment/);
+  await assert.rejects(
+    loadCase(await withTicket({ ...OK, alignment: { mismatches: [] } }, null), "r", "c"),
+    /alignment needs a ticket\.json/,
+  );
+});
+
+const BAD: [string, unknown, unknown, string, RegExp][] = [
+  ["an unknown key", { mismatches: [], extra: 1 }, TICKET, OK.description, /alignment: must be/],
+  [
+    "a mismatch key",
+    { mismatches: [{ ...MISMATCH, extra: 1 }] },
+    TICKET,
+    OK.description,
+    /unknown key extra/,
+  ],
+  [
+    "a bad id",
+    { mismatches: [{ ...MISMATCH, id: "X1" }] },
+    TICKET,
+    OK.description,
+    /must look like M1/,
+  ],
+  [
+    "a duplicate id",
+    { mismatches: [MISMATCH, MISMATCH] },
+    TICKET,
+    OK.description,
+    /duplicate mismatch id M1/,
+  ],
+  [
+    "a bad kind",
+    { mismatches: [{ ...MISMATCH, kind: "no" }] },
+    TICKET,
+    OK.description,
+    /must be unmet, partial or beyond/,
+  ],
+  [
+    "one line",
+    { mismatches: [{ ...MISMATCH, startLine: 3 }] },
+    TICKET,
+    OK.description,
+    /go together/,
+  ],
+  [
+    "lines out of order",
+    { mismatches: [{ ...MISMATCH, startLine: 5, endLine: 3 }] },
+    TICKET,
+    OK.description,
+    /in order/,
+  ],
+  [
+    "an invalid record",
+    { mismatches: [] },
+    { ...TICKET, key: "" },
+    OK.description,
+    /ticket\.json: /,
+  ],
+  [
+    "a key that is only part of another",
+    { mismatches: [] },
+    TICKET,
+    "ABC-90: do it.",
+    /key ABC-9 is not in the description/,
+  ],
+  [
+    "a key not in the description",
+    { mismatches: [] },
+    TICKET,
+    "Do it.",
+    /key ABC-9 is not in the description/,
+  ],
+];
+for (const [label, alignment, ticket, description, message] of BAD) {
+  test(`a ticket case is refused: ${label}`, async () => {
+    const dir = await withTicket({ ...OK, description, alignment }, ticket);
+    await assert.rejects(loadCase(dir, "r", "c"), (e: Error) => {
+      assert.ok(e instanceof CaseError);
+      assert.match(e.message, /^r\/c\/case\.json: /);
+      assert.match(e.message, message);
+      return true;
+    });
+  });
+}

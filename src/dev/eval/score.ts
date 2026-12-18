@@ -1,6 +1,12 @@
 import { basename } from "node:path";
 import { SEVERITIES, type Severity } from "../../core/guidelines/rules.ts";
 import type { Finding, Level, Review } from "../../core/review/types.ts";
+import {
+  alignmentLevels,
+  alignmentLines,
+  type CaseAlignment,
+  scoreCaseAlignment,
+} from "./alignment.ts";
 import type { EvalCase } from "./case.ts";
 import { matchRun } from "./match.ts";
 
@@ -52,6 +58,8 @@ export interface CaseScore {
   duplicates: number;
   severityExact: Ratio;
   ruleAgreement: Ratio;
+  /** Ticket alignment over the runs, for a case with a ticket; absent otherwise. */
+  alignment?: CaseAlignment;
 }
 
 export interface LevelScore {
@@ -108,6 +116,8 @@ export function scoreCase(c: EvalCase, runs: Run[]): CaseScore {
     score.duplicates += m.duplicates.length;
     for (const f of m.falsePositives) score.falsePositives.push(falsePositive(run.file, f));
   }
+  const alignment = scoreCaseAlignment(c, runs);
+  if (alignment) score.alignment = alignment;
   return score;
 }
 
@@ -237,6 +247,7 @@ export function formatReport(label: string, levels: LevelScore[], cases: CaseSco
   const out = [`eval-score: ${label} (${cases.length} cases, ${runs} runs)`];
   for (const l of levels)
     out.push("", `${l.level} (${l.cases} cases, ${l.runs} runs)`, ...levelLines(l));
+  out.push(...alignmentLines(alignmentLevels(cases)));
   for (const c of cases) out.push("", ...caseLines(c));
   return `${out.join("\n")}\n`;
 }

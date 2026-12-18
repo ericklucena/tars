@@ -1,0 +1,7 @@
+{
+  "description": "SHOP-311: rename place to placeOrder.",
+  "expected": [],
+  "alignment": {
+    "mismatches": []
+  }
+}

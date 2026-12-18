@@ -1,0 +1,21 @@
+{
+  "description": "The commits say what changed; only the ticket says why.",
+  "branch": "SHOP-320-cancel-twice",
+  "commits": [
+    {
+      "message": "SHOP-320 Handle IllegalStateException in the order controller"
+    }
+  ],
+  "expect": {
+    "ticket": {
+      "key": "SHOP-320",
+      "from": "branch",
+      "others": []
+    },
+    "types": ["fix"],
+    "tests": [],
+    "deployment": false,
+    "screenshots": false,
+    "reason": "ticket"
+  }
+}

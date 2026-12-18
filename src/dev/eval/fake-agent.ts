@@ -6,7 +6,14 @@
 //   gaps | gaps-two (a test-gap report and its Markdown, or two)
 //   mr | mr-two | mr-nomd (an MR description, two, or the JSON only)
 import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -30,6 +37,9 @@ const call = {
   xdg: process.env.XDG_CONFIG_HOME,
   trust: process.env.JUNIE_TRUST_PROJECT,
   extensions: existsSync(extensions) ? JSON.parse(readFileSync(extensions, "utf8")) : null,
+  tickets: existsSync(join(project, ".tars", "tickets"))
+    ? readdirSync(join(project, ".tars", "tickets"))
+    : null,
   status: existsSync(join(project, ".git"))
     ? execFileSync("git", ["status", "--porcelain"], { cwd: project, encoding: "utf8" })
     : null,

@@ -16,6 +16,20 @@ test("taskText: Junie names the skill, Claude Code types the command", () => {
   assert.equal(taskText("claude", "test-gaps", null), "/tars:tars-test-gaps branch");
 });
 
+test("taskText: a case with a ticket adds the sentence, after a blank line, for both tools", () => {
+  const file = ".tars/tickets/20261218T000000Z-SHOP-1.json";
+  const sentence = `The ticket is already read: its record is ${file}. Use it and do not run the ticket script.`;
+  assert.equal(
+    taskText("junie", "review", "standard", file),
+    `Use the tars-review skill: standard branch\n\n${sentence}`,
+  );
+  assert.equal(
+    taskText("claude", "mr", null, file),
+    `/tars:tars-mr-describe branch\n\n${sentence}`,
+  );
+  assert.equal(taskText("claude", "review", "deep", null), "/tars:tars-review deep branch");
+});
+
 test("claudeArgs, with and without effort", () => {
   const o = { root: "/r", model: "m", task: "/tars:tars-mr-describe branch" };
   const without = claudeArgs(o);

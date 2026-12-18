@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
@@ -18,13 +18,15 @@ const CASE = {
   expected: [entry("E1", "blocker", F, 10, 12, { summary: "SQL." })],
 };
 
-function setup(runs: Record<string, unknown>, caseJson: unknown = CASE) {
+function setup(runs: Record<string, unknown>, caseJson: unknown = CASE, ticket?: unknown) {
   const root = mkdtempSync(join(tmpdir(), "tars-score-"));
   const cases = join(root, "cases");
   const results = join(root, "results");
   mkdirSync(join(cases, "r", "c"), { recursive: true });
   if (caseJson !== null)
     writeFileSync(join(cases, "r", "c", "case.json"), JSON.stringify(caseJson));
+  if (ticket !== undefined)
+    writeFileSync(join(cases, "r", "c", "ticket.json"), JSON.stringify(ticket));
   mkdirSync(join(results, "r", "c"), { recursive: true });
   for (const [name, value] of Object.entries(runs)) {
     writeFileSync(
@@ -109,4 +111,43 @@ test("reviews at two levels", () => {
 test("an unknown option, and no folder", () => {
   refused(["x", "--nope"], /^eval-score: /);
   refused([], /^eval-score: usage: /);
+});
+
+test("a case with a ticket adds the alignment section and the --json field", () => {
+  const ticket = JSON.parse(readFileSync("src/core/tickets/vectors/full.json", "utf8"));
+  const caseJson = {
+    description: `${ticket.key}: do it.`,
+    expected: [],
+    alignment: { mismatches: [{ id: "M1", kind: "unmet", file: F, summary: "Missing." }] },
+  };
+  const checked = {
+    ...review([], "standard"),
+    ticketAlignment: {
+      status: "checked",
+      ticket: { key: ticket.key, url: null, summary: "S" },
+      compared: ["A criterion"],
+      mismatches: [
+        {
+          id: "M1",
+          kind: "unmet",
+          title: "T",
+          detail: "D",
+          criterion: "A criterion",
+          location: { file: F },
+        },
+      ],
+    },
+  };
+  const { cases, results } = setup({ "a.json": checked }, caseJson, ticket);
+  const text = run(results, "--cases", cases);
+  assert.equal(text.status, 0, text.stderr);
+  assert.match(text.stdout, /ticket alignment \(standard, 1 cases, 1 runs\)/);
+  const json = JSON.parse(run(results, "--cases", cases, "--json").stdout);
+  assert.deepEqual(json.alignment[0].recall, { n: 1, d: 1 });
+  assert.equal(json.cases[0].alignment.checked, 1);
+  const plain = setup({ "a.json": hit() });
+  assert.equal(
+    "alignment" in JSON.parse(run(plain.results, "--cases", plain.cases, "--json").stdout),
+    false,
+  );
 });

@@ -375,6 +375,45 @@ embed them.
   > example stays without a diagram. 4.6 was rescored on the corrected case. The 4.9 baseline saved
   > every run; the misses left are a Housekeeping item.
 
+## Slice 5: Jira
+
+- [x] **5.1 Check the Jira REST read and the credentials handling (spec) (S).** With a real read-only scoped token (`read:jira-work`), confirm in a throwaway script: the `api.atlassian.com/ex/jira/<cloudId>` read of one issue, the size and shape of a reply (ADF description), and the errors for a bad token, a missing issue and a site the user cannot read. In Junie and Claude Code, confirm a script reads a file in the user's home folder and what a deny rule for it does. Recorded as E-entries in extension-format.md.
+  > The token is read by a script from a credentials file; the `cloudId` comes from the user (`tracker.cloudId`), since `_edge/tenant_info` did not answer for the author's site (E50).
+  > A Claude Code `Read` deny rule stops the model's file tools and `cat`, not `node -e`; Junie has no deny, only `ask` (E54, E55).
+  > Not run: a ticket the user cannot browse, scope and expiry errors, unscoped tokens, ADF tables and code, interactive runs. Acceptance criteria were in no named field on the one ticket read.
+- [x] **5.2 Specify ticket reading (spec) (S).** Agree and write into product.md (T3, R9, N3) and architecture.md: the credentials file (location, fields, permission check) and the setup the user follows to create it by hand (no script), what is read (summary, description, acceptance criteria) and its bounds, the ticket record's fields, the unavailable states (no ticket key, no credentials, rejected or expired token, not found, unreachable) and the wording each shows in reviews and MR descriptions.
+  > Written as the design of slice 5 in architecture.md § Ticket reading, marked not built; nothing in it exists until 5.3 to 5.5 add it.
+  > No `jira-login` script: the user creates the credentials file by hand from a documented recipe, and the old 5.3 was removed.
+  > No `tracker.acceptanceField` and no comments are read; alignment problems go in a separate `mismatches` list (fields in 5.6).
+- [x] **5.3 Ticket record schema and ADF-to-text (M).** `schemas/ticket.v1.json` and a converter from Atlassian's document format to bounded plain text, with vectors.
+  > The record carries `schemaVersion` and `tool` like every saved file; bounds count code points and the description marker counts inside the 6000.
+  > Hidden characters (zero-width, bidirectional) are dropped from all ticket text; the ADF converter lives in the `tracker/jira` adapter, the bounds in core.
+  > Nothing is wired yet: the script and the `tickets` output type are 5.4.
+- [x] **5.4 `ticket` script over a fake Jira (M).** Reads the credentials file (refusing one other users can read), takes the `cloudId` from the same file, fetches the issue, writes the record under `.tars/` and prints only the record or the unavailable state. Never prints the token, not even in errors. Tested against a local fake HTTP server; bundle smoke.
+  > The `cloudId` is a key of the credentials file (`email`, `token`, `cloudId`), not `tracker.cloudId`; there is no `no-cloud-id` state and the config schema is unchanged.
+  > The script takes `--key` from the caller and has no override of the API address, so its bundle smoke covers only the states before the request; the client is tested against a local fake server.
+  > `readAndSave` is in core so a test can reach it; an unreadable credentials file is `credentials-invalid`.
+- [x] **5.5 `tars-ticket` skill (S).** Runs the `ticket` script for the key from the `scope` script and reports the state agreed in 5.2. Works in Junie and Claude Code; asks nothing, never reads the credentials file, and writes only in `.tars/`. The README gets the Jira setup (creating the credentials file, the deny rule) and `/tars` shows whether tickets can be read.
+  > A helper skill with `user-invocable: false`: Claude Code's model loads it, Junie lists it too; it takes the key from the caller, the typed text or `scope`, and replies with the script's message (and the summary on a read).
+  > `/tars` shows a `Tickets:` line computed from the credentials file alone; it cannot say whether Jira accepts the token. The README has the setup, the cloud id wording and the Claude Code deny rule.
+  > Hand runs in both tools (E57 to E59) covered only the states before the request and two placeholder-credential requests; no real read, and `/tars-ticket` was not typed in Junie.
+- [x] **5.6 Ticket alignment in the review schema (M).** Bump `review` to the next `schemaVersion`: `ticketAlignment` gains `checked` (with what was compared) beside `not-run` and `skipped`. The `review` script, the chat, Markdown and HTML renderers and their vectors follow, and the guidelines note the bump.
+  > `review` is 1.3 and `review-draft` 1.2: `checked` has `ticket`, `compared` (1 to 10) and `mismatches` (0 to 10, kinds `unmet`, `partial`, `beyond`); mismatches are not findings and do not change the verdict.
+  > `review --ticket <record>` (inside `.tars/tickets/`) supplies the ticket and must go with a `checked` draft; the HTML page shows the ticket address as text, not a link.
+  > The Jira link comes from `tracker.baseUrl`; without it `url` is `null` and the key shows plain.
+- [x] **5.7 Check the change against the ticket at `standard` and `deep` (M).** `tars-review` at `standard` and `deep` runs `tars-ticket` and compares the change with the acceptance criteria (R9); when the ticket cannot be read it records `skipped` with the reason from 5.2.
+  > `standard` checks the ticket too (user decision); `quick` never does. At `standard`, `no-key` and `no-credentials` leave the key out, so a project without Jira sees nothing new.
+  > `review` is 1.4 and `review-draft` 1.3, descriptions only; the `deep` default reason for an absent key is now `the review did not record a ticket check`. The `ticket` script's line has `file` for `review --ticket`.
+  > Hand runs (E60, E61) covered the skipped and silent states; the `checked` path awaits the real-site check in 5.9. A chat footer `..` found there was fixed.
+- [x] **5.8 Use the ticket in MR descriptions (M).** A ticket read counts as knowing the reason (4.3), so the skill asks less, and the summary can link the ticket's title; an unread ticket behaves as today.
+  > `mr --ticket <record>` (inside `.tars/tickets/`, key must match the change's) puts the title in the ticket line as `[ABC-123: title](link)`; `mr` is 2.4 with `ticket.summary`, null without a record.
+  > A read ticket that says why counts as the reason, so the skill neither asks nor adds the reason line; a task-only ticket does not. `no-key` and `no-credentials` stay silent; other states end the reply with their message once.
+  > The shared record reader moved to `src/core/tickets/file.ts`. The hand run with a real ticket awaits 5.9.
+- [x] **5.9 Evaluate and release-check ticket reading (S).** Evaluation cases with a fixture ticket record, a checker for the `deep` alignment and the MR reason, and a manual release check against the real Jira Cloud site, added to testing.md.
+  > Fixture ticket records (`ticket.json`) in two review cases and two MR cases; `eval-score` adds alignment scores (checked, recall, false mismatches) with no target yet; `eval-mr-check` adds `ticketTitle` and `reason`.
+  > The `ticket` script has no address override, so the runner places the record and tells the task to use it: the runs do not cover the `tars-ticket` call or Jira. No baseline run was made.
+  > The real-site check is item 4 of the manual release checks in testing.md; it has not been run. The review case is `customer-filter-ticket`, on new clean code.
+
 ## Housekeeping
 
 Closed items, newest first.

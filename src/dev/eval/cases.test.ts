@@ -48,13 +48,30 @@ test("each repository has seeded cases and a clean one", async () => {
 for (const { repo, name } of cases) {
   test(`case ${repo}/${name}: entries point at the code they describe`, async () => {
     const c = await loadCase(CASES, repo, name);
-    const { dir } = await buildCaseRepo(c, { reposDir: REPOS, casesDir: CASES });
+    const { dir, ticketFile } = await buildCaseRepo(c, { reposDir: REPOS, casesDir: CASES });
     try {
       const target = await resolveTarget({ root: dir, kind: "branch", base: "main" });
       assert.ok(target.files.length > 0, "the branch changes nothing");
       const source = gitSource(target);
       for (const path of c.deleted) {
         assert.ok(existsSync(join(REPOS, repo, path)), `deleted path not in the base: ${path}`);
+      }
+      if (c.ticket) {
+        assert.ok(ticketFile !== null && existsSync(join(dir, ticketFile)), "no placed record");
+        assert.equal(sh(dir, "status", "--porcelain"), "", "the placed record shows in git");
+      } else {
+        assert.equal(ticketFile, null);
+      }
+      for (const m of c.alignment?.mismatches ?? []) {
+        const at = `${m.id} (${m.file})`;
+        assert.ok(
+          target.files.some((f) => f.path === m.file),
+          `${at}: not a changed file`,
+        );
+        if (m.endLine !== undefined) {
+          const lines = (await source.text(m.file, "new"))?.split("\n").length ?? 0;
+          assert.ok(m.endLine <= lines, `${at}: line ${m.endLine} is past the end`);
+        }
       }
       for (const e of [...c.expected, ...c.acceptable] as CaseEntry[]) {
         const at = `${e.id} (${e.file})`;
@@ -86,6 +103,19 @@ for (const { repo, name } of cases) {
     }
   });
 }
+
+test("the ticket cases: one meets its ticket, one misses it", async () => {
+  const loaded = await Promise.all(cases.map(async (c) => loadCase(CASES, c.repo, c.name)));
+  const withTicket = loaded.filter((c) => c.alignment);
+  assert.ok(
+    withTicket.some((c) => c.alignment?.mismatches.length === 0),
+    "no clean ticket case",
+  );
+  assert.ok(
+    withTicket.some((c) => (c.alignment?.mismatches.length ?? 0) > 0),
+    "no ticket case with a mismatch",
+  );
+});
 
 test("two builds of a case give the same commits", async () => {
   const first = cases[0];

@@ -1,7 +1,10 @@
+import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { SEVERITIES, type Severity } from "../../core/guidelines/rules.ts";
 import { parseFindingRuleRef } from "../../core/review/rule-ref.ts";
+import { readTicketRecord } from "../../core/tickets/file.ts";
+import type { TicketRecord } from "../../core/tickets/types.ts";
 
 /** One seeded defect (`expected`) or one fair finding that was not seeded (`acceptable`). */
 export interface CaseEntry {
@@ -17,6 +20,16 @@ export interface CaseEntry {
   summary: string;
 }
 
+/** A mismatch the ticket check should report (`ticket.json` and `alignment`, testing.md). */
+export interface ExpectedMismatch {
+  id: string;
+  kind: "unmet" | "partial" | "beyond";
+  file: string;
+  startLine?: number;
+  endLine?: number;
+  summary: string;
+}
+
 export interface EvalCase {
   repo: string;
   name: string;
@@ -24,11 +37,15 @@ export interface EvalCase {
   deleted: string[];
   expected: CaseEntry[];
   acceptable: CaseEntry[];
+  /** The case's ticket record, with `alignment` the mismatches expected against it. */
+  ticket?: TicketRecord | null;
+  alignment?: { mismatches: ExpectedMismatch[] } | null;
 }
 
 export class CaseError extends Error {}
 
-const TOP_KEYS = ["description", "deleted", "expected", "acceptable"];
+const TOP_KEYS = ["description", "deleted", "expected", "acceptable", "alignment"];
+const MISMATCH_KEYS = ["id", "kind", "file", "startLine", "endLine", "summary"];
 const ENTRY_KEYS = [
   "id",
   "severity",
@@ -99,6 +116,50 @@ function entries(raw: unknown, key: string, prefix: "E" | "A"): CaseEntry[] {
   return raw.map((r, i) => entry(r, `${key}[${i}]`, prefix));
 }
 
+function alignmentOf(raw: unknown): { mismatches: ExpectedMismatch[] } {
+  if (!isObject(raw) || Object.keys(raw).some((k) => k !== "mismatches")) {
+    throw new CaseError("alignment: must be { mismatches }");
+  }
+  if (!Array.isArray(raw.mismatches)) throw new CaseError("alignment.mismatches: must be a list");
+  const mismatches = raw.mismatches.map((m: unknown, i: number): ExpectedMismatch => {
+    const where = `alignment.mismatches[${i}]`;
+    if (!isObject(m)) throw new CaseError(`${where}: must be an object`);
+    for (const key of Object.keys(m)) {
+      if (!MISMATCH_KEYS.includes(key)) throw new CaseError(`${where}: unknown key ${key}`);
+    }
+    const { id, kind, file, startLine, endLine, summary } = m;
+    if (typeof id !== "string" || !/^M[1-9][0-9]*$/.test(id)) {
+      throw new CaseError(`${where}.id: must look like M1, M2, …`);
+    }
+    if (kind !== "unmet" && kind !== "partial" && kind !== "beyond") {
+      throw new CaseError(`${where} (${id}).kind: must be unmet, partial or beyond`);
+    }
+    if (!isText(file) || file.startsWith("/") || file.split("/").includes("..")) {
+      throw new CaseError(`${where} (${id}).file: must be a project-relative path`);
+    }
+    if ((startLine === undefined) !== (endLine === undefined)) {
+      throw new CaseError(`${where} (${id}): startLine and endLine go together`);
+    }
+    if (startLine !== undefined) {
+      if (!isLine(startLine) || !isLine(endLine) || startLine > endLine) {
+        throw new CaseError(
+          `${where} (${id}): startLine and endLine must be whole numbers, in order`,
+        );
+      }
+    }
+    if (!isText(summary) || summary.includes("\n")) {
+      throw new CaseError(`${where} (${id}).summary: must be one line of text`);
+    }
+    const out: ExpectedMismatch = { id, kind, file, summary };
+    if (startLine !== undefined) out.startLine = startLine as number;
+    if (endLine !== undefined) out.endLine = endLine as number;
+    return out;
+  });
+  const dup = mismatches.map((m) => m.id).find((id, i, all) => all.indexOf(id) !== i);
+  if (dup) throw new CaseError(`duplicate mismatch id ${dup}`);
+  return { mismatches };
+}
+
 /** Reads and checks `<casesDir>/<repo>/<name>/case.json`. Errors name `<repo>/<name>/case.json`. */
 export async function loadCase(casesDir: string, repo: string, name: string): Promise<EvalCase> {
   const label = `${repo}/${name}/case.json`;
@@ -126,6 +187,25 @@ export async function loadCase(casesDir: string, repo: string, name: string): Pr
     const ids = [...expected, ...acceptable].map((e) => e.id);
     const dup = ids.find((id, i) => ids.indexOf(id) !== i);
     if (dup) throw new CaseError(`duplicate id ${dup}`);
+    const ticketPath = join(casesDir, repo, name, "ticket.json");
+    const hasTicket = existsSync(ticketPath);
+    if (hasTicket !== (raw.alignment !== undefined)) {
+      throw new CaseError(
+        hasTicket ? "ticket.json needs alignment" : "alignment needs a ticket.json",
+      );
+    }
+    let ticket: TicketRecord | null = null;
+    let alignment: { mismatches: ExpectedMismatch[] } | null = null;
+    if (hasTicket) {
+      const record = await readTicketRecord(ticketPath, "ticket.json");
+      if (typeof record === "string") throw new CaseError(record);
+      const key = new RegExp(`(?<![A-Za-z0-9])${record.key}(?![A-Za-z0-9])`);
+      if (!key.test(raw.description)) {
+        throw new CaseError(`ticket.json: key ${record.key} is not in the description`);
+      }
+      ticket = record;
+      alignment = alignmentOf(raw.alignment);
+    }
     return {
       repo,
       name,
@@ -133,6 +213,8 @@ export async function loadCase(casesDir: string, repo: string, name: string): Pr
       deleted: deleted as string[],
       expected,
       acceptable,
+      ticket,
+      alignment,
     };
   } catch (e) {
     if (e instanceof CaseError) throw new CaseError(`${label}: ${e.message}`);

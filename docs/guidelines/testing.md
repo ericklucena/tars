@@ -140,6 +140,46 @@ taken entry is a **duplicate**; any other free finding is a **false positive**.
 
 Recall with no blocker or major seeds is `—`.
 
+**Ticket cases (5.9).** A case folder may hold `ticket.json`, a valid ticket record
+([schemas/ticket.v1.json](../../schemas/ticket.v1.json); `url` null or an `example.invalid`
+address) whose key is in the case's `description`, which is the branch's commit message. `case.json`
+then needs `alignment`, and `alignment` is refused without a `ticket.json`:
+
+| Key | What it holds |
+|---|---|
+| `alignment.mismatches` | the mismatches the review should report; `[]` when the change meets the ticket. Entries: `id` (`M1`, `M2`, …, unique), `kind` (`unmet`, `partial`, `beyond`), `file`, `startLine` and `endLine` (both or neither), `summary` (one line) |
+
+A review's mismatch matches an entry when `kind` and `location.file` are equal and, when both have
+lines, the lines overlap the entry's widened by 3 on each side; with lines on neither or one side
+only kind and file count. Assignment is one to one, entries in case order, each taking the free
+matching mismatch with the largest overlap, then the smallest gap, then the lowest number; a free
+mismatch is **false**. The review's `findings` of a ticket case are scored as for any case
+(`expected` seeds and `acceptable` entries); the two ticket cases (`java-spring/customer-filter-ticket`,
+a change that misses its ticket's case-insensitive match (`unmet`) and newest-first order
+(`partial`), and `java-spring/rename-ticket`, a rename that meets its ticket) are clean code with
+no seeds.
+
+| Score (`standard` and `deep`, over the runs of cases with `alignment`) | Definition | Target |
+|---|---|---|
+| Checked | runs whose `ticketAlignment.status` is `checked` / runs | none yet |
+| Mismatch recall | matched expected mismatches / expected mismatches × runs; `—` with none expected | none yet |
+| False mismatches per run | unmatched mismatches / runs, the clean case included | none yet |
+
+`eval-score` prints them as a section `ticket alignment (<level>, <n> cases, <n> runs)` after the
+level blocks, and `--json` adds `alignment` (one entry per level) and a per-case `alignment`; with
+no case that has a ticket, the output is as before. `quick` runs are not scored for alignment.
+
+**How the ticket reaches a run, and what that leaves out.** The `ticket` script has no address
+override ([architecture.md](architecture.md#ticket-reading)), so a run cannot read a fake Jira.
+For a case with a `ticket.json` the runner saves the record in the case repository as
+`.tars/tickets/20261218T000000Z-<KEY>.json` (git-ignored) and adds to the task, after a blank line,
+`The ticket is already read: its record is <file>. Use it and do not run the ticket script.`
+(`src/dev/eval/ticket-fixture.ts`, `agent.ts`). The runs therefore measure what the model does with
+a read ticket: the comparison of `tars-review` § 3b and the reason of `tars-mr-describe` § 3. They
+do not exercise the skill's call to `tars-ticket`, the script, or Jira; those are the hand runs
+(E57 to E61) and the [release check](#before-each-release-manual). No baseline run has been made
+yet.
+
 **The scorer.** `node src/dev/eval-score.ts <results> [--cases <dir>] [--json]`. It reads
 `<results>/<repo>/<case>/*.json`, each a saved review, and `--cases` (default `evals/cases`);
 all reviews of a case must share one level. It writes nothing. Exit 0 prints the report (with
@@ -403,6 +443,12 @@ the branch with one commit per entry, `.tars/.gitignore`, and with a `review.jso
 `target.refs` set to `main` and the branch head, saved as `.tars/reviews/<timestamp>-<branch
 slug>.json`. Biome ignores `evals/mr-cases/*/*/commits` (fixture code).
 
+**Ticket cases (5.9).** A case folder may hold `ticket.json` (as for the review cases), whose key is
+`expect.ticket.key`. `expect.reason` is then required, and refused without a ticket: `ticket` (the
+ticket says why the change exists; the commits and branch do not) or `task-only` (the ticket only
+names a task). The runner places the record and tells the task to use it, as described under
+[Ticket cases](#evaluation-suite).
+
 **Baseline** (step 3.5, `evals/results/2026-12-12-mr-junie/` and `…-mr-claude/`): TARS 0.0.0 at
 `a69dc59` plus the step's uncommitted runner, run with `node src/dev/eval-run.ts --skill mr
 --model <id> --effort low` (Claude Code with `--tool claude --runs 1`).
@@ -535,6 +581,8 @@ Claude Code, and Junie's answer that is not the block.
 | `react-vite/reviews-ui` | `screenshots` required, a saved review with one open major: it is used, there is a focus point, risk at least `medium`, and the Markdown names no finding, rule or TARS |
 | `react-vite/format-price` | a second key in `others`, `refactor` or `chore`, no deployment |
 | `java-spring/page-size` | a one-line change in one file: the short form and no diagram (4.6) |
+| `java-spring/ticket-reason` | a branch with no reason in its commits and a ticket that gives the incident and the goal: `expect.reason` `ticket` (5.9) |
+| `java-spring/ticket-task-only` | a ticket that only says `Add GET /orders/count.`: `expect.reason` `task-only` (5.9) |
 | `java-spring/stock-check` | placing an order restructured across four parts (a step moved to a new class, a stock check and an event added): the full form, an approach diagram and its before (4.6) |
 
 Diagram expectations on the older cases (4.6): no before and no deployment diagram anywhere but
@@ -556,6 +604,7 @@ set only where the case decides it (`reviews-ui`, `refund-untested`).
 | `form` | only with `expect.form`: `form` is that form (`full; expected short`) |
 | `diagrams` | only with `expect.diagrams`: each place set `true` has its diagram and each set `false` has none (`approach missing`, `before present; the change needs none`), one failure per place, in the order approach, before, deployment |
 | `review` | only for a case with a `review.json`: `review` is the case's review (same `createdAt`), `reviewerGuide.focus` has a point, and the `.md` has no `TARS`, no finding id (`F3`) and no rule reference (`area/area#id`) |
+| `ticketTitle` | only for a case with a `ticket.json` (5.9): the saved `ticket.summary` is the record's `summary`, so the skill passed the record to `mr --ticket` |
 | `answer` | only for a run with an answer file (3.7c). The chat block is found in the answer: its last line is the last line of `renderMrChat`, and a line matches when it starts with the text before the path (`Draft: ` + a backtick), so a retyped absolute path still counts; the last match ends the block. Text before it (the humor line) is not counted. Fails with `no chat block in the answer`, `<n> lines after the block; at most 1`, `the line after the block is <n> characters; at most 200`, or `a line after the block; none when a blocker is open` (the description's `review.open.blocker` is above 0). The skill's reason line (`The reason for this change is not in the commits…`, 4.3) is removed from the answer first, so it never counts |
 
 Summary, changes and focus wording are prose and not checked. "Approach present in the full form"
@@ -747,3 +796,17 @@ is committed: fix the problem and revert with `git checkout .`, then run it agai
    Results are stored to compare versions.
 3. **GitLab end-to-end:** post a review and a description to a sandbox project on the self-hosted
    GitLab, re-run, and confirm comments are updated, not duplicated.
+4. **Jira, against the real Cloud site (5.9):** with the scoped read-only token, in Junie and in
+   Claude Code, on a branch whose name has a real ticket key. Record each step as an E-entry in
+   [extension-format.md](extension-format.md#spike-log) with the tool versions.
+   1. `/tars` shows `Tickets: credentials found` with the credentials file at mode 600, and
+      `not read: …` after `chmod 644`.
+   2. `node ticket.mjs --key <key>` prints `read`: summary, description and status match the site,
+      and the record is saved under `.tars/tickets/`.
+   3. A key the user cannot browse and a key that does not exist give `not-found`; a wrong token
+      gives `rejected`; with the network off, `unreachable`.
+   4. A `standard` review on the branch: `ticketAlignment` is `checked`, `compared` holds the
+      ticket's criteria, the `mismatches` are sensible, and the chat and the HTML name the ticket.
+   5. `/tars-mr-describe branch` on the same branch: the ticket line carries the ticket's title as
+      a link; the question about the reason is not asked when the ticket says why, and is asked when
+      the ticket only names a task.

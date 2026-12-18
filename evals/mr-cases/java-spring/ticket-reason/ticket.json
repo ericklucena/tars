@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "tars",
+    "version": "0.2.0"
+  },
+  "key": "SHOP-320",
+  "url": "https://jira.example.invalid/browse/SHOP-320",
+  "fetchedAt": "2026-12-18T10:30:00Z",
+  "summary": "Answer 409 when an order is cancelled twice",
+  "issueType": "Bug",
+  "status": "In Progress",
+  "labels": [],
+  "description": "Customers who tap Cancel twice get a 500 and support opens a ticket each time, about 40 a week.\n\nGoal: cancelling an order that is not placed answers 409 with the reason, so the app can say so.",
+  "truncated": false
+}

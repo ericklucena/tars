@@ -30,7 +30,9 @@ export const CHECKS = [
   "form",
   "diagrams",
   "review",
+  "ticketTitle",
   "answer",
+  "reason",
 ] as const;
 export type CheckId = (typeof CHECKS)[number];
 
@@ -58,14 +60,21 @@ export const checksOf = (c: MrCase): CheckId[] =>
   CHECKS.filter(
     (id) =>
       id !== "answer" &&
+      id !== "reason" &&
+      (id !== "ticketTitle" || (c.ticket ?? null) !== null) &&
       (id !== "review" || c.review !== null) &&
       (id !== "form" || c.expect.form !== undefined) &&
       (id !== "diagrams" || c.expect.diagrams !== undefined),
   );
 
-/** The checks that apply to one run: the case's, and `answer` when the run has an answer file. */
+/**
+ * The checks that apply to one run: the case's, and with an answer file `answer` and, for a case
+ * with a ticket, `reason`.
+ */
 export const runChecksOf = (c: MrCase, hasAnswer: boolean): CheckId[] =>
-  hasAnswer ? [...checksOf(c), "answer"] : checksOf(c);
+  hasAnswer
+    ? [...checksOf(c), "answer", ...(c.expect.reason === undefined ? [] : (["reason"] as const))]
+    : checksOf(c);
 
 const SAVED = "<saved>";
 
@@ -223,11 +232,29 @@ export function checkRun(
     if (leak !== undefined) fail("review", `the Markdown names the review (${leak.source})`);
   }
 
+  // ticketTitle (5.8): the skill passed the ticket record to the script
+  if (c.ticket) {
+    if (mr.ticket?.summary !== c.ticket.summary) {
+      fail(
+        "ticketTitle",
+        `the saved ticket title is ${JSON.stringify(mr.ticket?.summary ?? null)}; expected ${JSON.stringify(c.ticket.summary)}`,
+      );
+    }
+  }
+
   // answer
   if (answer !== null) {
     const blocker = (mr.review?.open.blocker ?? 0) > 0 ? "a blocker is open" : null;
     const problem = answerProblem(afterOf(mr, answer), blocker);
     if (problem !== null) fail("answer", problem);
+    if (expect.reason !== undefined && hasReasonLine(answer) !== (expect.reason === "task-only")) {
+      fail(
+        "reason",
+        expect.reason === "task-only"
+          ? "no reason line; the ticket only names a task"
+          : "the reason line is there; the ticket says why",
+      );
+    }
   }
   return out;
 }

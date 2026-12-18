@@ -1,0 +1,21 @@
+{
+  "description": "The ticket only names a task, so the reason is still missing.",
+  "branch": "SHOP-321-order-count",
+  "commits": [
+    {
+      "message": "SHOP-321 Add an order count endpoint"
+    }
+  ],
+  "expect": {
+    "ticket": {
+      "key": "SHOP-321",
+      "from": "branch",
+      "others": []
+    },
+    "types": ["feat"],
+    "tests": [],
+    "deployment": false,
+    "screenshots": false,
+    "reason": "task-only"
+  }
+}

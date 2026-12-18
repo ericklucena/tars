@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { rm } from "node:fs/promises";
+import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { loadContext } from "../../core/context.ts";
@@ -47,8 +49,13 @@ test("each repository has MR cases", () => {
 for (const { repo, name } of cases) {
   test(`MR case ${repo}/${name}: the branch matches what the case expects`, async () => {
     const c = await loadMrCase(CASES, repo, name);
-    const { dir, heads } = await buildMrCaseRepo(c, { reposDir: REPOS, casesDir: CASES });
+    const { dir, heads, ticketFile } = await buildMrCaseRepo(c, {
+      reposDir: REPOS,
+      casesDir: CASES,
+    });
     try {
+      assert.equal(ticketFile !== null, c.ticket !== null && c.ticket !== undefined);
+      if (ticketFile !== null) assert.ok(existsSync(join(dir, ticketFile)), "no placed record");
       assert.equal(heads.length, c.commits.length);
       const target = await resolveTarget({ root: dir, kind: "branch" });
       assert.equal(target.branch, c.branch);

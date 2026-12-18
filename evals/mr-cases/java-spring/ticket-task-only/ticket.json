@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "tars",
+    "version": "0.2.0"
+  },
+  "key": "SHOP-321",
+  "url": "https://jira.example.invalid/browse/SHOP-321",
+  "fetchedAt": "2026-12-18T10:30:00Z",
+  "summary": "Add an order count endpoint",
+  "issueType": "Story",
+  "status": "In Progress",
+  "labels": [],
+  "description": "Add GET /orders/count.",
+  "truncated": false
+}

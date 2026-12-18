@@ -101,14 +101,15 @@ export async function runCase(
   const config = await mkdtemp(join(tmpdir(), "tars-evalcfg-"));
   let dir: string | undefined;
   try {
-    ({ dir } =
+    let ticketFile: string | null;
+    ({ dir, ticketFile } =
       o.skill === "mr"
         ? await buildMrCaseRepo(c as MrCase, { reposDir: o.reposDir, casesDir: o.casesDir })
         : await buildCaseRepo(c as EvalCase | GapCase, {
             reposDir: o.reposDir,
             casesDir: o.casesDir,
           }));
-    const task = taskText(o.tool, o.skill, o.level);
+    const task = taskText(o.tool, o.skill, o.level, ticketFile);
     const base = join(o.out, c.repo, c.name, `run-${k}`);
     let args: string[];
     let env: NodeJS.ProcessEnv;

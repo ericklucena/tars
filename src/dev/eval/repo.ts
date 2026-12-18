@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import type { EvalCase } from "./case.ts";
+import { placeTicket } from "./ticket-fixture.ts";
 
 const run = promisify(execFile);
 
@@ -49,12 +50,13 @@ export async function copyBase(base: string, dir: string): Promise<void> {
  * Builds a git repository for a case in a new temporary folder (or `dest`, which must be empty):
  * the base `<reposDir>/<repo>` (the files git would keep there) committed on `main`, then branch `<name>` with the case's `files/`
  * copied over it and its `deleted` paths removed, committed with the case's description. Same
- * inputs give the same commit hashes. The caller removes the folder.
+ * inputs give the same commit hashes. With a ticket record it is placed under `.tars/tickets/` and
+ * its path returned. The caller removes the folder.
  */
 export async function buildCaseRepo(
-  c: Pick<EvalCase, "repo" | "name" | "description" | "deleted">,
+  c: Pick<EvalCase, "repo" | "name" | "description" | "deleted" | "ticket">,
   opts: { reposDir: string; casesDir: string; dest?: string },
-): Promise<{ dir: string; branch: string }> {
+): Promise<{ dir: string; branch: string; ticketFile: string | null }> {
   const dir = await realpath(opts.dest ?? (await mkdtemp(join(tmpdir(), "tars-eval-"))));
   const home = await mkdtemp(join(tmpdir(), "tars-evalhome-"));
   try {
@@ -69,7 +71,8 @@ export async function buildCaseRepo(
     for (const path of c.deleted) await rm(join(dir, path), { force: true });
     await g("add", "-A");
     await g("commit", "-q", "--allow-empty", "-m", c.description);
-    return { dir, branch: c.name };
+    const ticketFile = c.ticket ? await placeTicket(dir, c.ticket) : null;
+    return { dir, branch: c.name, ticketFile };
   } finally {
     await rm(home, { recursive: true, force: true });
   }

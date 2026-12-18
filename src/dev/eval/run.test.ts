@@ -16,16 +16,19 @@ async function go(
   {
     skill = "review",
     tool = "junie",
-  }: { skill?: "review" | "mr" | "test-gaps"; tool?: "junie" | "claude" } = {},
+    ticket = false,
+  }: { skill?: "review" | "mr" | "test-gaps"; tool?: "junie" | "claude"; ticket?: boolean } = {},
 ) {
   const f = fakeAgent(mode);
   const out = mkdtempSync(join(tmpdir(), "tars-out-"));
   const c =
     skill === "mr"
-      ? await loadMrCase("evals/mr-cases", "react-vite", "reviews-ui")
+      ? ticket
+        ? await loadMrCase("evals/mr-cases", "java-spring", "ticket-reason")
+        : await loadMrCase("evals/mr-cases", "react-vite", "reviews-ui")
       : skill === "test-gaps"
         ? await loadGapCase("evals/gap-cases", "react-vite", "tested")
-        : await loadCase("evals/cases", "java-spring", "rename");
+        : await loadCase("evals/cases", "java-spring", ticket ? "rename-ticket" : "rename");
   // A private TMPDIR, so folders other test files make in parallel are not counted.
   const scratch = mkdtempSync(join(tmpdir(), "tars-scratch-"));
   const saved = { ...process.env };
@@ -78,6 +81,21 @@ test("saved: the review, the log and how Junie was called", async () => {
   assert.deepEqual(Object.keys(call.extensions), [marketplaceId(resolve("."))]);
   assert.equal(call.status, "", "the runner's own files leave the working tree clean");
   assert.ok(call.xdg && call.xdg !== process.env.XDG_CONFIG_HOME);
+});
+
+test("a case with a ticket: the record is in place and the task says to use it", async () => {
+  for (const tool of ["junie", "claude"] as const) {
+    const { f } = await go("save", 30_000, { tool, ticket: true });
+    const call = JSON.parse(readFileSync(f.record, "utf8").trim());
+    assert.deepEqual(call.tickets, ["20261218T000000Z-SHOP-311.json"]);
+    assert.match(
+      call.args.at(-1),
+      /branch\n\nThe ticket is already read: its record is \.tars\/tickets\/20261218T000000Z-SHOP-311\.json\. Use it/,
+    );
+    assert.equal(call.status, "", "the record does not show in git");
+  }
+  const plain = await go("save");
+  assert.equal(JSON.parse(readFileSync(plain.f.record, "utf8").trim()).tickets, null);
 });
 
 test("a nonzero exit code is recorded, not judged", async () => {

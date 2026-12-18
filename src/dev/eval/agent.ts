@@ -6,6 +6,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { Level } from "../../core/review/types.ts";
 import { UsageError } from "./results.ts";
+import { ticketSentence } from "./ticket-fixture.ts";
 
 export type Tool = "junie" | "claude";
 export type Skill = "review" | "mr" | "test-gaps";
@@ -14,7 +15,17 @@ export type Skill = "review" | "mr" | "test-gaps";
  * The task text. A Junie task cannot start with `/`, so it names the skill in words; Claude Code
  * types the command.
  */
-export function taskText(tool: Tool, skill: Skill, level: Level | null): string {
+export function taskText(
+  tool: Tool,
+  skill: Skill,
+  level: Level | null,
+  ticketFile?: string | null,
+): string {
+  const task = baseTask(tool, skill, level);
+  return ticketFile ? `${task}\n\n${ticketSentence(ticketFile)}` : task;
+}
+
+function baseTask(tool: Tool, skill: Skill, level: Level | null): string {
   if (skill === "review") {
     return tool === "junie"
       ? `Use the tars-review skill: ${level} branch`

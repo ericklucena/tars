@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "tars",
+    "version": "0.2.0"
+  },
+  "key": "SHOP-311",
+  "url": "https://jira.example.invalid/browse/SHOP-311",
+  "fetchedAt": "2026-12-18T10:30:00Z",
+  "summary": "Rename place to placeOrder in the order service",
+  "issueType": "Story",
+  "status": "In Progress",
+  "labels": [],
+  "description": "The service method `place` is too vague next to `get` and `cancel`.\n\nAcceptance criteria:\n- `OrderService.place` is renamed `placeOrder`.\n- Its callers and tests use the new name.\n- Behaviour does not change.",
+  "truncated": false
+}

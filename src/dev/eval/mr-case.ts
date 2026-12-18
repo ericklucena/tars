@@ -11,6 +11,8 @@ import {
 } from "../../core/mr/types.ts";
 import { formatProblems } from "../../core/review/errors.ts";
 import { validateReview } from "../../core/review/validate.ts";
+import { readTicketRecord } from "../../core/tickets/file.ts";
+import type { TicketRecord } from "../../core/tickets/types.ts";
 import { CaseError } from "./case.ts";
 
 /** The places a description may have a diagram, in the order the checker reports them. */
@@ -32,6 +34,8 @@ export interface MrExpect {
   form?: MrForm;
   /** Per place: `true` present, `false` absent; a place left out is not judged. */
   diagrams?: Partial<Record<MrDiagramKey, boolean>>;
+  /** With a ticket record: `ticket` says why the change exists, `task-only` only names a task. */
+  reason?: "ticket" | "task-only";
 }
 
 export interface MrCase {
@@ -44,6 +48,8 @@ export interface MrCase {
   config: string | null;
   /** A saved review (valid), placed as the latest review of the branch. */
   review: unknown | null;
+  /** The case's ticket record (`ticket.json`), placed as the skill would have saved it. */
+  ticket?: TicketRecord | null;
   expect: MrExpect;
 }
 
@@ -60,6 +66,7 @@ const EXPECT_KEYS = [
   "risk",
   "form",
   "diagrams",
+  "reason",
 ];
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -91,7 +98,18 @@ function expectOf(raw: unknown, commits: number): MrExpect {
   for (const key of Object.keys(raw)) {
     if (!EXPECT_KEYS.includes(key)) throw new CaseError(`expect: unknown key ${key}`);
   }
-  const { ticket, types, tests, testCommits, deployment, screenshots, risk, form, diagrams } = raw;
+  const {
+    ticket,
+    types,
+    tests,
+    testCommits,
+    deployment,
+    screenshots,
+    risk,
+    form,
+    diagrams,
+    reason,
+  } = raw;
   let expectTicket: MrExpect["ticket"] = null;
   if (ticket !== null) {
     if (
@@ -153,6 +171,9 @@ function expectOf(raw: unknown, commits: number): MrExpect {
   if (places?.deployment === true && deployment !== true) {
     throw new CaseError("expect.diagrams.deployment: true needs expect.deployment true");
   }
+  if (reason !== undefined && reason !== "ticket" && reason !== "task-only") {
+    throw new CaseError("expect.reason: must be ticket or task-only");
+  }
   const out: MrExpect = {
     ticket: expectTicket,
     types: types as MrType[],
@@ -164,6 +185,7 @@ function expectOf(raw: unknown, commits: number): MrExpect {
   if (risk !== undefined) out.risk = risk as RiskLevel;
   if (form !== undefined) out.form = form as MrForm;
   if (places !== undefined) out.diagrams = places;
+  if (reason !== undefined) out.reason = reason;
   return out;
 }
 
@@ -217,6 +239,20 @@ export async function loadMrCase(casesDir: string, repo: string, name: string): 
         throw new CaseError(`review.json: not a valid review: ${first}`);
       }
     }
+    let ticket: TicketRecord | null = null;
+    if (existsSync(join(dir, "ticket.json"))) {
+      const record = await readTicketRecord(join(dir, "ticket.json"), "ticket.json");
+      if (typeof record === "string") throw new CaseError(record);
+      if (expect.ticket?.key !== record.key) {
+        throw new CaseError(`ticket.json: key ${record.key} is not expect.ticket.key`);
+      }
+      ticket = record;
+    }
+    if ((ticket !== null) !== (expect.reason !== undefined)) {
+      throw new CaseError(
+        ticket === null ? "expect.reason needs a ticket.json" : "ticket.json needs expect.reason",
+      );
+    }
     const config = existsSync(join(dir, "config.yml"))
       ? await readFile(join(dir, "config.yml"), "utf8")
       : null;
@@ -228,6 +264,7 @@ export async function loadMrCase(casesDir: string, repo: string, name: string): 
       commits,
       config,
       review,
+      ticket,
       expect,
     };
   } catch (e) {
