@@ -1,6 +1,13 @@
 import { SEVERITIES } from "../../guidelines/rules.ts";
-import { code } from "../../markdown.ts";
-import type { Counts, Location, NotReviewed, Related, ReviewTarget } from "../types.ts";
+import { code, escapeText } from "../../markdown.ts";
+import type {
+  Counts,
+  Location,
+  NotReviewed,
+  Related,
+  ReviewTarget,
+  TicketAlignment,
+} from "../types.ts";
 
 /** What the counts mean for the merge. The schema has no verdict, so it is derived here. */
 export function verdict(counts: Counts): string {
@@ -67,4 +74,30 @@ export function targetRowText(t: ReviewTarget): string {
 export function relatedText(r: Related): string {
   if (r.startLine === undefined || r.endLine === undefined) return r.file;
   return `${r.file}:${r.startLine === r.endLine ? r.startLine : `${r.startLine}-${r.endLine}`}`;
+}
+
+export type CheckedAlignment = Extract<TicketAlignment, { status: "checked" }>;
+
+const criteria = (n: number): string => plural(n, "criterion", "criteria");
+const mismatchCount = (n: number): string =>
+  n === 0 ? "no mismatches" : plural(n, "mismatch", "mismatches");
+
+/** The chat footer line of a checked review. The key is escaped: it is ticket text. */
+export function alignmentChatText(a: CheckedAlignment): string {
+  const n = a.mismatches.length;
+  const listed = n > 0 ? ", listed in the full review" : "";
+  return `Ticket ${escapeText(a.ticket.key)}: ${mismatchCount(n)} against ${criteria(a.compared.length)}${listed}.`;
+}
+
+/** What the summary table says of a checked review, as plain text. */
+export function alignmentRowText(a: CheckedAlignment): string {
+  return `checked against ${a.ticket.key}: ${mismatchCount(a.mismatches.length)}, ${criteria(a.compared.length)}`;
+}
+
+/** A mismatch's criterion and place, plain text joined by a middle dot; empty when it has neither. */
+export function mismatchMeta(m: CheckedAlignment["mismatches"][number]): string[] {
+  const parts: string[] = [];
+  if (m.criterion !== undefined) parts.push(`Criterion: "${m.criterion}"`);
+  if (m.location !== undefined) parts.push(`Location: ${locationText(m.location)}`);
+  return parts;
 }

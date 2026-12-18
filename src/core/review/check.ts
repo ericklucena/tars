@@ -307,6 +307,61 @@ export function notReviewedProblems(
 }
 
 /**
+ * The checks on the draft's `ticketAlignment` that a schema cannot express: only a deep review
+ * has one, a criterion is one of the compared items and goes with `unmet` and `partial` only, and
+ * a location is a file that exists in the new version with its lines inside it.
+ */
+export async function alignmentProblems(draft: Draft, source: CodeSource): Promise<DraftProblem[]> {
+  const given = draft.ticketAlignment;
+  if (given === undefined) return [];
+  if (draft.level !== "deep") {
+    return [
+      { path: "ticketAlignment", message: "only a deep review checks the ticket; leave it out" },
+    ];
+  }
+  if (given.status !== "checked") return [];
+  const out: DraftProblem[] = [];
+  for (const [i, m] of given.mismatches.entries()) {
+    const at = `ticketAlignment.mismatches[${i}]`;
+    if (m.kind === "beyond" && m.criterion !== undefined) {
+      out.push({ path: `${at}.criterion`, message: "a beyond mismatch has no criterion" });
+    }
+    if (m.kind !== "beyond" && m.criterion === undefined) {
+      out.push({ path: `${at}.criterion`, message: `a ${m.kind} mismatch names its criterion` });
+    }
+    if (m.criterion !== undefined && !given.compared.includes(m.criterion)) {
+      out.push({
+        path: `${at}.criterion`,
+        message: "must be one of ticketAlignment.compared, copied exactly",
+      });
+    }
+    const l = m.location;
+    if (l === undefined) continue;
+    const text = await source.text(l.file, "new");
+    if (text === null) {
+      out.push({
+        path: `${at}.location.file`,
+        message: `${l.file} does not exist in this version`,
+      });
+    } else if (l.startLine !== undefined && l.endLine !== undefined) {
+      const total = lineCount(text);
+      if (l.startLine > l.endLine) {
+        out.push({
+          path: `${at}.location`,
+          message: `startLine ${l.startLine} is after endLine ${l.endLine}`,
+        });
+      } else if (l.endLine > total) {
+        out.push({
+          path: `${at}.location`,
+          message: `endLine ${l.endLine} is past the end of ${l.file} (${total} lines)`,
+        });
+      }
+    }
+  }
+  return out;
+}
+
+/**
  * The checks a schema cannot express. Run on a draft that passed its schema. `scope` is what
  * the review scope leaves out; `source` gives the hunks and file texts the diff checks read;
  * `read` gives a guideline file's text and is called at most once per path.
@@ -364,5 +419,6 @@ export async function checkDraft(
     out.push({ path: "dropped", message: "quick has no verification pass; use 0" });
   }
   out.push(...notReviewedProblems(draft.notReviewed ?? [], files, scoped));
+  out.push(...(await alignmentProblems(draft, source)));
   return out;
 }

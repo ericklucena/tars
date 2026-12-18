@@ -15155,7 +15155,7 @@ var review_v1_default = {
   $id: "https://tars.invalid/schemas/review.v1.json",
   title: "TARS review",
   description: "A saved review: .tars/reviews/<timestamp>-<slug>.json.",
-  "x-schemaVersion": "1.2",
+  "x-schemaVersion": "1.3",
   type: "object",
   additionalProperties: false,
   required: [
@@ -15364,13 +15364,117 @@ var review_v1_default = {
       required: ["status"],
       properties: {
         status: {
-          description: "not-run at quick and standard; skipped at deep when no ticket is available.",
-          enum: ["not-run", "skipped"]
+          description: "not-run at quick and standard; at deep skipped when no ticket was read, else checked.",
+          enum: ["not-run", "skipped", "checked"]
         },
-        reason: { description: "Why it was skipped.", type: "string", minLength: 1 }
+        reason: {
+          description: "Why it was skipped.",
+          type: "string",
+          minLength: 1
+        },
+        ticket: {
+          description: "The ticket the change was compared with, from the ticket record.",
+          type: "object",
+          additionalProperties: false,
+          required: ["key", "url", "summary"],
+          properties: {
+            key: {
+              description: "The ticket key.",
+              type: "string",
+              minLength: 1,
+              maxLength: 50
+            },
+            url: {
+              description: "The link to the ticket, or null.",
+              type: ["string", "null"],
+              pattern: "^https?://"
+            },
+            summary: {
+              description: "The ticket's title, at most 300 characters.",
+              type: "string",
+              maxLength: 300
+            }
+          }
+        },
+        compared: {
+          description: "What the change was compared against: the ticket's acceptance criteria, or its requirements when it states none.",
+          type: "array",
+          minItems: 1,
+          maxItems: 10,
+          uniqueItems: true,
+          items: {
+            $ref: "#/$defs/comparedItem"
+          }
+        },
+        mismatches: {
+          description: "Where the change differs from the ticket; not findings, not counted in the summary.",
+          type: "array",
+          maxItems: 10,
+          items: {
+            $ref: "#/$defs/mismatch"
+          }
+        }
       },
-      if: { properties: { status: { const: "skipped" } }, required: ["status"] },
-      then: { properties: { reason: { type: "string" } }, required: ["reason"] }
+      allOf: [
+        {
+          if: {
+            properties: {
+              status: {
+                const: "skipped"
+              }
+            },
+            required: ["status"]
+          },
+          then: {
+            properties: {
+              reason: true
+            },
+            required: ["reason"]
+          }
+        },
+        {
+          if: {
+            properties: {
+              status: {
+                const: "checked"
+              }
+            },
+            required: ["status"]
+          },
+          then: {
+            properties: {
+              ticket: true,
+              compared: true,
+              mismatches: true
+            },
+            required: ["ticket", "compared", "mismatches"]
+          },
+          else: {
+            not: {
+              anyOf: [
+                {
+                  properties: {
+                    ticket: true
+                  },
+                  required: ["ticket"]
+                },
+                {
+                  properties: {
+                    compared: true
+                  },
+                  required: ["compared"]
+                },
+                {
+                  properties: {
+                    mismatches: true
+                  },
+                  required: ["mismatches"]
+                }
+              ]
+            }
+          }
+        }
+      ]
     },
     warnings: {
       description: "Warnings of the target and guidelines scripts, unchanged.",
@@ -15379,6 +15483,77 @@ var review_v1_default = {
     }
   },
   $defs: {
+    comparedItem: {
+      description: "One line: a criterion or requirement of the ticket, quoted or shortened.",
+      type: "string",
+      minLength: 1,
+      maxLength: 300,
+      pattern: "^[^\\r\\n]+$"
+    },
+    mismatchLocation: {
+      description: "A place in the new version of the project; lines together or not at all.",
+      type: "object",
+      additionalProperties: false,
+      required: ["file"],
+      properties: {
+        file: {
+          description: "Project-relative path; the file need not be changed by the target.",
+          $ref: "#/$defs/relPath"
+        },
+        startLine: {
+          description: "First line.",
+          type: "integer",
+          minimum: 1
+        },
+        endLine: {
+          description: "Last line, not before startLine.",
+          type: "integer",
+          minimum: 1
+        }
+      },
+      dependentRequired: {
+        startLine: ["endLine"],
+        endLine: ["startLine"]
+      }
+    },
+    mismatch: {
+      description: "A way the change differs from the ticket.",
+      type: "object",
+      additionalProperties: false,
+      required: ["id", "kind", "title", "detail"],
+      properties: {
+        id: {
+          description: "M1, M2, \u2026 in the order unmet, partial, beyond; numbered by the review script.",
+          type: "string",
+          pattern: "^M[1-9][0-9]*$"
+        },
+        kind: {
+          description: "unmet: an item of compared the change does not do; partial: it does part of it; beyond: the change does something the ticket does not ask for.",
+          enum: ["unmet", "partial", "beyond"]
+        },
+        title: {
+          description: "One line.",
+          type: "string",
+          minLength: 1,
+          maxLength: 120,
+          pattern: "^[^\\r\\n]+$"
+        },
+        detail: {
+          description: "Markdown: what differs and why it matters.",
+          type: "string",
+          minLength: 1,
+          maxLength: 1e3
+        },
+        criterion: {
+          description: "The compared item it is about, verbatim; required for unmet and partial, absent for beyond (checked by the review script).",
+          $ref: "#/$defs/comparedItem"
+        },
+        location: {
+          description: "Where in the change, when it has a place.",
+          $ref: "#/$defs/mismatchLocation"
+        }
+      }
+    },
     sha: {
       description: "A SHA-1 or SHA-256 commit or tree hash.",
       type: "string",
@@ -15616,7 +15791,7 @@ var review_draft_v1_default = {
   $id: "https://tars.invalid/schemas/review-draft.v1.json",
   title: "TARS review draft",
   description: "What the model writes to .tars/drafts/review.json; the review script builds the review from it.",
-  "x-schemaVersion": "1.1",
+  "x-schemaVersion": "1.2",
   type: "object",
   additionalProperties: false,
   required: ["level", "headline", "findings", "dropped"],
@@ -15667,9 +15842,168 @@ var review_draft_v1_default = {
           }
         }
       }
+    },
+    ticketAlignment: {
+      description: "Deep only: the ticket check. Absent means skipped, with the reason that ticket reading is not available yet. checked needs --ticket on the review script.",
+      type: "object",
+      additionalProperties: false,
+      required: ["status"],
+      properties: {
+        status: {
+          description: "skipped when the ticket could not be read, checked when the change was compared with it.",
+          enum: ["skipped", "checked"]
+        },
+        reason: {
+          description: "Why it was skipped: the ticket script's message.",
+          type: "string",
+          minLength: 1,
+          pattern: "^[^\\r\\n]+$"
+        },
+        compared: {
+          description: "What the change was compared against: the ticket's acceptance criteria, or its requirements when it states none.",
+          type: "array",
+          minItems: 1,
+          maxItems: 10,
+          uniqueItems: true,
+          items: {
+            $ref: "#/$defs/comparedItem"
+          }
+        },
+        mismatches: {
+          description: "Where the change differs from the ticket.",
+          type: "array",
+          maxItems: 10,
+          items: {
+            $ref: "#/$defs/mismatch"
+          }
+        }
+      },
+      allOf: [
+        {
+          if: {
+            properties: {
+              status: {
+                const: "skipped"
+              }
+            },
+            required: ["status"]
+          },
+          then: {
+            properties: {
+              reason: true
+            },
+            required: ["reason"],
+            not: {
+              anyOf: [
+                {
+                  properties: {
+                    compared: true
+                  },
+                  required: ["compared"]
+                },
+                {
+                  properties: {
+                    mismatches: true
+                  },
+                  required: ["mismatches"]
+                }
+              ]
+            }
+          }
+        },
+        {
+          if: {
+            properties: {
+              status: {
+                const: "checked"
+              }
+            },
+            required: ["status"]
+          },
+          then: {
+            properties: {
+              compared: true,
+              mismatches: true
+            },
+            required: ["compared", "mismatches"],
+            not: {
+              properties: {
+                reason: true
+              },
+              required: ["reason"]
+            }
+          }
+        }
+      ]
     }
   },
   $defs: {
+    comparedItem: {
+      description: "One line: a criterion or requirement of the ticket, quoted or shortened.",
+      type: "string",
+      minLength: 1,
+      maxLength: 300,
+      pattern: "^[^\\r\\n]+$"
+    },
+    mismatchLocation: {
+      description: "A place in the new version of the project; lines together or not at all.",
+      type: "object",
+      additionalProperties: false,
+      required: ["file"],
+      properties: {
+        file: {
+          description: "Project-relative path; the file need not be changed by the target.",
+          $ref: "#/$defs/relPath"
+        },
+        startLine: {
+          description: "First line.",
+          type: "integer",
+          minimum: 1
+        },
+        endLine: {
+          description: "Last line, not before startLine.",
+          type: "integer",
+          minimum: 1
+        }
+      },
+      dependentRequired: {
+        startLine: ["endLine"],
+        endLine: ["startLine"]
+      }
+    },
+    mismatch: {
+      description: "A way the change differs from the ticket. As the model writes it: the review mismatch without its id.",
+      type: "object",
+      additionalProperties: false,
+      required: ["kind", "title", "detail"],
+      properties: {
+        kind: {
+          description: "unmet: an item of compared the change does not do; partial: it does part of it; beyond: the change does something the ticket does not ask for.",
+          enum: ["unmet", "partial", "beyond"]
+        },
+        title: {
+          description: "One line.",
+          type: "string",
+          minLength: 1,
+          maxLength: 120,
+          pattern: "^[^\\r\\n]+$"
+        },
+        detail: {
+          description: "Markdown: what differs and why it matters.",
+          type: "string",
+          minLength: 1,
+          maxLength: 1e3
+        },
+        criterion: {
+          description: "The compared item it is about, verbatim; required for unmet and partial, absent for beyond (checked by the review script).",
+          $ref: "#/$defs/comparedItem"
+        },
+        location: {
+          description: "Where in the change, when it has a place.",
+          $ref: "#/$defs/mismatchLocation"
+        }
+      }
+    },
     relPath: {
       description: "Project-relative path with / separators, no leading / and no .. segment.",
       type: "string",

@@ -505,7 +505,7 @@ the message once.
   with the message as the reason. `quick` and `standard` stay `not-run`.
 - MR description (5.8): `read` counts as knowing the reason; any other state behaves as before.
 - Alignment problems are a separate `mismatches` list in the review, not findings with a severity:
-  the rubric ranks code defects, and an unmet criterion is not one. Fields: 5.6.
+  the rubric ranks code defects, and an unmet criterion is not one. Fields: [Ticket alignment in the review](#review-schema).
 
 **Keeping the model away from the file.** The skill never reads the file, the script never prints
 it, and the user never pastes the token into the chat. Beyond that, what a tool offers differs:
@@ -834,7 +834,7 @@ any 1.x.
 
 | Key | What it holds |
 |---|---|
-| `schemaVersion` | `1.<minor>`; this version writes `1.2` |
+| `schemaVersion` | `1.<minor>`; this version writes `1.3` |
 | `tool` | `name` (`tars`) and `version` (semver) |
 | `createdAt` | ISO 8601 with seconds and a zone offset (checked by pattern; strict Ajv loads no formats) |
 | `level` | `quick`, `standard`, `deep` |
@@ -844,7 +844,7 @@ any 1.x.
 | `findings` | list, may be empty |
 | `verification` | `ran` and `dropped`, the findings the verification pass removed (R5). `quick` has `ran: false, dropped: 0` |
 | `coverage` | `notReviewed`: `path`, `reason` (`ignored`, `binary`, `too-large`, `not-reached`) and an optional `detail` (the glob, or why) (R7) |
-| `ticketAlignment` | `status` `not-run` (`quick`, `standard`) or `skipped` (`deep` with no ticket reader), with a `reason` when skipped (R9) |
+| `ticketAlignment` | `status` `not-run` (`quick`, `standard`), `skipped` (`deep`, ticket not read) with a `reason`, or `checked` (`deep`, ticket read) with `ticket`, `compared` and `mismatches` (R9; [ticket alignment](#review-schema)) |
 | `warnings` | the warnings of the `target` and `guidelines` scripts, unchanged |
 
 There is no `verdict`: it follows from `counts` (any blocker, any major, neither), so a renderer
@@ -876,6 +876,23 @@ shape; that a reference names a listed source, and for a bundled rule an existin
 by the `review` script.
 
 
+**Ticket alignment in the review.** (1.3) `checked` requires three more keys and no other state
+may have them:
+
+| Key | What it holds |
+|---|---|
+| `ticket` | `key`, `url` (a string, or `null` when the record has none) and `summary`: copied by the script from the ticket record, never written by the model |
+| `compared` | 1 to 10 unique one-line strings, at most 300 characters each: the acceptance criteria the review compared the change with, as the model read them from the ticket |
+| `mismatches` | 0 to 10, ordered `unmet`, then `partial`, then `beyond`, in draft order within a kind; numbered `M1`, `M2`, … in that order |
+
+A mismatch: `id`, `kind` (`unmet`: the ticket asks for it and the change does not do it;
+`partial`: it does part of it; `beyond`: the change does something the ticket does not ask for),
+`title` (one line, at most 120 characters), `detail` (Markdown, at most 1000 characters),
+`criterion` and `location` (`file`, optional `startLine` and `endLine` together). `criterion` is
+one of `compared`, verbatim, and is required for `unmet` and `partial` and absent for `beyond`.
+A mismatch is not a finding: it has no severity, is not counted in `summary.counts`, and does not
+change the verdict.
+
 ## The review draft
 
 [schemas/review-draft.v1.json](../../schemas/review-draft.v1.json) is what the model writes to
@@ -894,6 +911,8 @@ accepted: every object refuses unknown keys.
 }
 ```
 
+(An optional `ticketAlignment` key is described below.)
+
 `level`, `headline`, `findings` and `dropped` are required. A draft finding is a
 [finding](#review-schema) without `id` (a test keeps the two definitions equal), `related` places
 included. `notReviewed` holds only `not-reached` entries: the scope lists the others. The `review`
@@ -911,12 +930,12 @@ script fills in everything else:
 | `findings` | the draft's, sorted by severity, then file, then first line (a finding about a whole file first), then title, equal ones in draft order; numbered `F1`, `F2`, … in that order, so the same findings always get the same ids |
 | `verification` | `ran` is `false` at `quick`, else `true`; `dropped` from the draft |
 | `coverage.notReviewed` | the [scope's](#review-scope) entries and the draft's `not-reached` ones, sorted by path |
-| `ticketAlignment` | `not-run` at `quick` and `standard`; at `deep` `skipped` with the reason `ticket reading is not available yet` (until R9) |
+| `ticketAlignment` | `not-run` at `quick` and `standard`. At `deep`: the draft's `{status: "skipped", reason}`; or `{status: "checked", compared, mismatches}` with `ticket` taken from the `--ticket` record, mismatches ordered and numbered as above; with no `ticketAlignment` in the draft, `skipped` with the reason `ticket reading is not available yet` |
 | `warnings` | the target's, then the context's |
 
 ## The `review` script
 
-`node ../../scripts/review.mjs [--project <dir>] --draft <file> [--worktree | --branch | --range <revs>] [--base <ref>]`
+`node ../../scripts/review.mjs [--project <dir>] --draft <file> [--ticket <file>] [--worktree | --branch | --range <revs>] [--base <ref>]`
 (`src/bin/review.ts`; checks in `src/core/review/check.ts`, building in `draft.ts`, messages in
 `errors.ts`). The target options are the `target` script's, with the same rules
 (`src/core/target/options.ts`); the skill passes the ones it gave `target`.
@@ -924,6 +943,10 @@ script fills in everything else:
 - **`--draft`** is relative to the project root or absolute. Its real path, symbolic links
   resolved, must be inside `<root>/.tars/drafts/`, so a saved review can delete it without
   asking and can never delete `config.yml` or a file under `guidelines/`, which the user wrote.
+- **`--ticket`** (5.6) is the ticket record the `ticket` script saved, relative to the project
+  root or absolute; its real path must be inside `<root>/.tars/tickets/`. It is read, validated
+  against the ticket schema, and never deleted. It goes together with a `checked`
+  `ticketAlignment` in the draft: one without the other is exit 2.
 - **Order:** options, project root, config and context, `.tars/.gitignore` (so the draft is
   ignored by git and is never part of a `worktree` target), the draft's place, target, the
   draft's content, review, write, delete the draft.
@@ -955,7 +978,10 @@ script fills in everything else:
   option, no `--draft`, `--project` not a directory, `draft not found`, a draft outside
   `.tars/drafts/`, an unreadable draft, `invalid config; /tars shows the problems`,
   `target: <message>` (the `target` script's), `git not found`, an output store error, or
-  `internal error: …` when the review the script built does not validate (a bug).
+  `internal error: …` when the review the script built does not validate (a bug); with
+  `--ticket`: `--ticket: ticket record not found: <given>`, `--ticket: the ticket record must be
+  inside <path>: <given>`, `--ticket: <problem>` for a record that is not valid, and `--ticket and
+  a checked ticketAlignment go together`.
 
 **Checks beyond the schema.** `i` is the 0-based index in the draft; a list in parentheses is cut
 to 8 names and `…`.
@@ -980,6 +1006,9 @@ to 8 names and `…`.
 | no `reviewer` at `deep` | `findings[i].reviewer: deep findings name the specialist that raised them` |
 | `notReviewed` path not changed, or listed twice | `notReviewed[i].path: <path> is not changed by this target` / `is listed twice` |
 | `notReviewed` path the scope already lists | `notReviewed[i].path: <path> is already listed by the scope (<reason>)` |
+| `ticketAlignment` below `deep`, or `checked` without `compared` | `ticketAlignment: only a deep review checks the ticket; leave it out` |
+| a mismatch `criterion` that is not in `compared`, missing on `unmet` or `partial`, or present on `beyond` | `ticketAlignment.mismatches[j].criterion: …` |
+| a mismatch `location` | the finding location checks that apply: `ticketAlignment.mismatches[j].location.file: <file> does not exist in this version`, `startLine X is after endLine Y`, `endLine X is past the end of <file> (N lines)` |
 | `notReviewed` reason other than `not-reached` | `notReviewed[i].reason: the scope lists ignored, binary and too-large files; only not-reached belongs in the draft` |
 
 **What the diff checks read.** Run for a finding only when its `location` passed the checks above.
@@ -1149,7 +1178,8 @@ findings, one line each, in review order, then `- … 15 more (major 4 · minor 
 full review`; no findings, no list. Footer lines, each only when it applies and in this order:
 `Not reviewed: 4 files (ignored 1, binary 1, too-large 1, not-reached 1).`,
 `Verification dropped <n> finding(s).` (it ran and dropped some), `Ticket alignment skipped:
-<reason>.`, `Warning: <text>` for the first 3 warnings then `… <n> more warnings in the full
+<reason>.` or, when checked, `Ticket <key>: <n> mismatches against <m> criteria, listed in the full
+review.` (`no mismatches against <m> criteria.` with none; singular `1 mismatch`, `1 criterion`), `Warning: <text>` for the first 3 warnings then `… <n> more warnings in the full
 review`, and always `Full review: <file>`, the `.md`, or the `.json` when `md` is not rendered.
 Detail, evidence, suggestions, related places and sources are only in the file.
 
@@ -1158,14 +1188,18 @@ Detail, evidence, suggestions, related places and sources are only in the file.
 1. `# Review of <target>` (`the working tree` for a worktree) and the verdict line.
 2. A table: Target (with `base..head` short hashes when the review has both), Changes, Level,
    Findings, Verification (`n findings dropped`, or `not run` at `quick`), Ticket alignment
-   (only when skipped), Created (time, TARS version, schema version).
+   (`skipped`, or `checked against <key>: <n> mismatches, <m> criteria`), Created (time, TARS version, schema version).
 3. `## Findings`, when any: per finding `### F1 · blocker · <title>`, a line with the location,
    area (`security (reviewer)` for a `deep` specialist), confidence and rule, the `detail`, the
    `ruleText` as a quote (`project:` rules only), the evidence fenced, the suggestion text and
    code when present, and `**Related:**` with each place as a bullet and its evidence fenced.
-4. `## Not reviewed` (a table of path, reason, detail; an `ignored` file's detail, the glob, in
+4. `## Ticket alignment`, when checked, after the findings: the ticket (key linked when it has a
+   `url`, then the summary), the `compared` criteria as a list, and per mismatch
+   `### M1 · unmet · <title>`, the criterion and location, and the `detail`; `No mismatches
+   found.` with none. Ticket text is escaped as text.
+5. `## Not reviewed` (a table of path, reason, detail; an `ignored` file's detail, the glob, in
    a code span) and `## Warnings`, when any.
-5. `## Sources`: the stacks, then each layer's source ids (with a rule file's `paths`).
+6. `## Sources`: the stacks, then each layer's source ids (with a rule file's `paths`).
 
 **HTML file.** The Markdown file's sections and wording as one page (`renderHtml`), plus a list
 of the findings under `Findings` that links to each one (`#F1`). Rules:
@@ -1179,6 +1213,9 @@ of the findings under `Findings` that links to each one (`#F1`). Rules:
   The summary is a wrapping grid of labelled tiles instead of the Markdown file's table, with one
   badge per severity that has findings; `Created` is a muted line under it.
   Added line counts are green and removed ones red.
+- **Ticket alignment** is the same section and a `Ticket alignment` tile. The ticket address is
+  shown as `<code>` text, not a link, because the page has no links to other sites; each mismatch
+  is a `<section id="M1">`.
 - **No syntax highlighting.** A code block is `<pre><code>`; its `class="language-<tag>"` is the
   same tag as the Markdown fence (`fenceLang`), so a highlighter could be added later.
 - **The model's Markdown** (titles, headline, detail, suggestion text, rule text, warnings) is
@@ -1258,7 +1295,7 @@ extension is, and Junie returns a subagent's result only as "a final summary", s
 A specialist runs only the `target` script; `scope` and `review` are run once, by the parent (a
 2.12 check saved two reviews in one run, most likely because a specialist ran `review`).
 
-Ticket alignment is `skipped` until T3 (R9). Claude Code delegates to all five
+Ticket alignment: a specialist never reads the ticket; the parent does (5.7). Claude Code delegates to all five
 ([E26, E27](extension-format.md#spike-log)). **Headless Junie offers plugin subagents only in
 some sessions**: 9 of 30 runs delegated with the Subagents setting on Auto, 1 of 3 on Inherit
 (`subagentsMode: SameModelOnly` in `~/.junie/settings.json`), and the other runs reported the
@@ -2350,8 +2387,8 @@ match `DEFAULT_CONFIG`.
 |---|---|---|
 | `config.v1.json` | 1.1 | 1.1, `review.open` |
 | `profile.v1.json` | 1.0 | 1.2 |
-| `review.v1.json` | 1.2 | 2.1, 2.4, 2.13 |
-| `review-draft.v1.json` | 1.1 | 2.2, 2.4 |
+| `review.v1.json` | 1.3 | 2.1, 2.4, 2.13, 5.6 (`ticketAlignment` `checked`, mismatches) |
+| `review-draft.v1.json` | 1.2 | 2.2, 2.4, 5.6 (`ticketAlignment`) |
 | `mr.v2.json` | 2.3 | 4.1 (replaces `mr.v1.json` 1.1: `approach` required, `changes` optional), 4.2 (`form`), 4.4 (`diagrams`), 4.5 (`diagrams.deployment`) |
 | `mr-draft.v2.json` | 2.2 | 4.1 (replaces `mr-draft.v1.json` 1.0, the same change), 4.4 (`diagrams`), 4.5 (`diagrams.deployment`) |
 | `test-gaps.v1.json` | 1.0 | 3.6 |

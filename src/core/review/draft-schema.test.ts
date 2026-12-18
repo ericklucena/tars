@@ -27,8 +27,8 @@ test("a draft finding is the review finding without its id", () => {
 });
 
 test("the draft schema is 1.0 and its top level is as agreed", () => {
-  assert.equal(draftSchema["x-schemaVersion"], "1.1");
-  assert.equal(reviewSchema["x-schemaVersion"], "1.2");
+  assert.equal(draftSchema["x-schemaVersion"], "1.2");
+  assert.equal(reviewSchema["x-schemaVersion"], "1.3");
   assert.deepEqual(draftSchema.required, ["level", "headline", "findings", "dropped"]);
   assert.deepEqual(Object.keys(draftSchema.properties).sort(), [
     "dropped",
@@ -36,6 +36,7 @@ test("the draft schema is 1.0 and its top level is as agreed", () => {
     "headline",
     "level",
     "notReviewed",
+    "ticketAlignment",
   ]);
   assert.deepEqual(draftSchema.properties.level, reviewSchema.properties.level);
   assert.deepEqual(
@@ -100,4 +101,79 @@ test("a draft with suggestion.original is refused: the review script writes it",
   assert.equal(problems.length, 1);
   assert.equal(problems[0]?.path, "findings[0].suggestion");
   assert.match(problems[0]?.message ?? "", /unknown key: original/);
+});
+
+test("a draft mismatch is the review mismatch without its id, and they share their small types", () => {
+  const expected = structuredClone(reviewSchema.$defs.mismatch) as Json;
+  delete expected.properties.id;
+  expected.required = expected.required.filter((k: string) => k !== "id");
+  const actual = structuredClone(draftSchema.$defs.mismatch) as Json;
+  delete expected.description;
+  delete actual.description;
+  assert.deepEqual(actual, expected);
+  for (const key of ["comparedItem", "mismatchLocation", "relPath"]) {
+    assert.deepEqual(draftSchema.$defs[key], reviewSchema.$defs[key], key);
+  }
+});
+
+const aligned = (ticketAlignment: Json) => ({
+  level: "deep",
+  headline: "h",
+  findings: [],
+  dropped: 0,
+  ticketAlignment,
+});
+const mismatch = { kind: "unmet", title: "t", detail: "d", criterion: "one" };
+
+test("the draft's ticket alignment: skipped with a reason, or checked with compared and mismatches", () => {
+  assert.deepEqual(validateDraft(aligned({ status: "skipped", reason: "No credentials." })), []);
+  assert.deepEqual(
+    validateDraft(aligned({ status: "checked", compared: ["one"], mismatches: [mismatch] })),
+    [],
+  );
+  assert.deepEqual(
+    validateDraft(aligned({ status: "checked", compared: ["one"], mismatches: [] })),
+    [],
+  );
+});
+
+test("the draft's ticket alignment: refused shapes", () => {
+  const refused: Json[] = [
+    { status: "not-run" },
+    { status: "skipped" },
+    { status: "skipped", reason: "r", compared: ["one"] },
+    { status: "skipped", reason: "two\nlines" },
+    { status: "checked" },
+    { status: "checked", compared: [], mismatches: [] },
+    { status: "checked", compared: ["one"] },
+    { status: "checked", compared: ["one"], mismatches: [], reason: "r" },
+    { status: "checked", compared: ["one", "one"], mismatches: [] },
+    { status: "checked", compared: ["two\nlines"], mismatches: [] },
+    { status: "checked", compared: ["x".repeat(301)], mismatches: [] },
+    { status: "checked", compared: Array.from({ length: 11 }, (_, i) => `c${i}`), mismatches: [] },
+    { status: "checked", compared: ["one"], mismatches: Array(11).fill(mismatch) },
+    { status: "checked", compared: ["one"], mismatches: [{ ...mismatch, kind: "other" }] },
+    { status: "checked", compared: ["one"], mismatches: [{ ...mismatch, id: "M1" }] },
+    { status: "checked", compared: ["one"], mismatches: [{ ...mismatch, title: "" }] },
+    { status: "checked", compared: ["one"], mismatches: [{ ...mismatch, title: "a\nb" }] },
+    {
+      status: "checked",
+      compared: ["one"],
+      mismatches: [{ ...mismatch, detail: "x".repeat(1001) }],
+    },
+    {
+      status: "checked",
+      compared: ["one"],
+      mismatches: [{ ...mismatch, location: { file: "../x" } }],
+    },
+    {
+      status: "checked",
+      compared: ["one"],
+      mismatches: [{ ...mismatch, location: { file: "a", startLine: 2 } }],
+    },
+    { status: "checked", compared: ["one"], mismatches: [], ticket: {} },
+  ];
+  for (const a of refused) {
+    assert.notDeepEqual(validateDraft(aligned(a)), [], JSON.stringify(a));
+  }
 });

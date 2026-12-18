@@ -1,0 +1,234 @@
+{
+  "schemaVersion": "1.3",
+  "tool": {
+    "name": "tars",
+    "version": "0.3.0-rc.1"
+  },
+  "createdAt": "2026-12-10T14:30:05.250-03:00",
+  "level": "deep",
+  "target": {
+    "kind": "range",
+    "label": "v1.0..v1.1",
+    "branch": "main",
+    "refs": {
+      "base": "v1.0",
+      "head": "v1.1",
+      "baseSha": "1111111111111111111111111111111111111111",
+      "startSha": null,
+      "headSha": "3333333333333333333333333333333333333333"
+    },
+    "files": [
+      {
+        "path": "src/api/handlers.ts",
+        "oldPath": "src/api/handler.ts",
+        "status": "renamed",
+        "additions": 8,
+        "deletions": 2,
+        "binary": false
+      },
+      {
+        "path": "src/api/old.ts",
+        "status": "deleted",
+        "additions": 0,
+        "deletions": 30,
+        "binary": false
+      },
+      {
+        "path": "yarn.lock",
+        "status": "modified",
+        "additions": 400,
+        "deletions": 380,
+        "binary": false
+      },
+      {
+        "path": "assets/logo.png",
+        "status": "modified",
+        "additions": 0,
+        "deletions": 0,
+        "binary": true
+      },
+      {
+        "path": "src/big/data.ts",
+        "status": "added",
+        "additions": 9000,
+        "deletions": 0,
+        "binary": false
+      },
+      {
+        "path": "src/late/last.ts",
+        "status": "added",
+        "additions": 20,
+        "deletions": 0,
+        "binary": false
+      }
+    ],
+    "stats": {
+      "files": 6,
+      "additions": 9428,
+      "deletions": 412
+    }
+  },
+  "context": {
+    "stacks": ["react-vite"],
+    "sources": [
+      {
+        "layer": "project",
+        "id": ".claude/rules/api.md",
+        "kind": "claude",
+        "paths": ["src/api/**"]
+      },
+      {
+        "layer": "project",
+        "id": "AGENTS.md",
+        "kind": "agents"
+      },
+      {
+        "layer": "stack",
+        "id": "tars:profiles/react-vite/hooks.md",
+        "profile": "react-vite"
+      },
+      {
+        "layer": "baseline",
+        "id": "tars:profiles/baseline/security.md"
+      }
+    ]
+  },
+  "summary": {
+    "headline": "A removed endpoint breaks callers, and one handler trusts its input.",
+    "counts": {
+      "blocker": 1,
+      "major": 1,
+      "minor": 0,
+      "nit": 1
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "blocker",
+      "area": "correctness",
+      "title": "Deleted endpoint is still called",
+      "detail": "`old.ts` served `/v1/items`; the client in `src/client.ts` still requests it, so the page fails to load.",
+      "location": {
+        "file": "src/api/old.ts",
+        "startLine": 1,
+        "endLine": 30,
+        "side": "old"
+      },
+      "evidence": "export const items = router.get(\"/v1/items\", listItems);",
+      "suggestion": {
+        "text": "Keep the route until the client moves."
+      },
+      "confidence": "high",
+      "rule": "project:.claude/rules/api.md",
+      "ruleText": "Never remove a public route in the same change that stops serving it.",
+      "reviewer": "correctness"
+    },
+    {
+      "id": "F2",
+      "severity": "major",
+      "area": "security",
+      "title": "Handler reads the id without checking it",
+      "detail": "The id goes straight into the path of a file read.",
+      "location": {
+        "file": "src/api/handlers.ts",
+        "startLine": 12,
+        "endLine": 12,
+        "side": "new"
+      },
+      "evidence": "readFile(`data/${req.params.id}.json`)",
+      "suggestion": {
+        "text": "Check the id against an allow-list.",
+        "code": "const id = parseId(req.params.id);"
+      },
+      "confidence": "medium",
+      "rule": "baseline/security#injection",
+      "reviewer": "security"
+    },
+    {
+      "id": "F3",
+      "severity": "nit",
+      "area": "general",
+      "title": "File name does not match its content",
+      "detail": "The file exports several handlers but keeps a singular name in the docs.",
+      "location": {
+        "file": "src/api/handlers.ts"
+      },
+      "evidence": "export const list = …; export const create = …;",
+      "confidence": "low",
+      "rule": "baseline/general"
+    }
+  ],
+  "verification": {
+    "ran": true,
+    "dropped": 3
+  },
+  "coverage": {
+    "notReviewed": [
+      {
+        "path": "yarn.lock",
+        "reason": "ignored",
+        "detail": "**/*.lock"
+      },
+      {
+        "path": "assets/logo.png",
+        "reason": "binary"
+      },
+      {
+        "path": "src/big/data.ts",
+        "reason": "too-large",
+        "detail": "9000 lines"
+      },
+      {
+        "path": "src/late/last.ts",
+        "reason": "not-reached",
+        "detail": "chunk 4 of 4 was not reviewed"
+      }
+    ]
+  },
+  "ticketAlignment": {
+    "status": "checked",
+    "ticket": {
+      "key": "ABC-123",
+      "url": "https://example.invalid/browse/ABC-123",
+      "summary": "Add discount code at checkout"
+    },
+    "compared": [
+      "A valid code reduces the order total",
+      "An invalid code shows an error and keeps the total",
+      "A code can be used once per order",
+      "The code is shown on the order summary"
+    ],
+    "mismatches": [
+      {
+        "id": "M1",
+        "kind": "unmet",
+        "title": "A used code can be applied again",
+        "detail": "`apply` never records that the code was used, so the same code reduces the total twice in one order.",
+        "criterion": "A code can be used once per order",
+        "location": {
+          "file": "src/main/Checkout.java",
+          "startLine": 40,
+          "endLine": 44
+        }
+      },
+      {
+        "id": "M2",
+        "kind": "partial",
+        "title": "The summary shows the code but not the amount",
+        "detail": "The order summary lists the code only; the reduction is missing.",
+        "criterion": "The code is shown on the order summary"
+      },
+      {
+        "id": "M3",
+        "kind": "beyond",
+        "title": "Free shipping above 100 was added",
+        "detail": "The ticket does not ask for it. It changes totals for orders with no code.",
+        "location": {
+          "file": "src/main/Shipping.java"
+        }
+      }
+    ]
+  },
+  "warnings": ["guidelines.extra: not found: docs/old.md"]
+}

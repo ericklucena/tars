@@ -1,9 +1,12 @@
-import { cell, code, fence, fenceLang } from "../../markdown.ts";
+import { cell, code, escapeText, fence, fenceLang } from "../../markdown.ts";
 import type { Finding, Review } from "../types.ts";
 import { notReviewedSection, sourcesSection } from "./sections.ts";
 import {
+  alignmentRowText,
+  type CheckedAlignment,
   countsText,
   locationText,
+  mismatchMeta,
   plural,
   relatedText,
   statsText,
@@ -43,6 +46,41 @@ function finding(f: Finding): string[] {
   return out;
 }
 
+/** A link target that cannot end the link early: spaces, angle brackets and parentheses encoded. */
+const linkTarget = (url: string): string =>
+  url.replace(
+    /[\s<>()]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`,
+  );
+
+/** The ticket alignment section of a checked review; ticket text is escaped, it is not Markdown. */
+function alignmentSection(a: CheckedAlignment): string[] {
+  const { key, url, summary } = a.ticket;
+  const name =
+    url === null ? `**${escapeText(key)}**` : `**[${escapeText(key)}](${linkTarget(url)})**`;
+  const out = [
+    "## Ticket alignment",
+    "",
+    `${name} ${escapeText(summary)}`.trimEnd(),
+    "",
+    "Compared with:",
+    "",
+    ...a.compared.map((c) => `- ${escapeText(c)}`),
+    "",
+  ];
+  if (a.mismatches.length === 0) return [...out, "No mismatches found.", ""];
+  for (const m of a.mismatches) {
+    out.push(`### ${m.id} · ${m.kind} · ${m.title}`, "");
+    const meta = mismatchMeta({
+      ...m,
+      criterion: m.criterion === undefined ? undefined : escapeText(m.criterion),
+    });
+    if (meta.length > 0) out.push(meta.join(" · "), "");
+    out.push(m.detail, "");
+  }
+  return out;
+}
+
 /** The review as a Markdown file: only the sections that apply, no humor. */
 export function renderMarkdown(review: Review): string {
   const { summary, findings, verification, coverage, ticketAlignment, warnings, context } = review;
@@ -62,9 +100,9 @@ export function renderMarkdown(review: Review): string {
     `| Verification | ${verification.ran ? `${plural(verification.dropped, "finding")} dropped` : "not run"} |`,
   ];
   if (ticketAlignment.status === "skipped") {
-    out.push(
-      `| Ticket alignment | ${cell(`skipped: ${ticketAlignment.reason ?? "no reason given"}`)} |`,
-    );
+    out.push(`| Ticket alignment | ${cell(`skipped: ${ticketAlignment.reason}`)} |`);
+  } else if (ticketAlignment.status === "checked") {
+    out.push(`| Ticket alignment | ${cell(escapeText(alignmentRowText(ticketAlignment)))} |`);
   }
   out.push(
     `| Created | ${review.createdAt} · TARS ${review.tool.version} · schema ${review.schemaVersion} |`,
@@ -75,6 +113,8 @@ export function renderMarkdown(review: Review): string {
     out.push("## Findings", "");
     for (const f of findings) out.push(...finding(f));
   }
+
+  if (ticketAlignment.status === "checked") out.push(...alignmentSection(ticketAlignment));
 
   if (coverage.notReviewed.length > 0) {
     out.push(...notReviewedSection(coverage.notReviewed, "Not reviewed"));

@@ -2,17 +2,26 @@ import { SEVERITIES } from "../guidelines/rules.ts";
 import type { Resolved, Source } from "../guidelines/types.ts";
 import type { Target } from "../target/resolve.ts";
 import {
+  type AlignedTicket,
   type Counts,
+  type DraftMismatch,
   type Finding,
   type Level,
+  MISMATCH_KINDS,
   type NotReviewed,
   REVIEW_SCHEMA_VERSION,
   type Review,
   type SourceRecord,
+  type TicketAlignment,
 } from "./types.ts";
 
 /** What the model writes: a finding has no id, and the script derives the rest of the review. */
 export type DraftFinding = Omit<Finding, "id">;
+
+/** The `deep` ticket check as the model writes it. */
+export type DraftAlignment =
+  | { status: "skipped"; reason: string }
+  | { status: "checked"; compared: string[]; mismatches: DraftMismatch[] };
 
 export interface Draft {
   level: Level;
@@ -20,6 +29,7 @@ export interface Draft {
   findings: DraftFinding[];
   dropped: number;
   notReviewed?: NotReviewed[];
+  ticketAlignment?: DraftAlignment;
 }
 
 export interface ReviewContext {
@@ -74,6 +84,23 @@ export function sourceRecord(s: Source): SourceRecord {
 
 export const TICKET_SKIPPED_REASON = "ticket reading is not available yet";
 
+/**
+ * The review's ticket check. Below `deep` it was not run; at `deep` a draft without one is
+ * skipped; a `checked` one takes the ticket from the record, never from the model, and its
+ * mismatches are numbered `unmet`, then `partial`, then `beyond`, each in draft order.
+ */
+function alignment(draft: Draft, ticket: AlignedTicket | undefined): TicketAlignment {
+  if (draft.level !== "deep") return { status: "not-run" };
+  const given = draft.ticketAlignment;
+  if (given === undefined) return { status: "skipped", reason: TICKET_SKIPPED_REASON };
+  if (given.status === "skipped") return { status: "skipped", reason: given.reason };
+  if (ticket === undefined) throw new Error("a checked ticketAlignment needs the ticket record");
+  const mismatches = MISMATCH_KINDS.flatMap((kind) =>
+    given.mismatches.filter((m) => m.kind === kind),
+  ).map((m, i) => ({ id: `M${i + 1}`, ...m }));
+  return { status: "checked", ticket, compared: given.compared, mismatches };
+}
+
 /** Builds the review from the model's draft and everything the script knows. */
 export function buildReview(opts: {
   draft: Draft;
@@ -83,6 +110,8 @@ export function buildReview(opts: {
   context: ReviewContext;
   version: string;
   now: Date;
+  /** The ticket record's key, link and summary; needed by a `checked` draft. */
+  ticket?: AlignedTicket;
 }): Review {
   const { draft, target, context } = opts;
   const findings: Finding[] = sortFindings(draft.findings).map((f, i) => ({
@@ -108,10 +137,7 @@ export function buildReview(opts: {
     coverage: {
       notReviewed: [...opts.scope, ...(draft.notReviewed ?? [])].sort(byNotReviewedPath),
     },
-    ticketAlignment:
-      draft.level === "deep"
-        ? { status: "skipped", reason: TICKET_SKIPPED_REASON }
-        : { status: "not-run" },
+    ticketAlignment: alignment(draft, opts.ticket),
     warnings: [...targetWarnings, ...context.warnings],
   };
 }

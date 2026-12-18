@@ -247,3 +247,89 @@ test("localIso in zones with whole, half-hour and negative offsets", () => {
     assert.equal(out, iso, tz);
   }
 });
+
+const TICKET = {
+  key: "ABC-123",
+  url: "https://example.invalid/browse/ABC-123",
+  summary: "Add a code",
+};
+
+const buildWith = (d: Draft, ticket?: typeof TICKET) =>
+  buildReview({
+    draft: d,
+    target,
+    scope: [],
+    context: { stacks: [], layers, warnings: [] },
+    version: "0.3.0",
+    now: new Date(2026, 11, 10),
+    ticket,
+  });
+
+test("ticket alignment: a skipped draft keeps its reason; a checked one takes the ticket from the record", () => {
+  const skipped = build(
+    draft({
+      level: "deep",
+      ticketAlignment: { status: "skipped", reason: "Tickets are not read: no Jira credentials." },
+    }),
+  );
+  assert.deepEqual(skipped.ticketAlignment, {
+    status: "skipped",
+    reason: "Tickets are not read: no Jira credentials.",
+  });
+  const review = buildWith(
+    draft({
+      level: "deep",
+      ticketAlignment: {
+        status: "checked",
+        compared: ["one", "two"],
+        mismatches: [
+          { kind: "beyond", title: "b", detail: "d" },
+          { kind: "unmet", title: "u2", detail: "d", criterion: "two" },
+          { kind: "partial", title: "p", detail: "d", criterion: "one" },
+          { kind: "unmet", title: "u1", detail: "d", criterion: "one" },
+        ],
+      },
+    }),
+    TICKET,
+  );
+  const a = review.ticketAlignment;
+  assert.equal(a.status, "checked");
+  if (a.status !== "checked") return;
+  assert.deepEqual(a.ticket, TICKET);
+  assert.deepEqual(a.compared, ["one", "two"]);
+  assert.deepEqual(
+    a.mismatches.map((m) => `${m.id} ${m.kind} ${m.title}`),
+    ["M1 unmet u2", "M2 unmet u1", "M3 partial p", "M4 beyond b"],
+  );
+  assert.deepEqual(validateReview(review), []);
+});
+
+test("ticket alignment: mismatches change neither the counts nor the findings", () => {
+  const review = buildWith(
+    draft({
+      level: "deep",
+      findings: [finding({ severity: "minor" })],
+      ticketAlignment: {
+        status: "checked",
+        compared: ["one"],
+        mismatches: [{ kind: "unmet", title: "u", detail: "d", criterion: "one" }],
+      },
+    }),
+    TICKET,
+  );
+  assert.deepEqual(review.summary.counts, { blocker: 0, major: 0, minor: 1, nit: 0 });
+  assert.equal(review.findings.length, 1);
+});
+
+test("ticket alignment: a checked draft without the ticket is a bug and throws", () => {
+  assert.throws(
+    () =>
+      buildWith(
+        draft({
+          level: "deep",
+          ticketAlignment: { status: "checked", compared: ["one"], mismatches: [] },
+        }),
+      ),
+    /needs the ticket record/,
+  );
+});

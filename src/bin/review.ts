@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { ConfigReadError } from "../core/config/load.ts";
 import { loadContext, projectRoot } from "../core/context.ts";
-import { draftFile } from "../core/output/draft-file.ts";
+import { draftFile, ticketFile } from "../core/output/draft-file.ts";
 import { openFile } from "../core/output/open.ts";
 import { ensureTars, OutputError, writeOutput } from "../core/output/store.ts";
 import { checkDraft, type DraftProblem } from "../core/review/check.ts";
@@ -23,6 +23,8 @@ import { ProfileError } from "../core/stacks/profiles.ts";
 import { GitError, GitMissingError } from "../core/target/git.ts";
 import { TARGET_ARG_OPTIONS, targetOptions } from "../core/target/options.ts";
 import { resolveTarget, TargetError } from "../core/target/resolve.ts";
+import type { TicketRecord } from "../core/tickets/types.ts";
+import { validateTicketRecord } from "../core/tickets/validate.ts";
 
 declare const TARS_VERSION: string;
 
@@ -64,6 +66,15 @@ async function main(): Promise<number> {
     if ("error" in found) return fail(found.error, 2);
     const real = found.real;
 
+    let ticket: { key: string; url: string | null; summary: string } | undefined;
+    if (values.ticket !== undefined) {
+      const given = await ticketFile(root, values.ticket);
+      if ("error" in given) return fail(`--ticket: ${given.error}`, 2);
+      const record = await readTicketRecord(given.real, values.ticket);
+      if (typeof record === "string") return fail(`--ticket: ${record}`, 2);
+      ticket = { key: record.key, url: record.url, summary: record.summary };
+    }
+
     const target = await resolveTarget({ root, ...chosen });
     const scope = reviewScope(target.files, ctx.config.review.ignore).notReviewed;
 
@@ -94,6 +105,9 @@ async function main(): Promise<number> {
       process.stderr.write(formatProblems(problems, values.draft));
       return 1;
     }
+    if ((draft.ticketAlignment?.status === "checked") !== (ticket !== undefined)) {
+      return fail("--ticket and a checked ticketAlignment go together", 2);
+    }
 
     draft = { ...draft, findings: await withOriginals(draft.findings, source) };
     const review = buildReview({
@@ -107,6 +121,7 @@ async function main(): Promise<number> {
       },
       version: TARS_VERSION,
       now: new Date(),
+      ticket,
     });
     const bug = validateReview(review)[0];
     if (bug) return fail(`internal error: ${bug.path}: ${bug.message}`, 2);
@@ -164,6 +179,22 @@ async function main(): Promise<number> {
   }
 }
 
-const OPTIONS = { ...TARGET_ARG_OPTIONS, draft: { type: "string" } } as const;
+const OPTIONS = {
+  ...TARGET_ARG_OPTIONS,
+  draft: { type: "string" },
+  ticket: { type: "string" },
+} as const;
+
+/** The saved ticket record, or the problem as text. */
+async function readTicketRecord(real: string, given: string): Promise<TicketRecord | string> {
+  let value: unknown;
+  try {
+    value = JSON.parse(await readFile(real, "utf8"));
+  } catch (e) {
+    return `cannot read ${given}: ${(e as Error).message}`;
+  }
+  const bad = validateTicketRecord(value)[0];
+  return bad === undefined ? (value as TicketRecord) : `${given}: ${bad.path} ${bad.message}`;
+}
 
 process.exitCode = await main();

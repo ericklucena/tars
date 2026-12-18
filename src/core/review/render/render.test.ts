@@ -15,7 +15,7 @@ import {
   verdict,
 } from "./words.ts";
 
-const VECTORS = ["standard", "full", "quick-empty", "related", "suggestion"];
+const VECTORS = ["standard", "full", "quick-empty", "related", "suggestion", "ticket-checked"];
 const POINTER = ".tars/reviews/2026-12-10T14-30-05-x.md";
 
 function vector(name: string): Review {
@@ -272,4 +272,114 @@ test("html: language class from the file, index links match the sections", () =>
 
 test("html: the same review gives the same bytes", () => {
   assert.equal(renderHtml(vector("full")), renderHtml(vector("full")));
+});
+
+type Checked = Extract<Review["ticketAlignment"], { status: "checked" }>;
+const ticketChecked = (over: Partial<Checked> = {}): Checked => ({
+  ...(vector("ticket-checked").ticketAlignment as Checked),
+  ...over,
+});
+const withAlignment = (ticketAlignment: Review["ticketAlignment"]): Review => ({
+  ...vector("ticket-checked"),
+  ticketAlignment,
+});
+const oneMismatch = (vector("ticket-checked").ticketAlignment as Checked).mismatches.slice(0, 1);
+
+test("ticket alignment: the chat line says no mismatches, one mismatch and several", () => {
+  const line = (a: Review["ticketAlignment"]) =>
+    renderChat(withAlignment(a), POINTER)
+      .split("\n")
+      .find((l) => l.startsWith("Ticket "));
+  assert.equal(
+    line(ticketChecked({ mismatches: [] })),
+    "Ticket ABC-123: no mismatches against 4 criteria.",
+  );
+  assert.equal(
+    line(ticketChecked({ mismatches: oneMismatch, compared: ["only"] })),
+    "Ticket ABC-123: 1 mismatch against 1 criterion, listed in the full review.",
+  );
+  assert.equal(
+    line(ticketChecked()),
+    "Ticket ABC-123: 3 mismatches against 4 criteria, listed in the full review.",
+  );
+});
+
+test("ticket alignment: the Markdown and HTML say so when nothing differs", () => {
+  const review = withAlignment(ticketChecked({ mismatches: [] }));
+  const md = renderMarkdown(review);
+  assert.ok(
+    md.includes("| Ticket alignment | checked against ABC-123: no mismatches, 4 criteria |"),
+  );
+  assert.ok(md.includes("No mismatches found.\n"));
+  assert.ok(!md.includes("### M1"));
+  const html = renderHtml(review);
+  assert.ok(html.includes("<p>No mismatches found.</p>"));
+  assert.ok(!html.includes('id="M1"'));
+});
+
+test("ticket alignment: a ticket without a link has a plain key", () => {
+  const a = ticketChecked();
+  const review = withAlignment({ ...a, ticket: { ...a.ticket, url: null } });
+  assert.ok(renderMarkdown(review).includes("**ABC-123** Add discount code at checkout\n"));
+  assert.ok(!renderHtml(review).includes("<code>https://"));
+});
+
+test("ticket alignment: the page shows the ticket address as text and links nowhere", () => {
+  const html = renderHtml(withAlignment(ticketChecked()));
+  assert.ok(html.includes("<code>https://example.invalid/browse/ABC-123</code>"));
+  assert.ok(!/href="https?:/.test(html));
+});
+
+test("ticket alignment: ticket text is escaped in chat, Markdown and HTML", () => {
+  const hostile = "<script>x()</script> `code` *bold* [l](http://evil.example) | pipe";
+  const a = ticketChecked();
+  const review = withAlignment({
+    ...a,
+    ticket: { key: "A_B-1", url: "https://example.invalid/b?x=(1)&y=<2>", summary: hostile },
+    compared: [hostile, "two"],
+    mismatches: [{ ...(a.mismatches[0] as Checked["mismatches"][number]), criterion: hostile }],
+  });
+  const html = renderHtml(review);
+  assert.ok(!html.includes("<script>"));
+  assert.ok(html.includes("&lt;script&gt;x()&lt;/script&gt;"));
+  const md = renderMarkdown(review);
+  assert.ok(
+    md.includes(
+      "\\<script\\>x()\\</script\\> \\`code\\` \\*bold\\* \\[l\\](http://evil.example) \\| pipe",
+    ),
+  );
+  assert.ok(md.includes("**[A\\_B-1](https://example.invalid/b?x=%281%29&y=%3C2%3E)**"));
+  assert.ok(renderChat(review, POINTER).includes("Ticket A\\_B-1: 1 mismatch against 2 criteria"));
+  const row = md.split("\n").find((l) => l.startsWith("| Ticket alignment |")) as string;
+  assert.ok(row.endsWith("|") && !row.includes("A_B"), row);
+});
+
+test("ticket alignment: the chat worst case with a checked review still fits on one screen", () => {
+  const review: Review = {
+    ...vector("ticket-checked"),
+    findings: many(25),
+    coverage: {
+      notReviewed: [
+        { path: "a", reason: "ignored" },
+        { path: "b", reason: "binary" },
+        { path: "c", reason: "too-large" },
+        { path: "d", reason: "not-reached" },
+      ],
+    },
+    warnings: ["w1", "w2", "w3", "w4", "w5", "w6"],
+  };
+  const out = renderChat(review, POINTER, URL_);
+  assert.ok(out.trimEnd().split("\n").length <= 24, out);
+  assert.ok(out.includes("Ticket ABC-123: 3 mismatches"));
+});
+
+test("ticket alignment: skipped and not-run reviews are unchanged", () => {
+  for (const name of ["standard", "quick-empty"]) {
+    const md = renderMarkdown(vector(name));
+    assert.ok(!md.includes("## Ticket alignment"), name);
+    assert.ok(!renderChat(vector(name), POINTER).includes("Ticket "), name);
+  }
+  assert.ok(
+    renderChat(vector("full"), POINTER).includes("Ticket alignment skipped: no ticket reader"),
+  );
 });

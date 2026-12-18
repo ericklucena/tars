@@ -29,7 +29,7 @@ const vector = (name: string): Json =>
 const problems = (doc: unknown) =>
   validate(doc) ? [] : (validate.errors ?? []).map((e) => `${e.instancePath} ${e.message}`);
 
-for (const name of ["full", "standard", "quick-empty", "related", "suggestion"]) {
+for (const name of ["full", "standard", "quick-empty", "related", "suggestion", "ticket-checked"]) {
   test(`vector ${name} validates`, () => {
     assert.deepEqual(problems(vector(name)), []);
   });
@@ -130,6 +130,88 @@ rejects("ticketAlignment skipped without a reason", (r) => {
 });
 rejects("ticketAlignment checked", (r) => {
   r.ticketAlignment = { status: "checked" };
+});
+function checked(label: string, ok: boolean, change: (a: Json) => void) {
+  test(`${ok ? "accepted" : "rejected"}: ticket alignment ${label}`, () => {
+    const r = vector("ticket-checked");
+    change(r.ticketAlignment);
+    const found = problems(r);
+    if (ok) assert.deepEqual(found, []);
+    else assert.notDeepEqual(found, [], label);
+  });
+}
+
+checked("as in the vector", true, () => {});
+checked("with no mismatches", true, (a) => {
+  a.mismatches = [];
+});
+checked("with a ticket that has no link", true, (a) => {
+  a.ticket.url = null;
+});
+checked("with ten mismatches", true, (a) => {
+  a.mismatches = Array.from({ length: 10 }, (_, i) => ({ ...a.mismatches[0], id: `M${i + 1}` }));
+});
+checked("without its ticket", false, (a) => delete a.ticket);
+checked("without compared", false, (a) => delete a.compared);
+checked("without mismatches", false, (a) => delete a.mismatches);
+checked("with an empty compared", false, (a) => {
+  a.compared = [];
+});
+checked("with eleven compared items", false, (a) => {
+  a.compared = Array.from({ length: 11 }, (_, i) => `c${i}`);
+});
+checked("with a repeated compared item", false, (a) => {
+  a.compared = ["one", "one"];
+});
+checked("with a compared item of two lines", false, (a) => {
+  a.compared = ["one\ntwo"];
+});
+checked("with a compared item of 301 characters", false, (a) => {
+  a.compared = ["x".repeat(301)];
+});
+checked("with eleven mismatches", false, (a) => {
+  a.mismatches = Array.from({ length: 11 }, (_, i) => ({ ...a.mismatches[0], id: `M${i + 1}` }));
+});
+checked("with a kind that does not exist", false, (a) => {
+  a.mismatches[0].kind = "other";
+});
+checked("with a mismatch id that is not M<n>", false, (a) => {
+  a.mismatches[0].id = "F1";
+});
+checked("with a mismatch without its id", false, (a) => delete a.mismatches[0].id);
+checked("with an empty title", false, (a) => {
+  a.mismatches[0].title = "";
+});
+checked("with a title over 120 characters", false, (a) => {
+  a.mismatches[0].title = "x".repeat(121);
+});
+checked("with a detail over 1000 characters", false, (a) => {
+  a.mismatches[0].detail = "x".repeat(1001);
+});
+checked("with a location that has one line only", false, (a) => {
+  a.mismatches[0].location = { file: "a.ts", startLine: 1 };
+});
+checked("with a ticket link that is not http", false, (a) => {
+  a.ticket.url = "ftp://x";
+});
+checked("with a ticket summary over 300 characters", false, (a) => {
+  a.ticket.summary = "x".repeat(301);
+});
+checked("with an unknown ticket key", false, (a) => {
+  a.ticket.extra = 1;
+});
+rejects("compared on a not-run alignment", (r) => {
+  r.ticketAlignment = { status: "not-run", compared: ["one"] };
+});
+rejects("a ticket on a skipped alignment", (r) => {
+  r.ticketAlignment = {
+    status: "skipped",
+    reason: "r",
+    ticket: { key: "A-1", url: null, summary: "" },
+  };
+});
+rejects("mismatches on a skipped alignment", (r) => {
+  r.ticketAlignment = { status: "skipped", reason: "r", mismatches: [] };
 });
 rejects("schemaVersion 2.0", (r) => {
   r.schemaVersion = "2.0";

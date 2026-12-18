@@ -2,7 +2,16 @@ import { SEVERITIES } from "../../guidelines/rules.ts";
 import { blockMarkdown, codeBlock, escapeHtml, inlineMarkdown } from "../../html.ts";
 import { fenceLang } from "../../markdown.ts";
 import type { Counts, Finding, Review } from "../types.ts";
-import { locationText, plural, relatedText, statsText, targetRowText, verdict } from "./words.ts";
+import {
+  alignmentRowText,
+  type CheckedAlignment,
+  locationText,
+  plural,
+  relatedText,
+  statsText,
+  targetRowText,
+  verdict,
+} from "./words.ts";
 
 /** Inline styles only: the page loads nothing and runs nothing (the CSP below enforces it). */
 const CSS = `
@@ -59,6 +68,37 @@ function countBadges(counts: Counts): string {
     (s) => `<span class="badge ${s}">${s} ${counts[s]}</span>`,
   );
   return badges.length > 0 ? badges.join(" ") : "no findings";
+}
+
+/**
+ * The ticket alignment section of a checked review. The page links nowhere, so the ticket's
+ * address is text. Ticket text is escaped; it is not Markdown.
+ */
+function alignmentSection(a: CheckedAlignment): string[] {
+  const { key, url, summary } = a.ticket;
+  const where = url === null ? "" : ` <code>${escapeHtml(url)}</code>`;
+  const out = [
+    "<h2>Ticket alignment</h2>",
+    `<p><strong>${escapeHtml(key)}</strong> ${escapeHtml(summary)}${where}</p>`,
+    "<p>Compared with:</p>",
+    "<ul>",
+    ...a.compared.map((c) => `<li>${escapeHtml(c)}</li>`),
+    "</ul>",
+  ];
+  if (a.mismatches.length === 0) return [...out, "<p>No mismatches found.</p>"];
+  for (const m of a.mismatches) {
+    out.push(
+      `<section id="${m.id}" class="finding mismatch ${m.kind}">`,
+      `<h3>${m.id} · ${m.kind} · ${inlineMarkdown(m.title)}</h3>`,
+    );
+    const meta: string[] = [];
+    if (m.criterion !== undefined) meta.push(`Criterion: "${escapeHtml(m.criterion)}"`);
+    if (m.location !== undefined)
+      meta.push(`Location: ${inlineMarkdown(locationText(m.location))}`);
+    if (meta.length > 0) out.push(`<p class="meta">${meta.join(" · ")}</p>`);
+    out.push(blockMarkdown(m.detail), "</section>");
+  }
+  return out;
 }
 
 function finding(f: Finding): string[] {
@@ -126,12 +166,9 @@ export function renderHtml(review: Review): string {
     ),
   ];
   if (ticketAlignment.status === "skipped") {
-    out.push(
-      tile(
-        "Ticket alignment",
-        escapeHtml(`skipped: ${ticketAlignment.reason ?? "no reason given"}`),
-      ),
-    );
+    out.push(tile("Ticket alignment", escapeHtml(`skipped: ${ticketAlignment.reason}`)));
+  } else if (ticketAlignment.status === "checked") {
+    out.push(tile("Ticket alignment", escapeHtml(alignmentRowText(ticketAlignment))));
   }
   out.push(
     "</dl>",
@@ -150,6 +187,8 @@ export function renderHtml(review: Review): string {
     out.push("</ul>");
     for (const f of findings) out.push(...finding(f));
   }
+
+  if (ticketAlignment.status === "checked") out.push(...alignmentSection(ticketAlignment));
 
   if (coverage.notReviewed.length > 0) {
     out.push(

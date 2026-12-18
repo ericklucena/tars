@@ -2,6 +2,7 @@ import { SEVERITIES } from "../../guidelines/rules.ts";
 import { code } from "../../markdown.ts";
 import type { Counts, Review } from "../types.ts";
 import {
+  alignmentChatText,
   countsText,
   locationText,
   notReviewedText,
@@ -49,7 +50,9 @@ export function renderChat(review: Review, fullReview: string, htmlUrl?: string)
     footer.push(`Verification dropped ${plural(verification.dropped, "finding")}.`);
   }
   if (ticketAlignment.status === "skipped") {
-    footer.push(`Ticket alignment skipped: ${ticketAlignment.reason ?? "no reason given"}.`);
+    footer.push(`Ticket alignment skipped: ${ticketAlignment.reason}.`);
+  } else if (ticketAlignment.status === "checked") {
+    footer.push(alignmentChatText(ticketAlignment));
   }
   for (const w of warnings.slice(0, CHAT_WARNINGS)) footer.push(`Warning: ${w}`);
   if (warnings.length > CHAT_WARNINGS) {

@@ -17126,14 +17126,17 @@ function validateDiagramFile(value) {
 // src/core/output/draft-file.ts
 import { realpath as realpath3 } from "node:fs/promises";
 import { resolve as resolve5, sep as sep2 } from "node:path";
-async function draftFile(root, given) {
+async function insideTars(root, given, folder, what, label) {
   const real = await realpath3(resolve5(root, given)).catch(() => null);
-  if (real === null) return { error: `draft not found: ${given}` };
-  const drafts = await realpath3(resolve5(root, ".tars/drafts")).catch(() => null);
-  if (drafts === null || !real.startsWith(drafts + sep2)) {
-    return { error: `the draft must be inside ${resolve5(root, ".tars/drafts")}: ${given}` };
+  if (real === null) return { error: `${label} not found: ${given}` };
+  const dir = await realpath3(resolve5(root, ".tars", folder)).catch(() => null);
+  if (dir === null || !real.startsWith(dir + sep2)) {
+    return { error: `the ${what} must be inside ${resolve5(root, ".tars", folder)}: ${given}` };
   }
   return { real };
+}
+function draftFile(root, given) {
+  return insideTars(root, given, "drafts", "draft", "draft");
 }
 
 // src/core/output/store.ts

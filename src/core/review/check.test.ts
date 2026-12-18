@@ -619,3 +619,89 @@ test("the end of a file with no final newline counts its last line", async () =>
   });
   assert.deepEqual(await messages(f, source), []);
 });
+
+const checked = (
+  mismatches: NonNullable<Extract<Draft["ticketAlignment"], { status: "checked" }>["mismatches"]>,
+  compared = ["A valid code reduces the total", "A code is used once"],
+): Draft["ticketAlignment"] => ({ status: "checked", compared, mismatches });
+
+const alignment = async (ticketAlignment: Draft["ticketAlignment"], over: Partial<Draft> = {}) =>
+  (await problems(draft([], { level: "deep", ticketAlignment, ...over }))).map(
+    (p) => `${p.path}: ${p.message}`,
+  );
+
+const unmet = {
+  kind: "unmet" as const,
+  title: "t",
+  detail: "d",
+  criterion: "A code is used once",
+};
+
+test("ticket alignment: only a deep review has one", async () => {
+  const skipped = { status: "skipped" as const, reason: "no credentials" };
+  assert.deepEqual(await alignment(skipped), []);
+  for (const level of ["quick", "standard"] as const) {
+    assert.deepEqual(await alignment(skipped, { level }), [
+      "ticketAlignment: only a deep review checks the ticket; leave it out",
+    ]);
+  }
+  assert.deepEqual(await alignment(undefined), []);
+});
+
+test("ticket alignment: a valid checked entry has no problems", async () => {
+  assert.deepEqual(await alignment(checked([])), []);
+  assert.deepEqual(
+    await alignment(
+      checked([
+        { ...unmet, location: { file: "src/a.ts", startLine: 3, endLine: 9 } },
+        { kind: "partial", title: "t", detail: "d", criterion: "A valid code reduces the total" },
+        { kind: "beyond", title: "t", detail: "d", location: { file: "src/new.ts" } },
+      ]),
+    ),
+    [],
+  );
+});
+
+test("ticket alignment: the criterion goes with unmet and partial and is one compared item", async () => {
+  assert.deepEqual(await alignment(checked([{ ...unmet, criterion: "A code is used twice" }])), [
+    "ticketAlignment.mismatches[0].criterion: must be one of ticketAlignment.compared, copied exactly",
+  ]);
+  assert.deepEqual(await alignment(checked([{ ...unmet, criterion: undefined }])), [
+    "ticketAlignment.mismatches[0].criterion: a unmet mismatch names its criterion",
+  ]);
+  assert.deepEqual(await alignment(checked([{ kind: "partial", title: "t", detail: "d" }])), [
+    "ticketAlignment.mismatches[0].criterion: a partial mismatch names its criterion",
+  ]);
+  assert.deepEqual(
+    await alignment(
+      checked([{ kind: "beyond", title: "t", detail: "d", criterion: "A code is used once" }]),
+    ),
+    ["ticketAlignment.mismatches[0].criterion: a beyond mismatch has no criterion"],
+  );
+});
+
+test("ticket alignment: a location is a file of the new version with its lines inside it", async () => {
+  const at = (location: { file: string; startLine?: number; endLine?: number }) =>
+    alignment(checked([{ ...unmet, location }]));
+  assert.deepEqual(await at({ file: "src/a.ts", startLine: 9, endLine: 3 }), [
+    "ticketAlignment.mismatches[0].location: startLine 9 is after endLine 3",
+  ]);
+  assert.deepEqual(await at({ file: "src/a.ts", startLine: 190, endLine: 201 }), [
+    "ticketAlignment.mismatches[0].location: endLine 201 is past the end of src/a.ts (200 lines)",
+  ]);
+  const gone: CodeSource = { ...everywhere, text: async () => null };
+  const out = await problems(
+    draft([], {
+      level: "deep",
+      ticketAlignment: checked([{ ...unmet, location: { file: "src/none.ts" } }]),
+    }),
+    ["react-vite"],
+    [],
+    [],
+    gone,
+  );
+  assert.deepEqual(
+    out.map((p) => `${p.path}: ${p.message}`),
+    ["ticketAlignment.mismatches[0].location.file: src/none.ts does not exist in this version"],
+  );
+});

@@ -7431,8 +7431,8 @@ var require_json_schema_2020_12 = __commonJS({
         with$data(this, validation)
       ].forEach((sch) => this.addMetaSchema(sch, void 0, false));
       return this;
-      function with$data(ajv4, sch) {
-        return $data ? ajv4.$dataMetaSchema(sch, META_SUPPORT_DATA) : sch;
+      function with$data(ajv5, sch) {
+        return $data ? ajv5.$dataMetaSchema(sch, META_SUPPORT_DATA) : sch;
       }
     }
     exports.default = addMetaSchema2020;
@@ -7450,7 +7450,7 @@ var require__ = __commonJS({
     var discriminator_1 = require_discriminator();
     var json_schema_2020_12_1 = require_json_schema_2020_12();
     var META_SCHEMA_ID = "https://json-schema.org/draft/2020-12/schema";
-    var Ajv20204 = class extends core_1.default {
+    var Ajv20205 = class extends core_1.default {
       constructor(opts = {}) {
         super({
           ...opts,
@@ -7477,11 +7477,11 @@ var require__ = __commonJS({
         return this.opts.defaultMeta = super.defaultMeta() || (this.getSchema(META_SCHEMA_ID) ? META_SCHEMA_ID : void 0);
       }
     };
-    exports.Ajv2020 = Ajv20204;
-    module.exports = exports = Ajv20204;
-    module.exports.Ajv2020 = Ajv20204;
+    exports.Ajv2020 = Ajv20205;
+    module.exports = exports = Ajv20205;
+    module.exports.Ajv2020 = Ajv20205;
     Object.defineProperty(exports, "__esModule", { value: true });
-    exports.default = Ajv20204;
+    exports.default = Ajv20205;
     var validate_1 = require_validate();
     Object.defineProperty(exports, "KeywordCxt", { enumerable: true, get: function() {
       return validate_1.KeywordCxt;
@@ -15733,14 +15733,20 @@ async function loadContext(opts) {
 // src/core/output/draft-file.ts
 import { realpath as realpath2 } from "node:fs/promises";
 import { resolve as resolve4, sep } from "node:path";
-async function draftFile(root, given) {
+async function insideTars(root, given, folder, what, label) {
   const real = await realpath2(resolve4(root, given)).catch(() => null);
-  if (real === null) return { error: `draft not found: ${given}` };
-  const drafts = await realpath2(resolve4(root, ".tars/drafts")).catch(() => null);
-  if (drafts === null || !real.startsWith(drafts + sep)) {
-    return { error: `the draft must be inside ${resolve4(root, ".tars/drafts")}: ${given}` };
+  if (real === null) return { error: `${label} not found: ${given}` };
+  const dir = await realpath2(resolve4(root, ".tars", folder)).catch(() => null);
+  if (dir === null || !real.startsWith(dir + sep)) {
+    return { error: `the ${what} must be inside ${resolve4(root, ".tars", folder)}: ${given}` };
   }
   return { real };
+}
+function draftFile(root, given) {
+  return insideTars(root, given, "drafts", "draft", "draft");
+}
+function ticketFile(root, given) {
+  return insideTars(root, given, "tickets", "ticket record", "ticket record");
 }
 
 // src/core/output/open.ts
@@ -16262,6 +16268,55 @@ function notReviewedProblems(entries, files, scoped) {
   }
   return out;
 }
+async function alignmentProblems(draft2, source) {
+  const given = draft2.ticketAlignment;
+  if (given === void 0) return [];
+  if (draft2.level !== "deep") {
+    return [
+      { path: "ticketAlignment", message: "only a deep review checks the ticket; leave it out" }
+    ];
+  }
+  if (given.status !== "checked") return [];
+  const out = [];
+  for (const [i, m] of given.mismatches.entries()) {
+    const at = `ticketAlignment.mismatches[${i}]`;
+    if (m.kind === "beyond" && m.criterion !== void 0) {
+      out.push({ path: `${at}.criterion`, message: "a beyond mismatch has no criterion" });
+    }
+    if (m.kind !== "beyond" && m.criterion === void 0) {
+      out.push({ path: `${at}.criterion`, message: `a ${m.kind} mismatch names its criterion` });
+    }
+    if (m.criterion !== void 0 && !given.compared.includes(m.criterion)) {
+      out.push({
+        path: `${at}.criterion`,
+        message: "must be one of ticketAlignment.compared, copied exactly"
+      });
+    }
+    const l = m.location;
+    if (l === void 0) continue;
+    const text = await source.text(l.file, "new");
+    if (text === null) {
+      out.push({
+        path: `${at}.location.file`,
+        message: `${l.file} does not exist in this version`
+      });
+    } else if (l.startLine !== void 0 && l.endLine !== void 0) {
+      const total = lineCount(text);
+      if (l.startLine > l.endLine) {
+        out.push({
+          path: `${at}.location`,
+          message: `startLine ${l.startLine} is after endLine ${l.endLine}`
+        });
+      } else if (l.endLine > total) {
+        out.push({
+          path: `${at}.location`,
+          message: `endLine ${l.endLine} is past the end of ${l.file} (${total} lines)`
+        });
+      }
+    }
+  }
+  return out;
+}
 async function checkDraft(draft2, target, layers, stacks, scope, source, read = (p) => readFile5(p, "utf8")) {
   const files = new Map(target.files.map((f) => [f.path, f]));
   const scoped = new Map(scope.map((n) => [n.path, n]));
@@ -16306,11 +16361,12 @@ async function checkDraft(draft2, target, layers, stacks, scope, source, read = 
     out.push({ path: "dropped", message: "quick has no verification pass; use 0" });
   }
   out.push(...notReviewedProblems(draft2.notReviewed ?? [], files, scoped));
+  out.push(...await alignmentProblems(draft2, source));
   return out;
 }
 
 // src/core/review/types.ts
-var REVIEW_SCHEMA_VERSION = "1.2";
+var REVIEW_SCHEMA_VERSION = "1.3";
 var AREAS = [
   "correctness",
   "security",
@@ -16319,6 +16375,7 @@ var AREAS = [
   "tests",
   "general"
 ];
+var MISMATCH_KINDS = ["unmet", "partial", "beyond"];
 
 // src/core/review/draft.ts
 var byCodePoint = (a, b) => a < b ? -1 : a > b ? 1 : 0;
@@ -16347,6 +16404,17 @@ function sourceRecord(s) {
   return out;
 }
 var TICKET_SKIPPED_REASON = "ticket reading is not available yet";
+function alignment(draft2, ticket) {
+  if (draft2.level !== "deep") return { status: "not-run" };
+  const given = draft2.ticketAlignment;
+  if (given === void 0) return { status: "skipped", reason: TICKET_SKIPPED_REASON };
+  if (given.status === "skipped") return { status: "skipped", reason: given.reason };
+  if (ticket === void 0) throw new Error("a checked ticketAlignment needs the ticket record");
+  const mismatches = MISMATCH_KINDS.flatMap(
+    (kind) => given.mismatches.filter((m) => m.kind === kind)
+  ).map((m, i) => ({ id: `M${i + 1}`, ...m }));
+  return { status: "checked", ticket, compared: given.compared, mismatches };
+}
 function buildReview(opts) {
   const { draft: draft2, target, context } = opts;
   const findings = sortFindings(draft2.findings).map((f, i) => ({
@@ -16372,7 +16440,7 @@ function buildReview(opts) {
     coverage: {
       notReviewed: [...opts.scope, ...draft2.notReviewed ?? []].sort(byNotReviewedPath)
     },
-    ticketAlignment: draft2.level === "deep" ? { status: "skipped", reason: TICKET_SKIPPED_REASON } : { status: "not-run" },
+    ticketAlignment: alignment(draft2, opts.ticket),
     warnings: [...targetWarnings, ...context.warnings]
   };
 }
@@ -16481,6 +16549,9 @@ function fenceLang(path) {
   const ext = name.slice(dot + 1).toLowerCase();
   return /^[a-z0-9]+$/.test(ext) ? ext : "";
 }
+function escapeText(text) {
+  return text.replace(/[\\`*_[\]<>|~]/g, "\\$&");
+}
 
 // src/core/review/render/words.ts
 function verdict(counts) {
@@ -16526,6 +16597,22 @@ function relatedText(r) {
   if (r.startLine === void 0 || r.endLine === void 0) return r.file;
   return `${r.file}:${r.startLine === r.endLine ? r.startLine : `${r.startLine}-${r.endLine}`}`;
 }
+var criteria = (n) => plural(n, "criterion", "criteria");
+var mismatchCount = (n) => n === 0 ? "no mismatches" : plural(n, "mismatch", "mismatches");
+function alignmentChatText(a) {
+  const n = a.mismatches.length;
+  const listed = n > 0 ? ", listed in the full review" : "";
+  return `Ticket ${escapeText(a.ticket.key)}: ${mismatchCount(n)} against ${criteria(a.compared.length)}${listed}.`;
+}
+function alignmentRowText(a) {
+  return `checked against ${a.ticket.key}: ${mismatchCount(a.mismatches.length)}, ${criteria(a.compared.length)}`;
+}
+function mismatchMeta(m) {
+  const parts = [];
+  if (m.criterion !== void 0) parts.push(`Criterion: "${m.criterion}"`);
+  if (m.location !== void 0) parts.push(`Location: ${locationText(m.location)}`);
+  return parts;
+}
 
 // src/core/review/render/chat.ts
 var CHAT_FINDINGS = 10;
@@ -16556,7 +16643,9 @@ function renderChat(review2, fullReview, htmlUrl) {
     footer.push(`Verification dropped ${plural(verification.dropped, "finding")}.`);
   }
   if (ticketAlignment.status === "skipped") {
-    footer.push(`Ticket alignment skipped: ${ticketAlignment.reason ?? "no reason given"}.`);
+    footer.push(`Ticket alignment skipped: ${ticketAlignment.reason}.`);
+  } else if (ticketAlignment.status === "checked") {
+    footer.push(alignmentChatText(ticketAlignment));
   }
   for (const w of warnings.slice(0, CHAT_WARNINGS)) footer.push(`Warning: ${w}`);
   if (warnings.length > CHAT_WARNINGS) {
@@ -16682,6 +16771,32 @@ function countBadges(counts) {
   );
   return badges.length > 0 ? badges.join(" ") : "no findings";
 }
+function alignmentSection(a) {
+  const { key, url, summary } = a.ticket;
+  const where = url === null ? "" : ` <code>${escapeHtml(url)}</code>`;
+  const out = [
+    "<h2>Ticket alignment</h2>",
+    `<p><strong>${escapeHtml(key)}</strong> ${escapeHtml(summary)}${where}</p>`,
+    "<p>Compared with:</p>",
+    "<ul>",
+    ...a.compared.map((c) => `<li>${escapeHtml(c)}</li>`),
+    "</ul>"
+  ];
+  if (a.mismatches.length === 0) return [...out, "<p>No mismatches found.</p>"];
+  for (const m of a.mismatches) {
+    out.push(
+      `<section id="${m.id}" class="finding mismatch ${m.kind}">`,
+      `<h3>${m.id} \xB7 ${m.kind} \xB7 ${inlineMarkdown(m.title)}</h3>`
+    );
+    const meta = [];
+    if (m.criterion !== void 0) meta.push(`Criterion: "${escapeHtml(m.criterion)}"`);
+    if (m.location !== void 0)
+      meta.push(`Location: ${inlineMarkdown(locationText(m.location))}`);
+    if (meta.length > 0) out.push(`<p class="meta">${meta.join(" \xB7 ")}</p>`);
+    out.push(blockMarkdown(m.detail), "</section>");
+  }
+  return out;
+}
 function finding(f) {
   const lang = fenceLang(f.location.file);
   const area = f.reviewer ? `${f.area} (reviewer)` : f.area;
@@ -16744,12 +16859,9 @@ function renderHtml(review2) {
     )
   ];
   if (ticketAlignment.status === "skipped") {
-    out.push(
-      tile(
-        "Ticket alignment",
-        escapeHtml(`skipped: ${ticketAlignment.reason ?? "no reason given"}`)
-      )
-    );
+    out.push(tile("Ticket alignment", escapeHtml(`skipped: ${ticketAlignment.reason}`)));
+  } else if (ticketAlignment.status === "checked") {
+    out.push(tile("Ticket alignment", escapeHtml(alignmentRowText(ticketAlignment))));
   }
   out.push(
     "</dl>",
@@ -16767,6 +16879,7 @@ function renderHtml(review2) {
     out.push("</ul>");
     for (const f of findings) out.push(...finding(f));
   }
+  if (ticketAlignment.status === "checked") out.push(...alignmentSection(ticketAlignment));
   if (coverage.notReviewed.length > 0) {
     out.push(
       "<h2>Not reviewed</h2>",
@@ -16867,6 +16980,35 @@ function finding2(f) {
   }
   return out;
 }
+var linkTarget = (url) => url.replace(
+  /[\s<>()]/g,
+  (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`
+);
+function alignmentSection2(a) {
+  const { key, url, summary } = a.ticket;
+  const name = url === null ? `**${escapeText(key)}**` : `**[${escapeText(key)}](${linkTarget(url)})**`;
+  const out = [
+    "## Ticket alignment",
+    "",
+    `${name} ${escapeText(summary)}`.trimEnd(),
+    "",
+    "Compared with:",
+    "",
+    ...a.compared.map((c) => `- ${escapeText(c)}`),
+    ""
+  ];
+  if (a.mismatches.length === 0) return [...out, "No mismatches found.", ""];
+  for (const m of a.mismatches) {
+    out.push(`### ${m.id} \xB7 ${m.kind} \xB7 ${m.title}`, "");
+    const meta = mismatchMeta({
+      ...m,
+      criterion: m.criterion === void 0 ? void 0 : escapeText(m.criterion)
+    });
+    if (meta.length > 0) out.push(meta.join(" \xB7 "), "");
+    out.push(m.detail, "");
+  }
+  return out;
+}
 function renderMarkdown(review2) {
   const { summary, findings, verification, coverage, ticketAlignment, warnings, context } = review2;
   const { target } = review2;
@@ -16885,9 +17027,9 @@ function renderMarkdown(review2) {
     `| Verification | ${verification.ran ? `${plural(verification.dropped, "finding")} dropped` : "not run"} |`
   ];
   if (ticketAlignment.status === "skipped") {
-    out.push(
-      `| Ticket alignment | ${cell(`skipped: ${ticketAlignment.reason ?? "no reason given"}`)} |`
-    );
+    out.push(`| Ticket alignment | ${cell(`skipped: ${ticketAlignment.reason}`)} |`);
+  } else if (ticketAlignment.status === "checked") {
+    out.push(`| Ticket alignment | ${cell(escapeText(alignmentRowText(ticketAlignment)))} |`);
   }
   out.push(
     `| Created | ${review2.createdAt} \xB7 TARS ${review2.tool.version} \xB7 schema ${review2.schemaVersion} |`,
@@ -16897,6 +17039,7 @@ function renderMarkdown(review2) {
     out.push("## Findings", "");
     for (const f of findings) out.push(...finding2(f));
   }
+  if (ticketAlignment.status === "checked") out.push(...alignmentSection2(ticketAlignment));
   if (coverage.notReviewed.length > 0) {
     out.push(...notReviewedSection(coverage.notReviewed, "Not reviewed"));
   }
@@ -17388,7 +17531,7 @@ var review_v1_default = {
   $id: "https://tars.invalid/schemas/review.v1.json",
   title: "TARS review",
   description: "A saved review: .tars/reviews/<timestamp>-<slug>.json.",
-  "x-schemaVersion": "1.2",
+  "x-schemaVersion": "1.3",
   type: "object",
   additionalProperties: false,
   required: [
@@ -17597,13 +17740,117 @@ var review_v1_default = {
       required: ["status"],
       properties: {
         status: {
-          description: "not-run at quick and standard; skipped at deep when no ticket is available.",
-          enum: ["not-run", "skipped"]
+          description: "not-run at quick and standard; at deep skipped when no ticket was read, else checked.",
+          enum: ["not-run", "skipped", "checked"]
         },
-        reason: { description: "Why it was skipped.", type: "string", minLength: 1 }
+        reason: {
+          description: "Why it was skipped.",
+          type: "string",
+          minLength: 1
+        },
+        ticket: {
+          description: "The ticket the change was compared with, from the ticket record.",
+          type: "object",
+          additionalProperties: false,
+          required: ["key", "url", "summary"],
+          properties: {
+            key: {
+              description: "The ticket key.",
+              type: "string",
+              minLength: 1,
+              maxLength: 50
+            },
+            url: {
+              description: "The link to the ticket, or null.",
+              type: ["string", "null"],
+              pattern: "^https?://"
+            },
+            summary: {
+              description: "The ticket's title, at most 300 characters.",
+              type: "string",
+              maxLength: 300
+            }
+          }
+        },
+        compared: {
+          description: "What the change was compared against: the ticket's acceptance criteria, or its requirements when it states none.",
+          type: "array",
+          minItems: 1,
+          maxItems: 10,
+          uniqueItems: true,
+          items: {
+            $ref: "#/$defs/comparedItem"
+          }
+        },
+        mismatches: {
+          description: "Where the change differs from the ticket; not findings, not counted in the summary.",
+          type: "array",
+          maxItems: 10,
+          items: {
+            $ref: "#/$defs/mismatch"
+          }
+        }
       },
-      if: { properties: { status: { const: "skipped" } }, required: ["status"] },
-      then: { properties: { reason: { type: "string" } }, required: ["reason"] }
+      allOf: [
+        {
+          if: {
+            properties: {
+              status: {
+                const: "skipped"
+              }
+            },
+            required: ["status"]
+          },
+          then: {
+            properties: {
+              reason: true
+            },
+            required: ["reason"]
+          }
+        },
+        {
+          if: {
+            properties: {
+              status: {
+                const: "checked"
+              }
+            },
+            required: ["status"]
+          },
+          then: {
+            properties: {
+              ticket: true,
+              compared: true,
+              mismatches: true
+            },
+            required: ["ticket", "compared", "mismatches"]
+          },
+          else: {
+            not: {
+              anyOf: [
+                {
+                  properties: {
+                    ticket: true
+                  },
+                  required: ["ticket"]
+                },
+                {
+                  properties: {
+                    compared: true
+                  },
+                  required: ["compared"]
+                },
+                {
+                  properties: {
+                    mismatches: true
+                  },
+                  required: ["mismatches"]
+                }
+              ]
+            }
+          }
+        }
+      ]
     },
     warnings: {
       description: "Warnings of the target and guidelines scripts, unchanged.",
@@ -17612,6 +17859,77 @@ var review_v1_default = {
     }
   },
   $defs: {
+    comparedItem: {
+      description: "One line: a criterion or requirement of the ticket, quoted or shortened.",
+      type: "string",
+      minLength: 1,
+      maxLength: 300,
+      pattern: "^[^\\r\\n]+$"
+    },
+    mismatchLocation: {
+      description: "A place in the new version of the project; lines together or not at all.",
+      type: "object",
+      additionalProperties: false,
+      required: ["file"],
+      properties: {
+        file: {
+          description: "Project-relative path; the file need not be changed by the target.",
+          $ref: "#/$defs/relPath"
+        },
+        startLine: {
+          description: "First line.",
+          type: "integer",
+          minimum: 1
+        },
+        endLine: {
+          description: "Last line, not before startLine.",
+          type: "integer",
+          minimum: 1
+        }
+      },
+      dependentRequired: {
+        startLine: ["endLine"],
+        endLine: ["startLine"]
+      }
+    },
+    mismatch: {
+      description: "A way the change differs from the ticket.",
+      type: "object",
+      additionalProperties: false,
+      required: ["id", "kind", "title", "detail"],
+      properties: {
+        id: {
+          description: "M1, M2, \u2026 in the order unmet, partial, beyond; numbered by the review script.",
+          type: "string",
+          pattern: "^M[1-9][0-9]*$"
+        },
+        kind: {
+          description: "unmet: an item of compared the change does not do; partial: it does part of it; beyond: the change does something the ticket does not ask for.",
+          enum: ["unmet", "partial", "beyond"]
+        },
+        title: {
+          description: "One line.",
+          type: "string",
+          minLength: 1,
+          maxLength: 120,
+          pattern: "^[^\\r\\n]+$"
+        },
+        detail: {
+          description: "Markdown: what differs and why it matters.",
+          type: "string",
+          minLength: 1,
+          maxLength: 1e3
+        },
+        criterion: {
+          description: "The compared item it is about, verbatim; required for unmet and partial, absent for beyond (checked by the review script).",
+          $ref: "#/$defs/comparedItem"
+        },
+        location: {
+          description: "Where in the change, when it has a place.",
+          $ref: "#/$defs/mismatchLocation"
+        }
+      }
+    },
     sha: {
       description: "A SHA-1 or SHA-256 commit or tree hash.",
       type: "string",
@@ -17849,7 +18167,7 @@ var review_draft_v1_default = {
   $id: "https://tars.invalid/schemas/review-draft.v1.json",
   title: "TARS review draft",
   description: "What the model writes to .tars/drafts/review.json; the review script builds the review from it.",
-  "x-schemaVersion": "1.1",
+  "x-schemaVersion": "1.2",
   type: "object",
   additionalProperties: false,
   required: ["level", "headline", "findings", "dropped"],
@@ -17900,9 +18218,168 @@ var review_draft_v1_default = {
           }
         }
       }
+    },
+    ticketAlignment: {
+      description: "Deep only: the ticket check. Absent means skipped, with the reason that ticket reading is not available yet. checked needs --ticket on the review script.",
+      type: "object",
+      additionalProperties: false,
+      required: ["status"],
+      properties: {
+        status: {
+          description: "skipped when the ticket could not be read, checked when the change was compared with it.",
+          enum: ["skipped", "checked"]
+        },
+        reason: {
+          description: "Why it was skipped: the ticket script's message.",
+          type: "string",
+          minLength: 1,
+          pattern: "^[^\\r\\n]+$"
+        },
+        compared: {
+          description: "What the change was compared against: the ticket's acceptance criteria, or its requirements when it states none.",
+          type: "array",
+          minItems: 1,
+          maxItems: 10,
+          uniqueItems: true,
+          items: {
+            $ref: "#/$defs/comparedItem"
+          }
+        },
+        mismatches: {
+          description: "Where the change differs from the ticket.",
+          type: "array",
+          maxItems: 10,
+          items: {
+            $ref: "#/$defs/mismatch"
+          }
+        }
+      },
+      allOf: [
+        {
+          if: {
+            properties: {
+              status: {
+                const: "skipped"
+              }
+            },
+            required: ["status"]
+          },
+          then: {
+            properties: {
+              reason: true
+            },
+            required: ["reason"],
+            not: {
+              anyOf: [
+                {
+                  properties: {
+                    compared: true
+                  },
+                  required: ["compared"]
+                },
+                {
+                  properties: {
+                    mismatches: true
+                  },
+                  required: ["mismatches"]
+                }
+              ]
+            }
+          }
+        },
+        {
+          if: {
+            properties: {
+              status: {
+                const: "checked"
+              }
+            },
+            required: ["status"]
+          },
+          then: {
+            properties: {
+              compared: true,
+              mismatches: true
+            },
+            required: ["compared", "mismatches"],
+            not: {
+              properties: {
+                reason: true
+              },
+              required: ["reason"]
+            }
+          }
+        }
+      ]
     }
   },
   $defs: {
+    comparedItem: {
+      description: "One line: a criterion or requirement of the ticket, quoted or shortened.",
+      type: "string",
+      minLength: 1,
+      maxLength: 300,
+      pattern: "^[^\\r\\n]+$"
+    },
+    mismatchLocation: {
+      description: "A place in the new version of the project; lines together or not at all.",
+      type: "object",
+      additionalProperties: false,
+      required: ["file"],
+      properties: {
+        file: {
+          description: "Project-relative path; the file need not be changed by the target.",
+          $ref: "#/$defs/relPath"
+        },
+        startLine: {
+          description: "First line.",
+          type: "integer",
+          minimum: 1
+        },
+        endLine: {
+          description: "Last line, not before startLine.",
+          type: "integer",
+          minimum: 1
+        }
+      },
+      dependentRequired: {
+        startLine: ["endLine"],
+        endLine: ["startLine"]
+      }
+    },
+    mismatch: {
+      description: "A way the change differs from the ticket. As the model writes it: the review mismatch without its id.",
+      type: "object",
+      additionalProperties: false,
+      required: ["kind", "title", "detail"],
+      properties: {
+        kind: {
+          description: "unmet: an item of compared the change does not do; partial: it does part of it; beyond: the change does something the ticket does not ask for.",
+          enum: ["unmet", "partial", "beyond"]
+        },
+        title: {
+          description: "One line.",
+          type: "string",
+          minLength: 1,
+          maxLength: 120,
+          pattern: "^[^\\r\\n]+$"
+        },
+        detail: {
+          description: "Markdown: what differs and why it matters.",
+          type: "string",
+          minLength: 1,
+          maxLength: 1e3
+        },
+        criterion: {
+          description: "The compared item it is about, verbatim; required for unmet and partial, absent for beyond (checked by the review script).",
+          $ref: "#/$defs/comparedItem"
+        },
+        location: {
+          description: "Where in the change, when it has a place.",
+          $ref: "#/$defs/mismatchLocation"
+        }
+      }
+    },
     relPath: {
       description: "Project-relative path with / separators, no leading / and no .. segment.",
       type: "string",
@@ -18118,6 +18595,118 @@ function targetOptions(values) {
   return { kind, range: values.range, base: values.base };
 }
 
+// src/core/tickets/validate.ts
+var import__4 = __toESM(require__(), 1);
+
+// schemas/ticket.v1.json
+var ticket_v1_default = {
+  $schema: "https://json-schema.org/draft/2020-12/schema",
+  $id: "https://tars.invalid/schemas/ticket.v1.json",
+  title: "TARS ticket record",
+  description: "A ticket as the ticket script read it: .tars/tickets/<timestamp>-<key>.json, and the record the script prints.",
+  "x-schemaVersion": "1.0",
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "schemaVersion",
+    "tool",
+    "key",
+    "url",
+    "fetchedAt",
+    "summary",
+    "issueType",
+    "status",
+    "labels",
+    "description",
+    "truncated"
+  ],
+  properties: {
+    schemaVersion: {
+      description: "Version of this schema; a reader of 1.x accepts any 1.x.",
+      type: "string",
+      pattern: "^1\\.[0-9]+$"
+    },
+    tool: {
+      description: "The TARS that wrote the record.",
+      type: "object",
+      additionalProperties: false,
+      required: ["name", "version"],
+      properties: {
+        name: {
+          description: "Always tars.",
+          const: "tars"
+        },
+        version: {
+          description: "TARS version, semver.",
+          type: "string",
+          pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+        }
+      }
+    },
+    key: {
+      description: "The ticket key, such as ABC-123.",
+      type: "string",
+      minLength: 1,
+      maxLength: 50
+    },
+    url: {
+      description: "The link to the ticket from tracker.baseUrl, or null without one.",
+      type: ["string", "null"],
+      pattern: "^https?://"
+    },
+    fetchedAt: {
+      description: "ISO 8601 time with seconds and a zone offset, when the ticket was read.",
+      type: "string",
+      pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    summary: {
+      description: "The ticket's title, one line, at most 300 characters; a longer one ends with an ellipsis.",
+      type: "string",
+      maxLength: 300
+    },
+    issueType: {
+      description: "The issue type name, or unknown.",
+      type: "string",
+      minLength: 1,
+      maxLength: 100
+    },
+    status: {
+      description: "The status name, or unknown.",
+      type: "string",
+      minLength: 1,
+      maxLength: 100
+    },
+    labels: {
+      description: "The ticket's labels, at most 20, each at most 60 characters, no repeats.",
+      type: "array",
+      maxItems: 20,
+      items: {
+        description: "One label.",
+        type: "string",
+        minLength: 1,
+        maxLength: 60
+      }
+    },
+    description: {
+      description: "The description as plain text, at most 6000 characters; a cut one ends with a bracketed ellipsis.",
+      type: "string",
+      maxLength: 6e3
+    },
+    truncated: {
+      description: "True when the description was cut to fit.",
+      type: "boolean"
+    }
+  }
+};
+
+// src/core/tickets/validate.ts
+var ajv4 = new import__4.Ajv2020({ strict: true, allErrors: true, verbose: true });
+ajv4.addKeyword({ keyword: "x-schemaVersion", schemaType: "string" });
+var record = ajv4.compile(ticket_v1_default);
+function validateTicketRecord(value) {
+  return record(value) ? [] : schemaProblems(record.errors ?? []);
+}
+
 // src/bin/review.ts
 function fail(message2, code3) {
   process.stderr.write(`review: ${message2}
@@ -18150,6 +18739,14 @@ async function main() {
     const found = await draftFile(root, values.draft);
     if ("error" in found) return fail(found.error, 2);
     const real = found.real;
+    let ticket;
+    if (values.ticket !== void 0) {
+      const given = await ticketFile(root, values.ticket);
+      if ("error" in given) return fail(`--ticket: ${given.error}`, 2);
+      const record2 = await readTicketRecord(given.real, values.ticket);
+      if (typeof record2 === "string") return fail(`--ticket: ${record2}`, 2);
+      ticket = { key: record2.key, url: record2.url, summary: record2.summary };
+    }
     const target = await resolveTarget({ root, ...chosen });
     const scope = reviewScope(target.files, ctx.config.review.ignore).notReviewed;
     const text = await readFile8(real, "utf8").catch((e) => e);
@@ -18179,6 +18776,9 @@ async function main() {
       process.stderr.write(formatProblems(problems, values.draft));
       return 1;
     }
+    if (draft2.ticketAlignment?.status === "checked" !== (ticket !== void 0)) {
+      return fail("--ticket and a checked ticketAlignment go together", 2);
+    }
     draft2 = { ...draft2, findings: await withOriginals(draft2.findings, source) };
     const review2 = buildReview({
       draft: draft2,
@@ -18190,7 +18790,8 @@ async function main() {
         warnings: ctx.warnings
       },
       version: "0.2.0",
-      now: /* @__PURE__ */ new Date()
+      now: /* @__PURE__ */ new Date(),
+      ticket
     });
     const bug = validateReview(review2)[0];
     if (bug) return fail(`internal error: ${bug.path}: ${bug.message}`, 2);
@@ -18235,5 +18836,19 @@ async function main() {
     throw e;
   }
 }
-var OPTIONS = { ...TARGET_ARG_OPTIONS, draft: { type: "string" } };
+var OPTIONS = {
+  ...TARGET_ARG_OPTIONS,
+  draft: { type: "string" },
+  ticket: { type: "string" }
+};
+async function readTicketRecord(real, given) {
+  let value;
+  try {
+    value = JSON.parse(await readFile8(real, "utf8"));
+  } catch (e) {
+    return `cannot read ${given}: ${e.message}`;
+  }
+  const bad = validateTicketRecord(value)[0];
+  return bad === void 0 ? value : `${given}: ${bad.path} ${bad.message}`;
+}
 process.exitCode = await main();
