@@ -379,6 +379,21 @@ embed them.
 
 Closed items, newest first.
 
+- **Slice 5 design questions (from 5.2).** Closed 2026-12-18, answers in
+  [architecture.md](guidelines/architecture.md) § Ticket reading:
+  - Where reading lives: a shared `tars-ticket` skill, so the bounds and the unavailable wording
+    live once.
+  - The saved record: written to `.tars/tickets/`, fetched fresh each run, never reused.
+  - The `cloudId`: `tracker.cloudId` in config, no lookup (`_edge/tenant_info` did not answer for
+    the author's site, E50).
+  - Other token sources: the credentials file only; an environment variable when CI needs one.
+  - Ticket alignment: a separate `mismatches` list, fields in 5.6.
+  - Keeping the model away from the file: the skill never reads it, the script never prints it;
+    a Claude Code deny rule helps, Junie has none, and code the model runs is not covered (E54,
+    E55).
+  - Also decided: no login script, the user creates the file by hand; the adapter is
+    `tracker/jira` behind a core `TicketReader`; comments are not read; 10 seconds, no retry.
+
 - **Claude Code prefers skills to commands (seen in 3.3).** Its plugin reference says commands
   "have been merged into skills" and to prefer `skills/` for new plugins; `commands/` still works.
   Junie documents commands (`description`, `allowPromptArgument`) and has no `argument-hint`, and a

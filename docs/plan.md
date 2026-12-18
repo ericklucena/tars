@@ -221,39 +221,23 @@ Decisions waiting on the user or on someone else.
 - **When the author's own dogfooding starts.** It waited for GitLab; with slice 3 local, reviews
   and MR description drafts are usable after 3.4. Recommendation: start the author's own use
   after 3.4 and keep the teammate pilot for after slice 6.
-- **Where ticket reading lives (slice 5).** Through a shared `tars-ticket` skill or inside each of
-  `tars-review` and `tars-mr-describe`? Recommended: a shared skill, so the bounds and the
-  unavailable wording live once.
-- **Is the ticket record kept between runs (slice 5)?** Recommended: saved with the fetch time and
-  reused for the same key within the run only, so a stale ticket never sits behind a review.
-- **The `cloudId` (slice 5).** A scoped token calls `api.atlassian.com/ex/jira/<cloudId>`, which is
-  how the author already reads Jira, and the site's `_edge/tenant_info` did not answer for the
-  author's site. Recommended: a `tracker.cloudId` key in the project config (not a secret) next to
-  `tracker.baseUrl`, no lookup. 5.1 (E50) confirmed the read and that the lookup cannot be relied
-  on; 5.2 specifies the key.
-- **Other token sources (slice 5).** The credentials file is the only source. Recommended: add an
-  environment variable for CI only when a CI use appears.
-- **Shape of ticket-alignment findings (slice 5).** Ordinary findings with a severity or a separate
-  list? Recommended: a separate `mismatches` list, since the rubric ranks code defects and an
-  unmet criterion is not one; settle in 5.2.
-- **Keeping the model away from the credentials file (slice 5).** The script never prints the
-  token and the skill never reads the file, but the agent has file tools. Recommended: document a
-  deny rule for the file, and check in 5.1 what Junie offers.
 
 ## Slice 5: Jira
 
 - [x] **5.1 Check the Jira REST read and the credentials handling (spec) (S).** With a real read-only scoped token (`read:jira-work`), confirm in a throwaway script: the `api.atlassian.com/ex/jira/<cloudId>` read of one issue, the size and shape of a reply (ADF description), and the errors for a bad token, a missing issue and a site the user cannot read. In Junie and Claude Code, confirm a script reads a file in the user's home folder and what a deny rule for it does. Recorded as E-entries in extension-format.md.
   > The token is read by a script from a credentials file; the `cloudId` comes from the user (`tracker.cloudId`), since `_edge/tenant_info` did not answer for the author's site (E50).
-  > A Claude Code `Read` deny rule stops the model's file tools and `cat`, not `node -e`; Junie has no deny, only `ask` (E54, E55). The credentials question stays open for 5.2.
+  > A Claude Code `Read` deny rule stops the model's file tools and `cat`, not `node -e`; Junie has no deny, only `ask` (E54, E55).
   > Not run: a ticket the user cannot browse, scope and expiry errors, unscoped tokens, ADF tables and code, interactive runs. Acceptance criteria were in no named field on the one ticket read.
-- [ ] **5.2 Specify ticket reading (spec) (S).** Agree and write into product.md (T3, R9, N3) and architecture.md: the credentials file (location, fields, permission check), what is read (summary, description, acceptance criteria) and its bounds, the ticket record's fields, the unavailable states (no ticket key, no credentials, rejected or expired token, not found, unreachable) and the wording each shows in reviews and MR descriptions.
-- [ ] **5.3 `jira-login` script (M).** Run by the user in their own terminal, never by the model: prompts for the site, email and token (hidden input), checks them with one read, and writes the credentials file with mode 0600. Unit tests with a fake Jira.
-- [ ] **5.4 Ticket record schema and ADF-to-text (M).** `schemas/ticket.v1.json` and a converter from Atlassian's document format to bounded plain text, with vectors.
-- [ ] **5.5 `ticket` script over a fake Jira (M).** Reads the credentials file (refusing one other users can read), takes the `cloudId` from `tracker.cloudId`, fetches the issue, writes the record under `.tars/` and prints only the record or the unavailable state. Never prints the token, not even in errors. Tested against a local fake HTTP server; bundle smoke.
-- [ ] **5.6 `tars-ticket` skill (S).** Runs the `ticket` script for the key from the `scope` script and reports the state agreed in 5.2. Works in Junie and Claude Code; asks nothing, never reads the credentials file, and writes only in `.tars/`.
-- [ ] **5.7 Ticket alignment in the review schema (M).** Bump `review` to the next `schemaVersion`: `ticketAlignment` gains `checked` (with what was compared) beside `not-run` and `skipped`. The `review` script, the chat, Markdown and HTML renderers and their vectors follow, and the guidelines note the bump.
-- [ ] **5.8 Check the change against the ticket at `deep` (M).** `tars-review` at `deep` runs `tars-ticket` and compares the change with the acceptance criteria (R9); when the ticket cannot be read it records `skipped` with the reason from 5.2.
-- [ ] **5.9 Use the ticket in MR descriptions (M).** A ticket read counts as knowing the reason (4.3), so the skill asks less, and the summary can link the ticket's title; an unread ticket behaves as today.
-- [ ] **5.10 Evaluate and release-check ticket reading (S).** Evaluation cases with a fixture ticket record, a checker for the `deep` alignment and the MR reason, and a manual release check against the real Jira Cloud site, added to testing.md.
+- [x] **5.2 Specify ticket reading (spec) (S).** Agree and write into product.md (T3, R9, N3) and architecture.md: the credentials file (location, fields, permission check) and the setup the user follows to create it by hand (no script), what is read (summary, description, acceptance criteria) and its bounds, the ticket record's fields, the unavailable states (no ticket key, no credentials, rejected or expired token, not found, unreachable) and the wording each shows in reviews and MR descriptions.
+  > Written as the design of slice 5 in architecture.md § Ticket reading, marked not built; nothing in it exists until 5.3 to 5.5 add it.
+  > No `jira-login` script: the user creates the credentials file by hand from a documented recipe, and the old 5.3 was removed.
+  > No `tracker.acceptanceField` and no comments are read; alignment problems go in a separate `mismatches` list (fields in 5.6).
+- [ ] **5.3 Ticket record schema and ADF-to-text (M).** `schemas/ticket.v1.json` and a converter from Atlassian's document format to bounded plain text, with vectors.
+- [ ] **5.4 `ticket` script over a fake Jira (M).** Reads the credentials file (refusing one other users can read), takes the `cloudId` from `tracker.cloudId`, fetches the issue, writes the record under `.tars/` and prints only the record or the unavailable state. Never prints the token, not even in errors. Tested against a local fake HTTP server; bundle smoke.
+- [ ] **5.5 `tars-ticket` skill (S).** Runs the `ticket` script for the key from the `scope` script and reports the state agreed in 5.2. Works in Junie and Claude Code; asks nothing, never reads the credentials file, and writes only in `.tars/`. The README gets the Jira setup (creating the credentials file, the deny rule) and `/tars` shows whether tickets can be read.
+- [ ] **5.6 Ticket alignment in the review schema (M).** Bump `review` to the next `schemaVersion`: `ticketAlignment` gains `checked` (with what was compared) beside `not-run` and `skipped`. The `review` script, the chat, Markdown and HTML renderers and their vectors follow, and the guidelines note the bump.
+- [ ] **5.7 Check the change against the ticket at `deep` (M).** `tars-review` at `deep` runs `tars-ticket` and compares the change with the acceptance criteria (R9); when the ticket cannot be read it records `skipped` with the reason from 5.2.
+- [ ] **5.8 Use the ticket in MR descriptions (M).** A ticket read counts as knowing the reason (4.3), so the skill asks less, and the summary can link the ticket's title; an unread ticket behaves as today.
+- [ ] **5.9 Evaluate and release-check ticket reading (S).** Evaluation cases with a fixture ticket record, a checker for the `deep` alignment and the MR reason, and a manual release check against the real Jira Cloud site, added to testing.md.
 
 ## Small changes

@@ -70,7 +70,8 @@ TARS is named after the robot in *Interstellar*, and talks like it.
 |---|---|
 | T1 | Extract the ticket key using `tracker.keyPattern`: from the start of the branch name or of one of its `/`-separated parts, then from commit subjects. |
 | T2 | Build the ticket link from `tracker.baseUrl`. |
-| T3 | Later. Read ticket summary, description and acceptance criteria through Atlassian's remote MCP server. Optional: commands work without it. |
+| T3 | Read the ticket's summary, description, status, type and labels from Jira Cloud's REST API through the `ticket` script, with a read-only scoped API token (`read:jira-work`) that the user stores in a credentials file. Optional: every command works without it. Design in [architecture.md](architecture.md#ticket-reading); built in slice 5. |
+| T4 | The model never receives the token. The user creates the credentials file themselves, following the documented setup; no skill reads, writes or prints it, and the `ticket` script never prints it. |
 
 ### Review (R)
 
@@ -84,7 +85,7 @@ TARS is named after the robot in *Interstellar*, and talks like it.
 | R6 | Renderers: `chat`, `md`, `html` (a file to open in a browser; TARS opens nothing), `gitlab` (summary note plus inline discussions; findings without a valid diff position go in the summary). |
 | R7 | Respect `review.ignore`. Large diffs are split by file or area. Anything not reviewed is listed in the output, never skipped silently. |
 | R8 | Posting to GitLab is idempotent: re-running on the same MR updates TARS's earlier comments instead of duplicating them. |
-| R9 | At `deep`, check the change against the ticket when T3 is available, otherwise record that the check was skipped. |
+| R9 | At `deep`, check the change against the ticket's acceptance criteria when the ticket was read (T3); otherwise record that the check was skipped and why. |
 | R10 | `/tars-fix <id>` fixes one finding of a saved review. It checks the finding against the code, shows the change and edits only after a yes (N2). It never commits, switches branch or changes the saved review. |
 
 ### Severities and confidence
@@ -152,7 +153,7 @@ these definitions.
 |---|---|
 | N1 | **Consistency.** Measured by the evaluation suite ([testing.md](testing.md)). Initial targets: the same blockers in at least 4 of 5 runs on the same input; `standard` finds at least 70% of seeded blockers and majors, `deep` at least 80%. Tuned after slice 2. |
 | N2 | **Safety.** TARS writes only inside `.tars/`. Writing anywhere else, or to GitLab or Jira, needs confirmation. |
-| N3 | **Secrets.** No tokens in config or output. Authentication belongs to `glab` and the Jira integration. |
+| N3 | **Secrets.** No tokens in config or output. Authentication belongs to `glab`, and to the Jira credentials file that only the `ticket` script reads. |
 | N4 | **Install.** Scripts ship pre-built. Nothing to install beyond Node, and `glab` for GitLab features. |
 | N5 | **Portability.** Works in Junie CLI. Works in Claude Code where formats overlap. Differences are documented. |
 | N6 | **Cost.** Rendering is done by scripts, not the model. `quick` stays cheap enough to run on every change. |

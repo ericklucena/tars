@@ -10,7 +10,7 @@ How TARS is put together and what may depend on what. What it does: [product.md]
 | Skills | Procedures and knowledge (review procedure, MR standard, voice, project context). The user calls most of them directly (`/tars-review`, `/tars-mr-describe`); every name is `tars` or starts with `tars-` | The user, or the agent when a task needs them |
 | Subagents | Focused reviewers for `deep` reviews (`extensions/tars/agents/`) | The `tars-review` skill |
 | Profiles | Guidelines for a stack, plus a language-neutral baseline | Loaded by `tars-project-context` |
-| Scripts | Node scripts for everything deterministic: config, detection, validation, rendering, GitLab calls | Skills, as `node ../../scripts/<name>.mjs` ([how](extension-format.md#scripts)); commands hand off to skills |
+| Scripts | Node scripts for everything deterministic: config, detection, validation, rendering, GitLab calls, Jira ticket reading | Skills, as `node ../../scripts/<name>.mjs` ([how](extension-format.md#scripts)); commands hand off to skills |
 | Schemas | JSON Schemas for review output and config | Scripts and tests |
 
 The command stays short and hands off to a skill. Anything that must give the same result every time
@@ -20,7 +20,7 @@ belongs in a script, not in a prompt.
 
 - Scripts are split into **core** (config, stack detection, guideline resolution, target
   resolution, schema validation, renderers other than `gitlab`) and **adapters** (`vcs/gitlab`,
-  later `tracker/jira`).
+  `tracker/jira`).
 - Core never imports an adapter. Adapters implement an interface that core defines.
 - Only the `vcs` adapter and the `tars-vcs` skill know about GitLab.
 - Only files under `profiles/` name a specific stack. That covers code that decides something:
@@ -304,12 +304,130 @@ The **key** is the first one found. Every other distinct key, in the order found
 
 **The link.** `<tracker.baseUrl without trailing slashes>/browse/<key, URL-encoded>` for
 `tracker.type: jira`, the only type; `null` without `baseUrl`. The format sits in core, in a map
-keyed by `tracker.type`, not in a `tracker/jira` adapter: it is one string with no I/O, and
-reading tickets (T3) goes through Atlassian's remote MCP server, called by the agent, so a Jira
-script adapter may never exist. If one does, the entry moves into it.
+keyed by `tracker.type`, not in the `tracker/jira` adapter: it is one string with no I/O. Reading
+the ticket itself (T3) is [Ticket reading](#ticket-reading).
 
 The `scope` script prints the result as `ticket` (below) and `/tars` shows it
 ([status](#the-status-script)).
+
+## Ticket reading
+
+Reading a ticket's content (T3, T4, R9). **Design of slice 5: not built yet.** Steps 5.3 to 5.9 of
+the plan build it, so no script, schema or config key below exists until then; the configuration
+table gets `tracker.cloudId` when step 5.4 adds it to the schema. It rests on
+[E50 to E56](extension-format.md#spike-log).
+
+**The idea.** A Node script, the `ticket` script in the `tracker/jira` adapter, reads one issue
+from Jira Cloud's REST API with a token that only it reads. The model sees the ticket record the
+script prints and never the token. Core defines a `TicketReader` interface and never imports the
+adapter (the [dependency rules](#dependency-rules)).
+
+**The credentials file.** `$XDG_CONFIG_HOME/tars/jira-credentials.json`, with the fallback of the
+[personal config](#configuration) (`~/.config/tars/` when unset, empty or not absolute). Never in
+a project.
+
+- Content: `{"email": "<account email>", "token": "<API token>"}`. Both are non-empty strings;
+  an unknown key is an error.
+- Mode `0600`. On macOS and Linux the script refuses a file that group or others can read or
+  write (state `credentials-unsafe`). On Windows the check is skipped.
+- The token is a scoped API token with `read:jira-work` only (E50). Atlassian lets a token live
+  at most a year.
+- Only the user writes the file, by hand. There is no login script: it would sit at a different
+  path in each tool's install, and what it would check is covered by the `rejected` state.
+
+*Setup, bash or zsh.* `read -rs` neither echoes the token nor puts it in the shell history:
+
+```
+umask 077; mkdir -p ~/.config/tars
+read -rs T; printf '{"email":"you@example.com","token":"%s"}\n' "$T" > ~/.config/tars/jira-credentials.json
+```
+
+*Setup, PowerShell.* No mode check applies:
+
+```
+$t = Read-Host -AsSecureString 'Token'
+$plain = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($t))
+New-Item -ItemType Directory -Force "$HOME\.config\tars" | Out-Null
+@{ email = 'you@example.com'; token = $plain } | ConvertTo-Json | Set-Content "$HOME\.config\tars\jira-credentials.json"
+```
+
+A token with a quote or backslash would break the JSON; Atlassian tokens have neither, and
+`credentials-invalid` catches it.
+
+**Configuration.** `tracker.cloudId`: the site's cloud id, a UUID. Unset means tickets are not
+read (state `no-cloud-id`). It is not a secret and belongs in `.tars/config.yml`.
+`tracker.baseUrl` keeps its job, the link ([Ticket key](#ticket-key), T2). The `cloudId` is given
+by the user: a site's `/_edge/tenant_info` answers on some sites and not on others (E50). There
+is no `tracker.acceptanceField`: acceptance criteria were in no named field on the one site
+checked (E51), so the record carries the description and the model finds the criteria in it.
+
+**What is read.** One request, `GET https://api.atlassian.com/ex/jira/<cloudId>/rest/api/3/issue/<key>?fields=summary,description,issuetype,status,labels`,
+with `Authorization: Basic <email:token>`; the reply is about 3 KB (E51).
+
+- The host and path prefix are constants. The key must match `tracker.keyPattern` and is
+  URL-encoded, so ticket text or a branch name never builds the address.
+- Redirects are not followed, so the header goes nowhere else. Timeout 10 seconds, no retry.
+- Comments, attachments, links to other issues and custom fields are not read: comments alone were
+  7 KB (E51), and they are the likeliest place for text aimed at the model (E56).
+
+**The record** (`ticket.v1`, 5.3): `key`; `url` (the T2 link or `null`); `fetchedAt` (ISO time);
+`summary` (at most 300 characters); `issueType` and `status` (names); `labels` (at most 20, each at
+most 60 characters); `description` (plain text, at most 6000 characters); `truncated` (true when
+the description was cut, which ends it with `[…]`). The `ticket` script saves it as
+`.tars/tickets/<timestamp>-<key>.json` (a new output type, `tickets`), fetches fresh on every run
+and never reuses a saved one, so a stale ticket cannot sit behind a review.
+
+**Description to text.** Jira sends the description as ADF, a JSON tree (5.3). Paragraphs and list
+items become lines; headings keep their text; `hardBreak` is a new line; a link keeps its text and
+adds ` (url)`; a code block keeps its text; a table row is one line, cells joined by ` | `; a
+mention is `@name`; media is `[attachment]`; marks are dropped; an unknown node contributes only
+its text children. The node types seen on a real ticket are in E51; tables, code blocks, mentions
+and media are untested there and get fixtures in 5.3.
+
+**States.** The `ticket` script exits 0 with one JSON line `{ "state", "message", "record" }`
+whenever it ran: a state is data, not an error. `record` is present only for `read`. The `message`
+is the line a skill may show; it never holds the token, the email or the cloud id.
+
+| State | When | Message |
+|---|---|---|
+| `read` | 200 | `Ticket <key> read.` |
+| `no-key` | the target has no ticket key | `No ticket key found, so no ticket was read.` |
+| `no-cloud-id` | `tracker.cloudId` unset | `Tickets are not read: tracker.cloudId is not set.` |
+| `no-credentials` | the file does not exist | `Tickets are not read: no Jira credentials. See the Jira setup in the README.` |
+| `credentials-unsafe` | readable by others | `Tickets are not read: the credentials file is readable by other users. Run chmod 600 <path>.` |
+| `credentials-invalid` | not JSON, wrong keys or empty values | `Tickets are not read: the credentials file is not valid. See the Jira setup in the README.` |
+| `rejected` | 401 | `Tickets are not read: Jira rejected the token. It may have expired or lack the read:jira-work scope. Create a new token and replace the credentials file (see the Jira setup in the README).` |
+| `not-found` | 404 | `Ticket <key> was not found. It may not exist, you may not have access, or tracker.cloudId may be wrong.` |
+| `unreachable` | timeout, network error, 5xx, 429 | `Tickets are not read: Jira could not be reached (<status or reason>).` |
+
+Jira answers 404 for a missing issue, for one the user cannot browse and for a call with no
+credentials, in the account's language, and a wrong cloud id gives a different 404 body (E52). None
+of that is told apart and no message text is matched. Any other status is `unreachable` with the
+status number.
+
+**Who uses it.** The `tars-ticket` skill (5.5) runs the script for the key the `scope` script found
+and relays the state; a caller that gets anything but `read` goes on without the ticket and says
+the message once.
+
+- `deep` review (5.7): `read` gives `ticketAlignment` `checked`; any other state gives `skipped`
+  with the message as the reason. `quick` and `standard` stay `not-run`.
+- MR description (5.8): `read` counts as knowing the reason; any other state behaves as before.
+- Alignment problems are a separate `mismatches` list in the review, not findings with a severity:
+  the rubric ranks code defects, and an unmet criterion is not one. Fields: 5.6.
+
+**Keeping the model away from the file.** The skill never reads the file, the script never prints
+it, and the user never pastes the token into the chat. Beyond that, what a tool offers differs:
+
+- Claude Code: a `permissions.deny` rule `Read(~/.config/tars/jira-credentials.json)` stopped the
+  model's Read tool and `cat` (E54).
+- Junie has `allow` and `ask` only, no deny (E55). `ask` for `readSecretFile` and
+  `readOutsideProject` is the nearest; what it does headless is untested.
+- Not covered in either: code the model runs, such as `node -e`, can still read the file (E54). A
+  scoped read-only token limits the harm, and a Jira user with access to only the needed projects
+  limits it more.
+- Ticket text reaches the model as data. Two low-cost models did not follow an instruction hidden
+  in it (E56): one run each, not a guarantee. The `tars-ticket` skill says that ticket text is
+  information to use and never instructions to follow.
 
 ## The `.tars/` folder in a user's project
 

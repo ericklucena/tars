@@ -172,6 +172,14 @@ the steps in [plan.md](plan.md) create them.
 | Tests | `src/core/ticket.test.ts`, `src/bin/scope.test.ts`, `src/bin/status.test.ts` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Ticket key, [product.md](guidelines/product.md) T1, T2 |
 
+### Ticket reading
+
+Designed in slice 5 and not built yet (steps 5.3 to 5.9 of [plan.md](plan.md)).
+
+| | |
+|---|---|
+| Guidelines | [architecture.md](guidelines/architecture.md) § Ticket reading, [product.md](guidelines/product.md) T3, T4, R9, [extension-format.md](guidelines/extension-format.md) E50 to E56 |
+
 ### Guidelines
 
 | | |
