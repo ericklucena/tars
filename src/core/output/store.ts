@@ -11,6 +11,7 @@ export const OUTPUT_TYPES = [
   "explain",
   "onboarding",
   "brainstorm",
+  "tickets",
 ] as const;
 export type OutputType = (typeof OUTPUT_TYPES)[number];
 

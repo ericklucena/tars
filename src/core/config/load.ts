@@ -26,11 +26,16 @@ export type LoadResult =
     }
   | { ok: false; problems: ConfigProblem[] };
 
-/** `$XDG_CONFIG_HOME/tars/config.yml`; a missing, empty or relative variable is ignored. */
-export function personalConfigPath(env: NodeJS.ProcessEnv, home: string): string {
+/** `$XDG_CONFIG_HOME/tars`; a missing, empty or relative variable is ignored. */
+export function tarsConfigDir(env: NodeJS.ProcessEnv, home: string): string {
   const xdg = env.XDG_CONFIG_HOME;
   const base = xdg && isAbsolute(xdg) ? xdg : join(home, ".config");
-  return join(base, "tars", "config.yml");
+  return join(base, "tars");
+}
+
+/** `$XDG_CONFIG_HOME/tars/config.yml`. */
+export function personalConfigPath(env: NodeJS.ProcessEnv, home: string): string {
+  return join(tarsConfigDir(env, home), "config.yml");
 }
 
 async function isDir(path: string): Promise<boolean> {

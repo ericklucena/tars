@@ -129,6 +129,18 @@ async function rejects(call: () => Promise<unknown>, message: RegExp) {
   await assert.rejects(call, (e) => e instanceof OutputError && message.test(e.message));
 }
 
+test("tickets is an output folder", async () => {
+  const root = temp();
+  const r = await writeOutput({
+    root,
+    type: "tickets",
+    label: "ABC-123",
+    files: JSON_FILE,
+    now: NOW,
+  });
+  assert.equal(r.base, `.tars/tickets/${STAMP}-abc-123`);
+});
+
 test("bad input is refused and nothing is created", async () => {
   const root = temp();
   const ok = [{ ext: "json", content: "" }];

@@ -11,6 +11,7 @@ evaluation suite. CI runs on Linux only; there are no macOS runners.
 | Unit | Config merge and validation (C3), stack detection on fixture folders (C1), guideline layer order (C2), ticket key extraction (T1), target resolution on temporary git repos that ignore the developer's git configuration (C6), every evaluation case built and checked against what it expects (reviews and MR descriptions) | `node:test`, next to the code |
 | Renderer snapshots | A fixed review JSON rendered to chat, Markdown, HTML and GitLab payloads must match the saved expected output (R6) | test vectors, see below |
 | GitLab adapter | A fake `glab` first on `PATH` records calls and returns canned responses: confirmation (V3), payloads, no duplicate re-posting (R8) | no real GitLab |
+| Fake Jira | The Jira client runs against a local `node:http` server: request path and headers, each status, a redirect that is not followed, a timeout, a dropped connection, a reply that is not JSON; the token is in no outcome (T3, T4). The built `ticket` script has no way to point at it, so its smoke covers the states before the request | no real Jira |
 | Bundle smoke | Each built script runs on Node 24 against the fixture projects in `evals/repos/` | |
 
 ## CI

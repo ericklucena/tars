@@ -15225,10 +15225,13 @@ function readYaml(text) {
 // src/core/config/load.ts
 var ConfigReadError = class extends Error {
 };
-function personalConfigPath(env, home) {
+function tarsConfigDir(env, home) {
   const xdg = env.XDG_CONFIG_HOME;
   const base = xdg && isAbsolute(xdg) ? xdg : join(home, ".config");
-  return join(base, "tars", "config.yml");
+  return join(base, "tars");
+}
+function personalConfigPath(env, home) {
+  return join(tarsConfigDir(env, home), "config.yml");
 }
 async function isDir(path) {
   return (await stat(path).catch(() => null))?.isDirectory() ?? false;
@@ -18557,7 +18560,8 @@ var OUTPUT_TYPES = [
   "diagrams",
   "explain",
   "onboarding",
-  "brainstorm"
+  "brainstorm",
+  "tickets"
 ];
 var OutputError = class extends Error {
 };

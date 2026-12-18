@@ -312,11 +312,11 @@ The `scope` script prints the result as `ticket` (below) and `/tars` shows it
 
 ## Ticket reading
 
-Reading a ticket's content (T3, T4, R9). **Slice 5, built in parts.** Built (5.3): the record, its
-schema and bounds (`src/core/tickets/`) and the ADF converter (`src/tracker/jira/adf.ts`). Not built:
-the `ticket` script, the credentials check, `tracker.cloudId`, the skill and the callers (5.4 to
-5.8), so the states, the setup and the callers below are still the design; the configuration table
-gets `tracker.cloudId` when step 5.4 adds it to the schema. It rests on
+Reading a ticket's content (T3, T4, R9). **Slice 5, built in parts.** Built: the record, its
+schema and bounds (`src/core/tickets/`) and the ADF converter (`src/tracker/jira/adf.ts`) in 5.3;
+the `ticket` script, the credentials check and the Jira client in 5.4
+(see **The `ticket` script** below). Not built: the skill and the callers (5.5 to 5.8), so
+the setup and the callers below are still the design. It rests on
 [E50 to E56](extension-format.md#spike-log).
 
 **The idea.** A Node script, the `ticket` script in the `tracker/jira` adapter, reads one issue
@@ -328,8 +328,11 @@ adapter (the [dependency rules](#dependency-rules)).
 [personal config](#configuration) (`~/.config/tars/` when unset, empty or not absolute). Never in
 a project.
 
-- Content: `{"email": "<account email>", "token": "<API token>"}`. Both are non-empty strings;
-  an unknown key is an error.
+- Content: `{"email": "<account email>", "token": "<API token>", "cloudId": "<site cloud id>"}`.
+  `email` and `token` are non-empty strings and `cloudId` is a UUID; a missing key, another
+  value type or an unknown key is an error (`credentials-invalid`). The cloud id is not a secret;
+  it sits with the token it goes with, so each user sets up one file and the project config holds
+  nothing about it.
 - Mode `0600`. On macOS and Linux the script refuses a file that group or others can read or
   write (state `credentials-unsafe`). On Windows the check is skipped.
 - The token is a scoped API token with `read:jira-work` only (E50). Atlassian lets a token live
@@ -341,7 +344,7 @@ a project.
 
 ```
 umask 077; mkdir -p ~/.config/tars
-read -rs T; printf '{"email":"you@example.com","token":"%s"}\n' "$T" > ~/.config/tars/jira-credentials.json
+read -rs T; printf '{"email":"you@example.com","token":"%s","cloudId":"<site cloud id>"}\n' "$T" > ~/.config/tars/jira-credentials.json
 ```
 
 *Setup, PowerShell.* No mode check applies:
@@ -350,18 +353,17 @@ read -rs T; printf '{"email":"you@example.com","token":"%s"}\n' "$T" > ~/.config
 $t = Read-Host -AsSecureString 'Token'
 $plain = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($t))
 New-Item -ItemType Directory -Force "$HOME\.config\tars" | Out-Null
-@{ email = 'you@example.com'; token = $plain } | ConvertTo-Json | Set-Content "$HOME\.config\tars\jira-credentials.json"
+@{ email = 'you@example.com'; token = $plain; cloudId = '<site cloud id>' } | ConvertTo-Json | Set-Content "$HOME\.config\tars\jira-credentials.json"
 ```
 
 A token with a quote or backslash would break the JSON; Atlassian tokens have neither, and
 `credentials-invalid` catches it.
 
-**Configuration.** `tracker.cloudId`: the site's cloud id, a UUID. Unset means tickets are not
-read (state `no-cloud-id`). It is not a secret and belongs in `.tars/config.yml`.
-`tracker.baseUrl` keeps its job, the link ([Ticket key](#ticket-key), T2). The `cloudId` is given
-by the user: a site's `/_edge/tenant_info` answers on some sites and not on others (E50). There
-is no `tracker.acceptanceField`: acceptance criteria were in no named field on the one site
-checked (E51), so the record carries the description and the model finds the criteria in it.
+**Configuration.** None of its own. The site's cloud id, a UUID, is the `cloudId` of the credentials
+file, given by the user: a site's `/_edge/tenant_info` answers on some sites and not on others
+(E50). `tracker.baseUrl` keeps its job, the link ([Ticket key](#ticket-key), T2). There is no
+`tracker.acceptanceField`: acceptance criteria were in no named field on the one site checked
+(E51), so the record carries the description and the model finds the criteria in it.
 
 **What is read.** One request, `GET https://api.atlassian.com/ex/jira/<cloudId>/rest/api/3/issue/<key>?fields=summary,description,issuetype,status,labels`,
 with `Authorization: Basic <email:token>`; the reply is about 3 KB (E51).
@@ -395,7 +397,7 @@ and so do zero-width characters (U+200B to U+200D, U+2060, U+FEFF) and bidirecti
 ends become `\n`, trailing spaces go, three or more newlines become two, and the text is trimmed.
 `buildTicketRecord` builds the record from plain strings the script extracts, validates it, and
 throws when it is not valid: that is a bug in the script. The `ticket` script saves it as
-`.tars/tickets/<timestamp>-<key>.json` (a new output type, `tickets`, added in 5.4), fetches fresh
+`.tars/tickets/<timestamp>-<key>.json` (the `tickets` output type, 5.4), fetches fresh
 on every run and never reuses a saved one, so a stale ticket cannot sit behind a review.
 
 **Description to text** (`adfToText`, `src/tracker/jira/adf.ts`, 5.3). Jira sends the description
@@ -434,18 +436,40 @@ is the line a skill may show; it never holds the token, the email or the cloud i
 |---|---|---|
 | `read` | 200 | `Ticket <key> read.` |
 | `no-key` | the target has no ticket key | `No ticket key found, so no ticket was read.` |
-| `no-cloud-id` | `tracker.cloudId` unset | `Tickets are not read: tracker.cloudId is not set.` |
 | `no-credentials` | the file does not exist | `Tickets are not read: no Jira credentials. See the Jira setup in the README.` |
 | `credentials-unsafe` | readable by others | `Tickets are not read: the credentials file is readable by other users. Run chmod 600 <path>.` |
-| `credentials-invalid` | not JSON, wrong keys or empty values | `Tickets are not read: the credentials file is not valid. See the Jira setup in the README.` |
+| `credentials-invalid` | not JSON, wrong keys, empty values or a `cloudId` that is not a UUID | `Tickets are not read: the credentials file is not valid. See the Jira setup in the README.` |
 | `rejected` | 401 | `Tickets are not read: Jira rejected the token. It may have expired or lack the read:jira-work scope. Create a new token and replace the credentials file (see the Jira setup in the README).` |
-| `not-found` | 404 | `Ticket <key> was not found. It may not exist, you may not have access, or tracker.cloudId may be wrong.` |
+| `not-found` | 404 | `Ticket <key> was not found. It may not exist, you may not have access, or the cloudId in the credentials file may be wrong.` |
 | `unreachable` | timeout, network error, 5xx, 429 | `Tickets are not read: Jira could not be reached (<status or reason>).` |
 
 Jira answers 404 for a missing issue, for one the user cannot browse and for a call with no
 credentials, in the account's language, and a wrong cloud id gives a different 404 body (E52). None
 of that is told apart and no message text is matched. Any other status is `unreachable` with the
 status number.
+
+**The `ticket` script** (`src/bin/ticket.ts`, 5.4). `node ticket.mjs [--key <KEY>] [--project <dir>]`.
+The skill passes the key the `scope` script found; without `--key` the state is `no-key`.
+
+- **Output.** One JSON line on stdout, `{ "state", "message", "record" }`, exit 0 whenever the
+  script ran. A record that is printed was saved first (`readAndSave`, `src/core/tickets/read.ts`).
+- **Exit codes.** 1: invalid config (the problems on stderr, as `scope` prints them), or the record
+  could not be written (`ticket: cannot write …`, nothing on stdout). 2: a usage error (an unknown
+  option, `--project` not a folder, unreadable config, or a `--key` that does not match
+  `tracker.keyPattern` as a whole, `ticket: not a ticket key: <KEY>`).
+- **Order.** No key, then the credentials file, then the request. Nothing is
+  written before the request succeeds.
+- **`unreachable`** names an HTTP status (`HTTP 503`, `HTTP 429`, `HTTP 302`), `timed out`,
+  `network error` or `unexpected reply` (a 200 that is not a JSON object), never an error's own
+  text. A 200 with missing fields is still `read`: no summary is empty, no type or status is
+  `unknown`, labels that are not a list are none, a description that is not ADF or text is empty.
+- **No override of the address.** The host is fixed in `src/tracker/jira/client.ts`; no flag or
+  environment variable changes it, so the token cannot be sent elsewhere. The client takes
+  `apiBase`, a timeout and `fetch` as parameters for the tests, which run it against a local HTTP
+  server. The built script's smoke test therefore covers only the states before the request.
+- **Parts.** Core: `TicketReader`, the states and their messages (`src/core/tickets/reader.ts`),
+  `readAndSave`. Adapter: `readCredentials` (`credentials.ts`) and `createJiraReader`
+  (`client.ts`) in `src/tracker/jira/`.
 
 **Who uses it.** The `tars-ticket` skill (5.5) runs the script for the key the `scope` script found
 and relays the state; a caller that gets anything but `read` goes on without the ticket and says
@@ -494,7 +518,7 @@ it, and the user never pastes the token into the chat. Beyond that, what a tool 
 script of its own). It writes `<root>/.tars/<type>/<timestamp>-<slug>.<ext>`, where `<root>` is
 the [project root](#configuration).
 
-- **Type** comes from a fixed list in code (`reviews`, `mr`, `test-gaps`, `diagrams`, `explain`, `onboarding`, `brainstorm` so far); another value is an error.
+- **Type** comes from a fixed list in code (`reviews`, `mr`, `test-gaps`, `diagrams`, `explain`, `onboarding`, `brainstorm`, `tickets` so far); another value is an error.
 - **Timestamp** is the machine's local time to the second, with no zone:
   `2026-12-10T14-30-05`. It has no `:`, which not every system allows in a file name. Names sort
   by time except where daylight saving repeats an hour; a name clash is handled as below.
