@@ -232,7 +232,10 @@ Decisions waiting on the user or on someone else.
   > Written as the design of slice 5 in architecture.md § Ticket reading, marked not built; nothing in it exists until 5.3 to 5.5 add it.
   > No `jira-login` script: the user creates the credentials file by hand from a documented recipe, and the old 5.3 was removed.
   > No `tracker.acceptanceField` and no comments are read; alignment problems go in a separate `mismatches` list (fields in 5.6).
-- [ ] **5.3 Ticket record schema and ADF-to-text (M).** `schemas/ticket.v1.json` and a converter from Atlassian's document format to bounded plain text, with vectors.
+- [x] **5.3 Ticket record schema and ADF-to-text (M).** `schemas/ticket.v1.json` and a converter from Atlassian's document format to bounded plain text, with vectors.
+  > The record carries `schemaVersion` and `tool` like every saved file; bounds count code points and the description marker counts inside the 6000.
+  > Hidden characters (zero-width, bidirectional) are dropped from all ticket text; the ADF converter lives in the `tracker/jira` adapter, the bounds in core.
+  > Nothing is wired yet: the script, `tracker.cloudId` and the `tickets` output type are 5.4.
 - [ ] **5.4 `ticket` script over a fake Jira (M).** Reads the credentials file (refusing one other users can read), takes the `cloudId` from `tracker.cloudId`, fetches the issue, writes the record under `.tars/` and prints only the record or the unavailable state. Never prints the token, not even in errors. Tested against a local fake HTTP server; bundle smoke.
 - [ ] **5.5 `tars-ticket` skill (S).** Runs the `ticket` script for the key from the `scope` script and reports the state agreed in 5.2. Works in Junie and Claude Code; asks nothing, never reads the credentials file, and writes only in `.tars/`. The README gets the Jira setup (creating the credentials file, the deny rule) and `/tars` shows whether tickets can be read.
 - [ ] **5.6 Ticket alignment in the review schema (M).** Bump `review` to the next `schemaVersion`: `ticketAlignment` gains `checked` (with what was compared) beside `not-run` and `skipped`. The `review` script, the chat, Markdown and HTML renderers and their vectors follow, and the guidelines note the bump.

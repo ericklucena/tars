@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1.0",
+  "tool": {
+    "name": "tars",
+    "version": "0.2.0"
+  },
+  "key": "ABC-123",
+  "url": "https://example.invalid/browse/ABC-123",
+  "fetchedAt": "2026-12-18T10:30:00+01:00",
+  "summary": "Add discount code at checkout",
+  "issueType": "Story",
+  "status": "In Progress",
+  "labels": ["checkout", "pricing"],
+  "description": "Users can enter a discount code at checkout.\n\n- Code is validated\n- Invalid code shows an error",
+  "truncated": false
+}

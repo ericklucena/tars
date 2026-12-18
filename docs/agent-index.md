@@ -174,10 +174,13 @@ the steps in [plan.md](plan.md) create them.
 
 ### Ticket reading
 
-Designed in slice 5 and not built yet (steps 5.3 to 5.9 of [plan.md](plan.md)).
+The record and the ADF converter are built (5.3); the `ticket` script, skill and callers are not (5.4 to 5.8 of [plan.md](plan.md)).
 
 | | |
 |---|---|
+| Schemas | `schemas/ticket.v1.json` |
+| Code | `src/core/tickets/types.ts`, `src/core/tickets/text.ts`, `src/core/tickets/record.ts`, `src/core/tickets/validate.ts`, `src/tracker/jira/adf.ts` |
+| Tests and vectors | `src/core/tickets/*.test.ts`, `src/core/tickets/vectors/`, `src/tracker/jira/adf.test.ts`, `src/tracker/jira/vectors/` |
 | Guidelines | [architecture.md](guidelines/architecture.md) § Ticket reading, [product.md](guidelines/product.md) T3, T4, R9, [extension-format.md](guidelines/extension-format.md) E50 to E56 |
 
 ### Guidelines

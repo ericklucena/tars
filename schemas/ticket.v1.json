@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tars.invalid/schemas/ticket.v1.json",
+  "title": "TARS ticket record",
+  "description": "A ticket as the ticket script read it: .tars/tickets/<timestamp>-<key>.json, and the record the script prints.",
+  "x-schemaVersion": "1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tool",
+    "key",
+    "url",
+    "fetchedAt",
+    "summary",
+    "issueType",
+    "status",
+    "labels",
+    "description",
+    "truncated"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "description": "Version of this schema; a reader of 1.x accepts any 1.x.",
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "tool": {
+      "description": "The TARS that wrote the record.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": {
+          "description": "Always tars.",
+          "const": "tars"
+        },
+        "version": {
+          "description": "TARS version, semver.",
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+        }
+      }
+    },
+    "key": {
+      "description": "The ticket key, such as ABC-123.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50
+    },
+    "url": {
+      "description": "The link to the ticket from tracker.baseUrl, or null without one.",
+      "type": ["string", "null"],
+      "pattern": "^https?://"
+    },
+    "fetchedAt": {
+      "description": "ISO 8601 time with seconds and a zone offset, when the ticket was read.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "summary": {
+      "description": "The ticket's title, one line, at most 300 characters; a longer one ends with an ellipsis.",
+      "type": "string",
+      "maxLength": 300
+    },
+    "issueType": {
+      "description": "The issue type name, or unknown.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "status": {
+      "description": "The status name, or unknown.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "labels": {
+      "description": "The ticket's labels, at most 20, each at most 60 characters, no repeats.",
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "description": "One label.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60
+      }
+    },
+    "description": {
+      "description": "The description as plain text, at most 6000 characters; a cut one ends with a bracketed ellipsis.",
+      "type": "string",
+      "maxLength": 6000
+    },
+    "truncated": {
+      "description": "True when the description was cut to fit.",
+      "type": "boolean"
+    }
+  }
+}

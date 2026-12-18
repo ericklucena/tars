@@ -312,9 +312,11 @@ The `scope` script prints the result as `ticket` (below) and `/tars` shows it
 
 ## Ticket reading
 
-Reading a ticket's content (T3, T4, R9). **Design of slice 5: not built yet.** Steps 5.3 to 5.9 of
-the plan build it, so no script, schema or config key below exists until then; the configuration
-table gets `tracker.cloudId` when step 5.4 adds it to the schema. It rests on
+Reading a ticket's content (T3, T4, R9). **Slice 5, built in parts.** Built (5.3): the record, its
+schema and bounds (`src/core/tickets/`) and the ADF converter (`src/tracker/jira/adf.ts`). Not built:
+the `ticket` script, the credentials check, `tracker.cloudId`, the skill and the callers (5.4 to
+5.8), so the states, the setup and the callers below are still the design; the configuration table
+gets `tracker.cloudId` when step 5.4 adds it to the schema. It rests on
 [E50 to E56](extension-format.md#spike-log).
 
 **The idea.** A Node script, the `ticket` script in the `tracker/jira` adapter, reads one issue
@@ -370,19 +372,59 @@ with `Authorization: Basic <email:token>`; the reply is about 3 KB (E51).
 - Comments, attachments, links to other issues and custom fields are not read: comments alone were
   7 KB (E51), and they are the likeliest place for text aimed at the model (E56).
 
-**The record** (`ticket.v1`, 5.3): `key`; `url` (the T2 link or `null`); `fetchedAt` (ISO time);
-`summary` (at most 300 characters); `issueType` and `status` (names); `labels` (at most 20, each at
-most 60 characters); `description` (plain text, at most 6000 characters); `truncated` (true when
-the description was cut, which ends it with `[…]`). The `ticket` script saves it as
-`.tars/tickets/<timestamp>-<key>.json` (a new output type, `tickets`), fetches fresh on every run
-and never reuses a saved one, so a stale ticket cannot sit behind a review.
+**The record.** [schemas/ticket.v1.json](../../schemas/ticket.v1.json) (1.0, 5.3), the same object in
+the saved file and in the script's `record`. All properties are required.
 
-**Description to text.** Jira sends the description as ADF, a JSON tree (5.3). Paragraphs and list
-items become lines; headings keep their text; `hardBreak` is a new line; a link keeps its text and
-adds ` (url)`; a code block keeps its text; a table row is one line, cells joined by ` | `; a
-mention is `@name`; media is `[attachment]`; marks are dropped; an unknown node contributes only
-its text children. The node types seen on a real ticket are in E51; tables, code blocks, mentions
-and media are untested there and get fixtures in 5.3.
+| Property | Value |
+|---|---|
+| `schemaVersion`, `tool` | as every saved file: `"1.0"`, and `{ "name": "tars", "version": … }` |
+| `key` | the ticket key, 1 to 50 characters |
+| `url` | the T2 link, or `null` without `tracker.baseUrl` |
+| `fetchedAt` | local time with its offset, as `createdAt` elsewhere |
+| `summary` | one line, at most 300 characters; a longer one ends with `…` |
+| `issueType`, `status` | names, 1 to 100 characters; `unknown` when empty |
+| `labels` | at most 20, each 1 to 60 characters, no repeats; a longer label ends with `…` |
+| `description` | plain text, at most 6000 characters; a cut one ends with ` […]` |
+| `truncated` | true when the description was cut |
+
+**Bounds** (`src/core/tickets/text.ts`, `record.ts`). A character is a Unicode code point, which is
+also how the schema counts, and a cut never splits a character. The ` […]` marker counts inside
+the 6000. Every field passes `cleanText` first (the key is also one line and cut to 50): control characters go (a tab becomes a space),
+and so do zero-width characters (U+200B to U+200D, U+2060, U+FEFF) and bidirectional controls
+(U+202A to U+202E, U+2066 to U+2069), which a reader cannot see and the model reads (E56); line
+ends become `\n`, trailing spaces go, three or more newlines become two, and the text is trimmed.
+`buildTicketRecord` builds the record from plain strings the script extracts, validates it, and
+throws when it is not valid: that is a bug in the script. The `ticket` script saves it as
+`.tars/tickets/<timestamp>-<key>.json` (a new output type, `tickets`, added in 5.4), fetches fresh
+on every run and never reuses a saved one, so a stale ticket cannot sit behind a review.
+
+**Description to text** (`adfToText`, `src/tracker/jira/adf.ts`, 5.3). Jira sends the description
+as ADF, a JSON tree. The function is pure, does not clip (the caller does) and returns cleaned
+text. A string is returned cleaned; anything that is not a node gives an empty string.
+
+- Blocks become lines. Top-level blocks are separated by one empty line, the items of a list by
+  none, and a run of inline nodes directly under a block is one line.
+- `paragraph` and `heading`: their inline text, with no heading marker. `blockquote`: its lines
+  each prefixed `> `. `rule`: `---`. `codeBlock`: its text lines (the final cleaning still applies, so a run of three or more newlines becomes two). `panel`, `expand` and
+  `nestedExpand`: their children.
+- `bulletList` items are `- <item>`, `orderedList` items `<n>. <item>` counting from `attrs.order`
+  (default 1), and `taskItem`s `[ ] <text>` or `[x] <text>` when `attrs.state` is `DONE`. A nested
+  list, or a second paragraph of an item, is indented two spaces.
+- `table`: each row is one line, its cells (`tableHeader`, `tableCell`) joined by ` | `, and the
+  lines of one cell joined by a space. `mediaSingle` and `mediaGroup` give one `[attachment]` per
+  `media`.
+- Inline: `text` keeps its text and drops its marks except `link`, which gives `<text> (<href>)`
+  (just the text when it equals the href or there is none); `hardBreak` is a new line; `mention`
+  is its `attrs.text`, else `@user`; `emoji` its `attrs.text`, else `attrs.shortName`;
+  `inlineCard` its `attrs.url`; `status` its `attrs.text`; `date` the UTC date of `attrs.timestamp`
+  as `YYYY-MM-DD`; `media` is `[attachment]`.
+- Any other node type contributes only its converted children, or nothing.
+- Nesting deeper than 40 levels is ignored, and conversion stops once about 30,000 characters of
+  text and nodes (one each) were seen, so a hostile or huge document cannot stall the script.
+
+The node types seen on a real ticket (E51) are `doc`, `paragraph`, `text`, `hardBreak`,
+`bulletList` and `listItem`, with the `link` and `underline` marks; the others are covered by
+invented fixtures in `src/tracker/jira/vectors/` and are untested on a real ticket.
 
 **States.** The `ticket` script exits 0 with one JSON line `{ "state", "message", "record" }`
 whenever it ran: a state is data, not an error. `record` is present only for `read`. The `message`
@@ -2269,3 +2311,4 @@ match `DEFAULT_CONFIG`.
 | `document.v1.json` | 1.2 | 3.10a, 3.11, 3.12 |
 | `document-draft.v1.json` | 1.2 | 3.10a, 3.11, 3.12 |
 | `document-file.v1.json` | 1.2 | 3.10a, 3.11, 3.12 |
+| `ticket.v1.json` | 1.0 | 5.3 |

@@ -1,0 +1,32 @@
+{
+  "type": "doc",
+  "version": 1,
+  "content": [
+    {
+      "type": "futureBlock",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "kept text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "futureLeaf"
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "after"
+        }
+      ]
+    }
+  ]
+}

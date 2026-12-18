@@ -1,0 +1,7 @@
+Users can enter a discount code at checkout.
+
+Notes:
+See the pricing page (https://example.invalid/pricing)
+
+- Code is validated
+- Invalid code shows an error
