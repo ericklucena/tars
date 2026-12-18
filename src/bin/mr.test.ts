@@ -90,6 +90,82 @@ test("a valid draft on a branch: saved as JSON and Markdown, draft removed, chat
   assert.ok(existsSync(join(dir, ".tars/.gitignore")));
 });
 
+const TICKET = ".tars/tickets/20261218T103000Z-ABC-1.json";
+
+function ticketRecord(over: Record<string, unknown> = {}) {
+  return {
+    schemaVersion: "1.0",
+    tool: { name: "tars", version: "0.2.0" },
+    key: "ABC-1",
+    url: "https://example.invalid/browse/ABC-1",
+    fetchedAt: "2026-12-18T10:30:00Z",
+    summary: "Let people sign in",
+    issueType: "Story",
+    status: "In Progress",
+    labels: [],
+    description: "People cannot sign in.",
+    truncated: false,
+    ...over,
+  };
+}
+
+test("--ticket: the ticket's title is in the saved JSON and the ticket line", () => {
+  const { dir, testsSha } = repo();
+  put(dir, TICKET, JSON.stringify(ticketRecord()));
+  write(dir, draft(testsSha));
+  const r = run(["--draft", DRAFT, "--branch", "--ticket", TICKET], dir);
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  const mr = JSON.parse(readFileSync(out.files[0], "utf8"));
+  assert.deepEqual(validateMr(mr), []);
+  assert.equal(mr.ticket.summary, "Let people sign in");
+  assert.ok(
+    readFileSync(out.files[1], "utf8").startsWith(
+      "## Summary\n\n**Ticket:** ABC-1: Let people sign in\n\n",
+    ),
+  );
+  assert.ok(existsSync(join(dir, TICKET)));
+});
+
+test("without --ticket the ticket's summary is null", () => {
+  const { dir, testsSha } = repo();
+  write(dir, draft(testsSha));
+  const out = JSON.parse(run(["--draft", DRAFT, "--branch"], dir).stdout);
+  assert.equal(JSON.parse(readFileSync(out.files[0], "utf8")).ticket.summary, null);
+});
+
+test("--ticket that does not fit the change: exit 2, draft kept, nothing saved", () => {
+  const { dir, testsSha } = repo();
+  put(dir, ".tars/tickets/other.json", JSON.stringify(ticketRecord({ key: "ABC-2" })));
+  put(dir, ".tars/drafts/ticket.json", JSON.stringify(ticketRecord()));
+  put(dir, ".tars/tickets/bad.json", JSON.stringify(ticketRecord({ key: "" })));
+  write(dir, draft(testsSha));
+  for (const [given, message] of [
+    [
+      ".tars/tickets/other.json",
+      /^mr: --ticket: the record is for ABC-2, the change's ticket is ABC-1/,
+    ],
+    [".tars/drafts/ticket.json", /must be inside/],
+    [".tars/tickets/missing.json", /not found/],
+    [".tars/tickets/bad.json", /^mr: --ticket: /],
+  ] as const) {
+    const r = run(["--draft", DRAFT, "--branch", "--ticket", given], dir);
+    assert.equal(r.status, 2, given);
+    assert.match(r.stderr, message, given);
+  }
+  assert.ok(existsSync(join(dir, DRAFT)));
+  assert.equal(existsSync(join(dir, ".tars/mr")), false);
+});
+
+test("--ticket on a change with no ticket key: exit 2", () => {
+  const { dir, testsSha } = repo("feature/login", "");
+  put(dir, TICKET, JSON.stringify(ticketRecord()));
+  write(dir, draft(testsSha));
+  const r = run(["--draft", DRAFT, "--branch", "--ticket", TICKET], dir);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /the change's ticket is none/);
+});
+
 test("with no evidence the description and the chat say so", () => {
   const { dir, testsSha } = repo();
   write(dir, draft(testsSha, { testing: { evidence: [] } }));

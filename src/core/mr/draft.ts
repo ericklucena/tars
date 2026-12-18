@@ -51,6 +51,8 @@ export function buildMr(opts: {
   draft: MrDraft;
   target: Target;
   ticket: Ticket | null;
+  /** The title of the ticket record, when one was read. */
+  ticketSummary?: string | null;
   review: MrReviewRef | null;
   titleFormat: string;
   /** `review.ignore`: files the form does not count. */
@@ -66,7 +68,7 @@ export function buildMr(opts: {
     tool: { name: "tars", version: opts.version },
     createdAt: localIso(opts.now),
     target: kept,
-    ticket,
+    ticket: ticket === null ? null : { ...ticket, summary: opts.ticketSummary ?? null },
     review: opts.review,
     form: mrForm(draft, target.files, opts.ignore),
     title: {

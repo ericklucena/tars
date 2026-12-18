@@ -148,7 +148,7 @@ the steps in [plan.md](plan.md) create them.
 
 | | |
 |---|---|
-| Code | `src/core/mr/types.ts`, `src/core/mr/form.ts`, `src/core/mr/sources.ts`, `src/core/mr/title.ts`, `src/core/mr/draft.ts`, `src/core/mr/check.ts`, `src/core/mr/validate.ts`, `src/core/mr/render/markdown.ts`, `src/core/mr/render/chat.ts`, `src/core/review/latest.ts`, `src/bin/mr.ts` |
+| Code | `src/core/mr/types.ts`, `src/core/mr/form.ts`, `src/core/mr/sources.ts`, `src/core/mr/title.ts`, `src/core/mr/draft.ts`, `src/core/mr/check.ts`, `src/core/mr/validate.ts`, `src/core/mr/render/markdown.ts`, `src/core/mr/render/chat.ts`, `src/core/review/latest.ts`, `src/core/tickets/file.ts`, `src/bin/mr.ts` |
 | Schemas | `schemas/mr.v2.json`, `schemas/mr-draft.v2.json` |
 | Extension | `extensions/tars/skills/tars-mr-describe/SKILL.md`, `src/dev/docs/mr-describe-skill.test.ts` |
 | Tests and vectors | `src/core/mr/*.test.ts`, `src/core/mr/render/render.test.ts`, `src/core/review/latest.test.ts`, `src/bin/mr.test.ts`, `src/core/mr/vectors/`, `src/core/mr/render/expected/` |
@@ -174,7 +174,7 @@ the steps in [plan.md](plan.md) create them.
 
 ### Ticket reading
 
-The record, the ADF converter (5.3), the `ticket` script, the credentials check and the Jira client (5.4), and the `tars-ticket` skill with the `/tars` tickets line (5.5) are built, and so are the review's ticket alignment (5.6, 5.7: `extensions/tars/skills/tars-review/SKILL.md` § 3b, `src/dev/docs/review-skill.test.ts`); the MR description's use of the ticket is not (5.8 of [plan.md](plan.md)).
+The record, the ADF converter (5.3), the `ticket` script, the credentials check and the Jira client (5.4), and the `tars-ticket` skill with the `/tars` tickets line (5.5) are built, and so are the review's ticket alignment (5.6, 5.7: `extensions/tars/skills/tars-review/SKILL.md` § 3b, `src/dev/docs/review-skill.test.ts`); and so is the MR description's (5.8: `extensions/tars/skills/tars-mr-describe/SKILL.md` §§ 2, 3, 5, `src/bin/mr.ts`, the shared record reader `src/core/tickets/file.ts`).
 
 | | |
 |---|---|

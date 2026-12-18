@@ -63,6 +63,19 @@ function accepts(label: string, change: (r: Json) => void, from = "full") {
   });
 }
 
+rejects("a ticket without a summary key", (r) => delete r.ticket.summary);
+rejects("an empty ticket summary", (r) => {
+  r.ticket.summary = "";
+});
+rejects("a ticket summary of 301 characters", (r) => {
+  r.ticket.summary = "x".repeat(301);
+});
+accepts("a ticket summary of 300 characters", (r) => {
+  r.ticket.summary = "x".repeat(300);
+});
+accepts("no ticket summary (null)", (r) => {
+  r.ticket.summary = null;
+});
 rejects("a missing top-level key", (r) => delete r.risk);
 rejects("an extra top-level key", (r) => {
   r.verdict = "ok";

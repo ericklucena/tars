@@ -101,7 +101,7 @@ test("the ticket: a line in the summary, in both forms; none without a key", () 
   const short = renderMrMarkdown(vector("short-ticket"));
   assert.ok(
     short.startsWith(
-      "## Summary\n\n**Ticket:** [ABC-7](https://jira.example.test/browse/ABC-7) (also ABC-8)\n\n",
+      "## Summary\n\n**Ticket:** [ABC-7: Fix the wrong command in the README](https://jira.example.test/browse/ABC-7) (also ABC-8)\n\n",
     ),
   );
   const bare = renderMrMarkdown({
@@ -112,6 +112,18 @@ test("the ticket: a line in the summary, in both forms; none without a key", () 
   for (const mr of [{ ...full, ticket: null }, vector("minimal")]) {
     assert.ok(!renderMrMarkdown(mr).includes("Ticket"));
   }
+});
+
+test("the ticket's title is in the link text, escaped; without a link it follows the key", () => {
+  const worst = renderMrMarkdown(vector("worst"));
+  assert.ok(worst.includes("**Ticket:** A\\_B-1: Sign in \\*from\\* the \\[web\\] client ("));
+  const full = vector("full");
+  const t = full.ticket as NonNullable<typeof full.ticket>;
+  const bare = renderMrMarkdown({
+    ...full,
+    ticket: { ...t, url: null, others: [], summary: "A title" },
+  });
+  assert.ok(bare.startsWith("## Summary\n\n**Ticket:** ABC-123: A title\n\nUsers"));
 });
 
 test("a ticket URL with parentheses or spaces cannot end the link early", () => {

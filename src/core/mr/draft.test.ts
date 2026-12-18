@@ -34,12 +34,17 @@ const build = (over: Partial<Parameters<typeof buildMr>[0]> = {}) =>
     ...over,
   });
 
+test("the ticket's title is kept when given, and a missing ticket stays missing", () => {
+  assert.equal(build({ ticketSummary: "Sign in" }).ticket?.summary, "Sign in");
+  assert.equal(build({ ticket: null, ticketSummary: "Sign in" }).ticket, null);
+});
+
 test("the script fills what the model does not write", () => {
   const mr = build();
   assert.equal(mr.schemaVersion, MR_SCHEMA_VERSION);
   assert.deepEqual(mr.tool, { name: "tars", version: "0.3.0" });
   assert.match(mr.createdAt, /^2026-12-12T10:00:00[+-]\d\d:\d\d$/);
-  assert.deepEqual(mr.ticket, ticket);
+  assert.deepEqual(mr.ticket, { ...ticket, summary: null });
   assert.deepEqual(mr.review, review);
   assert.deepEqual(mr.warnings, ["something to know"]);
   assert.equal(mr.title.text, "ABC-123 feat: Add login form");

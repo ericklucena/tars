@@ -252,7 +252,10 @@ Decisions waiting on the user or on someone else.
   > `standard` checks the ticket too (user decision); `quick` never does. At `standard`, `no-key` and `no-credentials` leave the key out, so a project without Jira sees nothing new.
   > `review` is 1.4 and `review-draft` 1.3, descriptions only; the `deep` default reason for an absent key is now `the review did not record a ticket check`. The `ticket` script's line has `file` for `review --ticket`.
   > Hand runs (E60, E61) covered the skipped and silent states; the `checked` path awaits the real-site check in 5.9. A chat footer `..` found there was fixed.
-- [ ] **5.8 Use the ticket in MR descriptions (M).** A ticket read counts as knowing the reason (4.3), so the skill asks less, and the summary can link the ticket's title; an unread ticket behaves as today.
+- [x] **5.8 Use the ticket in MR descriptions (M).** A ticket read counts as knowing the reason (4.3), so the skill asks less, and the summary can link the ticket's title; an unread ticket behaves as today.
+  > `mr --ticket <record>` (inside `.tars/tickets/`, key must match the change's) puts the title in the ticket line as `[ABC-123: title](link)`; `mr` is 2.4 with `ticket.summary`, null without a record.
+  > A read ticket that says why counts as the reason, so the skill neither asks nor adds the reason line; a task-only ticket does not. `no-key` and `no-credentials` stay silent; other states end the reply with their message once.
+  > The shared record reader moved to `src/core/tickets/file.ts`. The hand run with a real ticket awaits 5.9.
 - [ ] **5.9 Evaluate and release-check ticket reading (S).** Evaluation cases with a fixture ticket record, a checker for the `deep` alignment and the MR reason, and a manual release check against the real Jira Cloud site, added to testing.md.
 
 ## Small changes

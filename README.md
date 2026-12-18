@@ -175,7 +175,7 @@ tested** and **Risk and rollback**, with **Known issues**, **Migrations and depl
 **Screenshots** only when they matter and the list of changes folded under the approach; there are
 no "N/A" sections. The approach says how the change works and why it was built that way; the
 reviewer guide gives a reading order, the files that can be skipped and the questions the author
-wants a second opinion on. The ticket is a line at the top of the summary. A change that reshapes a
+wants a second opinion on. The ticket is a line at the top of the summary, with its title when TARS could read it from Jira, and a readable ticket that says why the change exists saves TARS the question about the reason. A change that reshapes a
 flow or a component can get a diagram in the approach, with a before and after when it restructures
 one, and a migration that changes tables or their relations can get a diagram of them in the
 deployment notes. When nothing says why the change was made, TARS asks you once; `no questions`
@@ -292,7 +292,7 @@ TARS can read one Jira Cloud ticket: its summary, description, status, type and 
 not read comments or attachments. Reading is optional, and every command works without it. A
 `standard` or `deep` review compares the change with the ticket and lists where it differs; a
 project with no Jira credentials, or a branch with no ticket key, sees nothing new at `standard`.
-Merge request descriptions do not use the ticket yet. `/tars status` tells you whether tickets can
+Merge request descriptions use it too: the ticket's title in the ticket line, and its text as a source of the reason. `/tars status` tells you whether tickets can
 be read.
 
 TARS reads the ticket with a small script and an API token that only the script sees. The model
@@ -437,10 +437,9 @@ you, and never next to a blocker. Honesty is not configurable.
 
 ## Limits
 
-- **No GitLab yet, and tickets are not used yet.** Reviews, merge request descriptions and test
+- **No GitLab yet.** Reviews, merge request descriptions and test
   gaps work on your local change. Posting to a merge request, reading one by number and the
-  `gitlab` renderer are planned. TARS can read a Jira ticket, but reviews and merge request
-  descriptions do not use it yet. TARS does not approve or merge anything.
+  `gitlab` renderer are planned. TARS does not approve or merge anything.
 - **Models vary.** The structure, the checks and the saved files come from scripts, so they are the
   same every run. What the model finds and how it words it can still differ between runs and
   between Junie and Claude Code, more so at `quick`.

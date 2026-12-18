@@ -2,8 +2,7 @@ import { renderMermaid } from "../../diagram/render/mermaid.ts";
 import type { Diagram } from "../../diagram/types.ts";
 import { code, escapeText, fence } from "../../markdown.ts";
 import { plural } from "../../review/render/words.ts";
-import type { Ticket } from "../../ticket.ts";
-import type { MrDescription, TestEvidence } from "../types.ts";
+import type { MrDescription, MrTicket, TestEvidence } from "../types.ts";
 
 const sha7 = (sha: string): string => sha.slice(0, 7);
 
@@ -18,9 +17,10 @@ function diagramBlocks(mr: MrDescription): string[] {
 }
 
 /** The ticket as the first paragraph of the summary; null without a key. */
-function ticketLine(ticket: Ticket | null): string | null {
+function ticketLine(ticket: MrTicket | null): string | null {
   if (ticket === null) return null;
-  const key = escapeText(ticket.key);
+  const key =
+    escapeText(ticket.key) + (ticket.summary === null ? "" : `: ${escapeText(ticket.summary)}`);
   const url = ticket.url?.replaceAll("(", "%28").replaceAll(")", "%29").replaceAll(" ", "%20");
   const link = url === undefined ? key : `[${key}](${url})`;
   const others =

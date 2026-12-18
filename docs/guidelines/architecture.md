@@ -316,8 +316,7 @@ Reading a ticket's content (T3, T4, R9). **Slice 5, built in parts.** Built: the
 schema and bounds (`src/core/tickets/`) and the ADF converter (`src/tracker/jira/adf.ts`) in 5.3;
 the `ticket` script, the credentials check and the Jira client in 5.4
 (see **The `ticket` script** below); the `tars-ticket` skill, the `/tars` line and the README setup
-in 5.5 (see **The `tars-ticket` skill**); the review's alignment in 5.6 and 5.7. Not built: the MR
-description's use of it (5.8), so that part below is still the design. It rests on
+in 5.5 (see **The `tars-ticket` skill**); the review's alignment in 5.6 and 5.7; the MR description's use of it in 5.8. It rests on
 [E50 to E56](extension-format.md#spike-log).
 
 **The idea.** A Node script, the `ticket` script in the `tracker/jira` adapter, reads one issue
@@ -508,7 +507,12 @@ the message once.
   `no-credentials` at `standard`, which leave the key out (`not-run`, no line in the review) so a
   project without Jira sees nothing new. `quick` never reads the ticket. The skill passes the
   record's `file` to `review --ticket`, only when the draft is `checked`.
-- MR description (5.8): `read` counts as knowing the reason; any other state behaves as before.
+- MR description (5.8, `tars-mr-describe` §§ 2, 3, 5, 6): with a key the skill runs `tars-ticket`.
+  `read` counts as a source of the reason (a ticket that only names a task does not), so the
+  question is not asked and the reason line is not added, and the skill passes the record's `file`
+  to `mr --ticket`, which puts the ticket's title in the ticket line. `no-key` and `no-credentials`
+  change nothing and say nothing; any other state leaves the draft as it was without the ticket and
+  ends the reply with the state's message, once. The note and the commits win over the ticket.
 - Alignment problems are a separate `mismatches` list in the review, not findings with a severity:
   the rubric ranks code defects, and an unmet criterion is not one. Fields: [Ticket alignment in the review](#review-schema).
 
@@ -1484,7 +1488,7 @@ files at most, a reading order adds nothing.
 the MR, in the saved `form`. The title is not in it: it has its own field, and is in the chat block
 and the JSON. A pure function of the saved JSON (R6, N6); no humor, no footer. There is no Ticket
 section: with a key, the first paragraph of Summary is `**Ticket:** [ABC-123](link)` (the key
-alone without a link), followed by ` (also ABC-124, ABC-130)` when there are other keys; with no
+alone without a link; with the ticket read, `[ABC-123: title](link)`, 5.8), followed by ` (also ABC-124, ABC-130)` when there are other keys; with no
 key there is no ticket line.
 
 The **short form** has three sections: Summary (the ticket line, `summary`, then `approach`), How
@@ -1588,7 +1592,7 @@ drops it. The missing-source lines come first, approach then deployment, then th
 |---|---|
 | `schemaVersion`, `tool`, `createdAt` | the script (`createdAt` as the review's) |
 | `target` | the resolved target without `root`, `commits` and `warnings` |
-| `ticket` | `ticketOf` ([Ticket key](#ticket-key)) |
+| `ticket` | `ticketOf` ([Ticket key](#ticket-key)), plus `summary`: the title of the record given with `--ticket`, else `null` (5.8; 1 to 300 characters when set) |
 | `review` | `latestReview` |
 | `form` | `mrForm(draft, target.files, review.ignore)`, see **Form** above |
 | `title.text` | `buildTitle(mr.titleFormat, …)` with the ticket key |
@@ -1597,9 +1601,15 @@ drops it. The missing-source lines come first, approach then deployment, then th
 | everything else | the draft, unchanged |
 
 **The `mr` script:**
-`node ../../scripts/mr.mjs --project <dir> --draft <path> [--worktree | --branch | --range <revs>] [--base <ref>]`
+`node ../../scripts/mr.mjs --project <dir> --draft <path> [--ticket <file>] [--worktree | --branch | --range <revs>] [--base <ref>]`
 (`src/bin/mr.ts`). Target options as the `target` script. It reads config and git and writes only
 under `.tars/`.
+
+- **`--ticket`** (5.8) is a ticket record the `ticket` script saved, checked like `review --ticket`
+  (inside `<root>/.tars/tickets/`, valid against the ticket schema, never deleted). Its `key` must
+  be the target's ticket key. Its `summary` becomes `ticket.summary`, and the Markdown ticket line
+  is `**Ticket:** [ABC-123: <title>](link)` (`ABC-123: <title>` without a link), the title escaped
+  as text. Without it the line is the key alone, as before.
 
 - **Exit 0:** the description is saved with the output store as `.tars/mr/<timestamp>-<slug>.json`
   and `.md`, always both (the Markdown is the deliverable; `review.renderers` is the review's), the
@@ -1609,9 +1619,10 @@ under `.tars/`.
   `mr: <n> problems; fix <draft> and run again`.
 - **Exit 2:** the script cannot run, stderr `mr: <message>`: an unknown or conflicting option, no
   `--draft`, `--project` not a directory, `invalid config; /tars shows the problems`, the draft not
-  found or outside `.tars/drafts/`, `target: <message>`, `the target has no changes: <label>`,
-  `git not found`, a file that cannot be written, or `internal error: <path>: <problem>` when the
-  built description fails its own schema.
+  found or outside `.tars/drafts/`, `--ticket: <problem>` (the record is outside `.tars/tickets/`,
+  not found, invalid, or `the record is for <KEY>, the change's ticket is <KEY|none>`),
+  `target: <message>`, `the target has no changes: <label>`, `git not found`, a file that cannot be
+  written, or `internal error: <path>: <problem>` when the built description fails its own schema.
 
 **The skill** (`tars-mr-describe`, called as `/tars-mr-describe`). With no kind it describes the
 **branch**, not the working tree: a merge request is a branch, and the target's warning says
@@ -1628,8 +1639,10 @@ works. The skill asks for behaviour, not symbols, no file-by-file lists and no r
 its example is a full-form description of a neutral change (no TARS change, no stack named).
 
 **The reason (4.3).** The reason is known when a commit subject, the branch name or the author's
-note says why (a problem, a need, a request, an incident, a goal). A ticket key alone does not
-count until the ticket is read (T3). When it is not known and the text does not say
+note says why (a problem, a need, a request, an incident, a goal), or the ticket read does
+(5.8; the note and the commits win when they disagree). A ticket key alone does not count, nor does
+a ticket that only names a task. When the ticket gives the reason the skill does not ask and does
+not add the reason line. When it is not known and the text does not say
 `no questions`, the skill asks once, before drafting, with the question tool:
 `Why was this change needed? The commits, the branch and your note don't say.`, with the options
 `Draft without it` (`The summary says what the change does instead.`) and `Stop`
@@ -1643,6 +1656,8 @@ given even when a blocker is open, in place of a voice line.
 
 The reply is the script's `chat` copied exactly, the humor warning line before it when it applies,
 and at most one line after it: the reason line, or else a voice line (none when a blocker is open).
+A ticket state other than `read`, `no-key` and `no-credentials` adds its message once, before the
+reason line.
 
 ## Test gaps
 
@@ -2402,7 +2417,7 @@ match `DEFAULT_CONFIG`.
 | `profile.v1.json` | 1.0 | 1.2 |
 | `review.v1.json` | 1.4 | 2.1, 2.4, 2.13, 5.6 (`ticketAlignment` `checked`, mismatches), 5.7 (descriptions only: `standard` checks the ticket too) |
 | `review-draft.v1.json` | 1.3 | 2.2, 2.4, 5.6 (`ticketAlignment`), 5.7 (descriptions only; the absent-key reason) |
-| `mr.v2.json` | 2.3 | 4.1 (replaces `mr.v1.json` 1.1: `approach` required, `changes` optional), 4.2 (`form`), 4.4 (`diagrams`), 4.5 (`diagrams.deployment`) |
+| `mr.v2.json` | 2.4 | 5.8 (`ticket.summary`), 4.1 (replaces `mr.v1.json` 1.1: `approach` required, `changes` optional), 4.2 (`form`), 4.4 (`diagrams`), 4.5 (`diagrams.deployment`) |
 | `mr-draft.v2.json` | 2.2 | 4.1 (replaces `mr-draft.v1.json` 1.0, the same change), 4.4 (`diagrams`), 4.5 (`diagrams.deployment`) |
 | `test-gaps.v1.json` | 1.0 | 3.6 |
 | `test-gaps-draft.v1.json` | 1.0 | 3.7a |

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.3",
+  "schemaVersion": "2.4",
   "tool": {
     "name": "tars",
     "version": "0.3.0"
@@ -34,6 +34,7 @@
   "ticket": {
     "key": "ABC-7",
     "url": "https://jira.example.test/browse/ABC-7",
+    "summary": "Fix the wrong command in the README",
     "from": "branch",
     "others": ["ABC-8"]
   },

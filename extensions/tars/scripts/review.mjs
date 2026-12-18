@@ -14847,7 +14847,7 @@ var require_dist = __commonJS({
 });
 
 // src/bin/review.ts
-import { readFile as readFile8, unlink as unlink3 } from "node:fs/promises";
+import { readFile as readFile9, unlink as unlink3 } from "node:fs/promises";
 import { homedir } from "node:os";
 import { resolve as resolve5 } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -18600,6 +18600,9 @@ function targetOptions(values) {
   return { kind, range: values.range, base: values.base };
 }
 
+// src/core/tickets/file.ts
+import { readFile as readFile8 } from "node:fs/promises";
+
 // src/core/tickets/validate.ts
 var import__4 = __toESM(require__(), 1);
 
@@ -18712,6 +18715,18 @@ function validateTicketRecord(value) {
   return record(value) ? [] : schemaProblems(record.errors ?? []);
 }
 
+// src/core/tickets/file.ts
+async function readTicketRecord(real, given) {
+  let value;
+  try {
+    value = JSON.parse(await readFile8(real, "utf8"));
+  } catch (e) {
+    return `cannot read ${given}: ${e.message}`;
+  }
+  const bad = validateTicketRecord(value)[0];
+  return bad === void 0 ? value : `${given}: ${bad.path} ${bad.message}`;
+}
+
 // src/bin/review.ts
 function fail(message2, code3) {
   process.stderr.write(`review: ${message2}
@@ -18754,7 +18769,7 @@ async function main() {
     }
     const target = await resolveTarget({ root, ...chosen });
     const scope = reviewScope(target.files, ctx.config.review.ignore).notReviewed;
-    const text = await readFile8(real, "utf8").catch((e) => e);
+    const text = await readFile9(real, "utf8").catch((e) => e);
     if (text instanceof Error) return fail(`cannot read ${values.draft}: ${text.message}`, 2);
     let problems;
     let draft2;
@@ -18846,14 +18861,4 @@ var OPTIONS = {
   draft: { type: "string" },
   ticket: { type: "string" }
 };
-async function readTicketRecord(real, given) {
-  let value;
-  try {
-    value = JSON.parse(await readFile8(real, "utf8"));
-  } catch (e) {
-    return `cannot read ${given}: ${e.message}`;
-  }
-  const bad = validateTicketRecord(value)[0];
-  return bad === void 0 ? value : `${given}: ${bad.path} ${bad.message}`;
-}
 process.exitCode = await main();

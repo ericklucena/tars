@@ -1,6 +1,6 @@
 ## Summary
 
-**Ticket:** A\_B-1 (also A\_B-2, C\*D-3)
+**Ticket:** A\_B-1: Sign in \*from\* the \[web\] client (also A\_B-2, C\*D-3)
 
 A longer summary.
 

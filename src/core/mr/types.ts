@@ -2,7 +2,7 @@ import type { Diagram } from "../diagram/types.ts";
 import type { Level, ReviewTarget } from "../review/types.ts";
 import type { Ticket } from "../ticket.ts";
 
-export const MR_SCHEMA_VERSION = "2.3";
+export const MR_SCHEMA_VERSION = "2.4";
 
 export const MR_TYPES = ["feat", "fix", "refactor", "chore", "docs", "test", "perf"] as const;
 export type MrType = (typeof MR_TYPES)[number];
@@ -78,13 +78,16 @@ export interface Risk {
   rollback: string;
 }
 
+/** The ticket of the change; `summary` is its title when a ticket record was given. */
+export type MrTicket = Ticket & { summary: string | null };
+
 /** The saved description: `.tars/mr/<timestamp>-<slug>.json`. */
 export interface MrDescription {
   schemaVersion: string;
   tool: { name: "tars"; version: string };
   createdAt: string;
   target: ReviewTarget;
-  ticket: Ticket | null;
+  ticket: MrTicket | null;
   /** The saved review used as input; provenance, and what it left open. */
   review: MrReviewRef | null;
   /** The form the Markdown is rendered in. */

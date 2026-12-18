@@ -23,8 +23,7 @@ import { ProfileError } from "../core/stacks/profiles.ts";
 import { GitError, GitMissingError } from "../core/target/git.ts";
 import { TARGET_ARG_OPTIONS, targetOptions } from "../core/target/options.ts";
 import { resolveTarget, TargetError } from "../core/target/resolve.ts";
-import type { TicketRecord } from "../core/tickets/types.ts";
-import { validateTicketRecord } from "../core/tickets/validate.ts";
+import { readTicketRecord } from "../core/tickets/file.ts";
 
 declare const TARS_VERSION: string;
 
@@ -184,17 +183,5 @@ const OPTIONS = {
   draft: { type: "string" },
   ticket: { type: "string" },
 } as const;
-
-/** The saved ticket record, or the problem as text. */
-async function readTicketRecord(real: string, given: string): Promise<TicketRecord | string> {
-  let value: unknown;
-  try {
-    value = JSON.parse(await readFile(real, "utf8"));
-  } catch (e) {
-    return `cannot read ${given}: ${(e as Error).message}`;
-  }
-  const bad = validateTicketRecord(value)[0];
-  return bad === undefined ? (value as TicketRecord) : `${given}: ${bad.path} ${bad.message}`;
-}
 
 process.exitCode = await main();

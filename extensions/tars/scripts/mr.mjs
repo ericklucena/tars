@@ -7431,8 +7431,8 @@ var require_json_schema_2020_12 = __commonJS({
         with$data(this, validation)
       ].forEach((sch) => this.addMetaSchema(sch, void 0, false));
       return this;
-      function with$data(ajv5, sch) {
-        return $data ? ajv5.$dataMetaSchema(sch, META_SUPPORT_DATA) : sch;
+      function with$data(ajv6, sch) {
+        return $data ? ajv6.$dataMetaSchema(sch, META_SUPPORT_DATA) : sch;
       }
     }
     exports.default = addMetaSchema2020;
@@ -7450,7 +7450,7 @@ var require__ = __commonJS({
     var discriminator_1 = require_discriminator();
     var json_schema_2020_12_1 = require_json_schema_2020_12();
     var META_SCHEMA_ID = "https://json-schema.org/draft/2020-12/schema";
-    var Ajv20205 = class extends core_1.default {
+    var Ajv20206 = class extends core_1.default {
       constructor(opts = {}) {
         super({
           ...opts,
@@ -7477,11 +7477,11 @@ var require__ = __commonJS({
         return this.opts.defaultMeta = super.defaultMeta() || (this.getSchema(META_SCHEMA_ID) ? META_SCHEMA_ID : void 0);
       }
     };
-    exports.Ajv2020 = Ajv20205;
-    module.exports = exports = Ajv20205;
-    module.exports.Ajv2020 = Ajv20205;
+    exports.Ajv2020 = Ajv20206;
+    module.exports = exports = Ajv20206;
+    module.exports.Ajv2020 = Ajv20206;
     Object.defineProperty(exports, "__esModule", { value: true });
-    exports.default = Ajv20205;
+    exports.default = Ajv20206;
     var validate_1 = require_validate();
     Object.defineProperty(exports, "KeywordCxt", { enumerable: true, get: function() {
       return validate_1.KeywordCxt;
@@ -14847,7 +14847,7 @@ var require_dist = __commonJS({
 });
 
 // src/bin/mr.ts
-import { readFile as readFile8, unlink as unlink2 } from "node:fs/promises";
+import { readFile as readFile9, unlink as unlink2 } from "node:fs/promises";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -16069,7 +16069,7 @@ function buildTitle(format, parts2) {
 }
 
 // src/core/mr/types.ts
-var MR_SCHEMA_VERSION = "2.3";
+var MR_SCHEMA_VERSION = "2.4";
 var MR_DIAGRAM_KINDS = ["sequence", "component"];
 var MR_DEPLOYMENT_DIAGRAM_KIND = "er";
 var MR_DIAGRAM_MAX_PARTS = 10;
@@ -16093,7 +16093,7 @@ function buildMr(opts) {
     tool: { name: "tars", version: opts.version },
     createdAt: localIso(opts.now),
     target: kept,
-    ticket,
+    ticket: ticket === null ? null : { ...ticket, summary: opts.ticketSummary ?? null },
     review: opts.review,
     form: mrForm(draft3, target.files, opts.ignore),
     title: {
@@ -16475,7 +16475,7 @@ function diagramBlocks(mr2) {
 }
 function ticketLine(ticket) {
   if (ticket === null) return null;
-  const key = escapeText(ticket.key);
+  const key = escapeText(ticket.key) + (ticket.summary === null ? "" : `: ${escapeText(ticket.summary)}`);
   const url = ticket.url?.replaceAll("(", "%28").replaceAll(")", "%29").replaceAll(" ", "%20");
   const link = url === void 0 ? key : `[${key}](${url})`;
   const others = ticket.others.length > 0 ? ` (also ${ticket.others.map(escapeText).join(", ")})` : "";
@@ -16675,7 +16675,7 @@ var mr_v2_default = {
   $id: "https://tars.invalid/schemas/mr.v2.json",
   title: "TARS MR description",
   description: "A saved merge request description: .tars/mr/<timestamp>-<slug>.json.",
-  "x-schemaVersion": "2.3",
+  "x-schemaVersion": "2.4",
   type: "object",
   additionalProperties: false,
   required: [
@@ -16821,7 +16821,7 @@ var mr_v2_default = {
         {
           type: "object",
           additionalProperties: false,
-          required: ["key", "url", "from", "others"],
+          required: ["key", "url", "summary", "from", "others"],
           properties: {
             key: {
               description: "The ticket key.",
@@ -16831,6 +16831,12 @@ var mr_v2_default = {
             url: {
               description: "Link to the ticket; null without tracker.baseUrl.",
               type: ["string", "null"]
+            },
+            summary: {
+              description: "The ticket's title from the ticket record given to the mr script (5.8); null when none was given.",
+              type: ["string", "null"],
+              minLength: 1,
+              maxLength: 300
             },
             from: {
               description: "Where the key was found.",
@@ -18538,6 +18544,9 @@ async function insideTars(root, given, folder, what, label) {
 function draftFile(root, given) {
   return insideTars(root, given, "drafts", "draft", "draft");
 }
+function ticketFile(root, given) {
+  return insideTars(root, given, "tickets", "ticket record", "ticket record");
+}
 
 // src/core/output/store.ts
 import { lstat, mkdir, open, unlink } from "node:fs/promises";
@@ -19047,8 +19056,139 @@ function ticketOf(target, tracker) {
   };
 }
 
+// src/core/tickets/file.ts
+import { readFile as readFile8 } from "node:fs/promises";
+
+// src/core/tickets/validate.ts
+var import__5 = __toESM(require__(), 1);
+
+// schemas/ticket.v1.json
+var ticket_v1_default = {
+  $schema: "https://json-schema.org/draft/2020-12/schema",
+  $id: "https://tars.invalid/schemas/ticket.v1.json",
+  title: "TARS ticket record",
+  description: "A ticket as the ticket script read it: .tars/tickets/<timestamp>-<key>.json, and the record the script prints.",
+  "x-schemaVersion": "1.0",
+  type: "object",
+  additionalProperties: false,
+  required: [
+    "schemaVersion",
+    "tool",
+    "key",
+    "url",
+    "fetchedAt",
+    "summary",
+    "issueType",
+    "status",
+    "labels",
+    "description",
+    "truncated"
+  ],
+  properties: {
+    schemaVersion: {
+      description: "Version of this schema; a reader of 1.x accepts any 1.x.",
+      type: "string",
+      pattern: "^1\\.[0-9]+$"
+    },
+    tool: {
+      description: "The TARS that wrote the record.",
+      type: "object",
+      additionalProperties: false,
+      required: ["name", "version"],
+      properties: {
+        name: {
+          description: "Always tars.",
+          const: "tars"
+        },
+        version: {
+          description: "TARS version, semver.",
+          type: "string",
+          pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+        }
+      }
+    },
+    key: {
+      description: "The ticket key, such as ABC-123.",
+      type: "string",
+      minLength: 1,
+      maxLength: 50
+    },
+    url: {
+      description: "The link to the ticket from tracker.baseUrl, or null without one.",
+      type: ["string", "null"],
+      pattern: "^https?://"
+    },
+    fetchedAt: {
+      description: "ISO 8601 time with seconds and a zone offset, when the ticket was read.",
+      type: "string",
+      pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    summary: {
+      description: "The ticket's title, one line, at most 300 characters; a longer one ends with an ellipsis.",
+      type: "string",
+      maxLength: 300
+    },
+    issueType: {
+      description: "The issue type name, or unknown.",
+      type: "string",
+      minLength: 1,
+      maxLength: 100
+    },
+    status: {
+      description: "The status name, or unknown.",
+      type: "string",
+      minLength: 1,
+      maxLength: 100
+    },
+    labels: {
+      description: "The ticket's labels, at most 20, each at most 60 characters, no repeats.",
+      type: "array",
+      maxItems: 20,
+      items: {
+        description: "One label.",
+        type: "string",
+        minLength: 1,
+        maxLength: 60
+      }
+    },
+    description: {
+      description: "The description as plain text, at most 6000 characters; a cut one ends with a bracketed ellipsis.",
+      type: "string",
+      maxLength: 6e3
+    },
+    truncated: {
+      description: "True when the description was cut to fit.",
+      type: "boolean"
+    }
+  }
+};
+
+// src/core/tickets/validate.ts
+var ajv5 = new import__5.Ajv2020({ strict: true, allErrors: true, verbose: true });
+ajv5.addKeyword({ keyword: "x-schemaVersion", schemaType: "string" });
+var record = ajv5.compile(ticket_v1_default);
+function validateTicketRecord(value) {
+  return record(value) ? [] : schemaProblems(record.errors ?? []);
+}
+
+// src/core/tickets/file.ts
+async function readTicketRecord(real, given) {
+  let value;
+  try {
+    value = JSON.parse(await readFile8(real, "utf8"));
+  } catch (e) {
+    return `cannot read ${given}: ${e.message}`;
+  }
+  const bad = validateTicketRecord(value)[0];
+  return bad === void 0 ? value : `${given}: ${bad.path} ${bad.message}`;
+}
+
 // src/bin/mr.ts
-var OPTIONS = { ...TARGET_ARG_OPTIONS, draft: { type: "string" } };
+var OPTIONS = {
+  ...TARGET_ARG_OPTIONS,
+  draft: { type: "string" },
+  ticket: { type: "string" }
+};
 function fail(message2, code3) {
   process.stderr.write(`mr: ${message2}
 `);
@@ -19082,9 +19222,23 @@ async function main() {
     const real = found.real;
     const target = await resolveTarget({ root, ...chosen });
     if (target.files.length === 0) return fail(`the target has no changes: ${target.label}`, 2);
-    const text = await readFile8(real, "utf8").catch((e) => e);
+    const text = await readFile9(real, "utf8").catch((e) => e);
     if (text instanceof Error) return fail(`cannot read ${values.draft}: ${text.message}`, 2);
     const ticket = ticketOf(target, ctx.config.tracker);
+    let ticketSummary = null;
+    if (values.ticket !== void 0) {
+      const given = await ticketFile(root, values.ticket);
+      if ("error" in given) return fail(`--ticket: ${given.error}`, 2);
+      const record2 = await readTicketRecord(given.real, values.ticket);
+      if (typeof record2 === "string") return fail(`--ticket: ${record2}`, 2);
+      if (ticket?.key !== record2.key) {
+        return fail(
+          `--ticket: the record is for ${record2.key}, the change's ticket is ${ticket?.key ?? "none"}`,
+          2
+        );
+      }
+      ticketSummary = record2.summary === "" ? null : record2.summary;
+    }
     let problems;
     let draft3;
     try {
@@ -19111,6 +19265,7 @@ async function main() {
       draft: draft3,
       target,
       ticket,
+      ticketSummary,
       review: await latestReview(root, target),
       titleFormat: ctx.config.mr.titleFormat,
       ignore: ctx.config.review.ignore,

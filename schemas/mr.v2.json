@@ -3,7 +3,7 @@
   "$id": "https://tars.invalid/schemas/mr.v2.json",
   "title": "TARS MR description",
   "description": "A saved merge request description: .tars/mr/<timestamp>-<slug>.json.",
-  "x-schemaVersion": "2.3",
+  "x-schemaVersion": "2.4",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -149,7 +149,7 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["key", "url", "from", "others"],
+          "required": ["key", "url", "summary", "from", "others"],
           "properties": {
             "key": {
               "description": "The ticket key.",
@@ -159,6 +159,12 @@
             "url": {
               "description": "Link to the ticket; null without tracker.baseUrl.",
               "type": ["string", "null"]
+            },
+            "summary": {
+              "description": "The ticket's title from the ticket record given to the mr script (5.8); null when none was given.",
+              "type": ["string", "null"],
+              "minLength": 1,
+              "maxLength": 300
             },
             "from": {
               "description": "Where the key was found.",

@@ -11,7 +11,7 @@ import { renderMrMarkdown } from "../core/mr/render/markdown.ts";
 import { checkMrSources } from "../core/mr/sources.ts";
 import { buildTitle } from "../core/mr/title.ts";
 import { validateMr, validateMrDraft } from "../core/mr/validate.ts";
-import { draftFile } from "../core/output/draft-file.ts";
+import { draftFile, ticketFile } from "../core/output/draft-file.ts";
 import { ensureTars, OutputError, writeOutput } from "../core/output/store.ts";
 import type { DraftProblem } from "../core/review/check.ts";
 import { formatProblems } from "../core/review/errors.ts";
@@ -21,10 +21,15 @@ import { GitError, GitMissingError } from "../core/target/git.ts";
 import { TARGET_ARG_OPTIONS, targetOptions } from "../core/target/options.ts";
 import { resolveTarget, TargetError } from "../core/target/resolve.ts";
 import { ticketOf } from "../core/ticket.ts";
+import { readTicketRecord } from "../core/tickets/file.ts";
 
 declare const TARS_VERSION: string;
 
-const OPTIONS = { ...TARGET_ARG_OPTIONS, draft: { type: "string" } } as const;
+const OPTIONS = {
+  ...TARGET_ARG_OPTIONS,
+  draft: { type: "string" },
+  ticket: { type: "string" },
+} as const;
 
 function fail(message: string, code: number): number {
   process.stderr.write(`mr: ${message}\n`);
@@ -71,6 +76,20 @@ async function main(): Promise<number> {
     if (text instanceof Error) return fail(`cannot read ${values.draft}: ${text.message}`, 2);
 
     const ticket = ticketOf(target, ctx.config.tracker);
+    let ticketSummary: string | null = null;
+    if (values.ticket !== undefined) {
+      const given = await ticketFile(root, values.ticket);
+      if ("error" in given) return fail(`--ticket: ${given.error}`, 2);
+      const record = await readTicketRecord(given.real, values.ticket);
+      if (typeof record === "string") return fail(`--ticket: ${record}`, 2);
+      if (ticket?.key !== record.key) {
+        return fail(
+          `--ticket: the record is for ${record.key}, the change's ticket is ${ticket?.key ?? "none"}`,
+          2,
+        );
+      }
+      ticketSummary = record.summary === "" ? null : record.summary;
+    }
     let problems: DraftProblem[];
     let draft: MrDraft | undefined;
     try {
@@ -98,6 +117,7 @@ async function main(): Promise<number> {
       draft,
       target,
       ticket,
+      ticketSummary,
       review: await latestReview(root, target),
       titleFormat: ctx.config.mr.titleFormat,
       ignore: ctx.config.review.ignore,

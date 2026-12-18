@@ -1,6 +1,6 @@
 ## Summary
 
-**Ticket:** [ABC-7](https://jira.example.test/browse/ABC-7) (also ABC-8)
+**Ticket:** [ABC-7: Fix the wrong command in the README](https://jira.example.test/browse/ABC-7) (also ABC-8)
 
 The README named the wrong command.
 

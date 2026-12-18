@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.3",
+  "schemaVersion": "2.4",
   "tool": {
     "name": "tars",
     "version": "0.3.0"
@@ -48,6 +48,7 @@
   "ticket": {
     "key": "A_B-1",
     "url": null,
+    "summary": "Sign in *from* the [web] client",
     "from": "commit",
     "others": ["A_B-2", "C*D-3"]
   },
