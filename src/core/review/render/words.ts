@@ -5,6 +5,7 @@ import type {
   Location,
   NotReviewed,
   Related,
+  Review,
   ReviewTarget,
   TicketAlignment,
 } from "../types.ts";
@@ -111,3 +112,9 @@ export function mismatchMeta(m: CheckedAlignment["mismatches"][number]): string[
   if (m.location !== undefined) parts.push(`Location: ${locationText(m.location)}`);
   return parts;
 }
+
+/** Layers in the order the Sources section and the chat line list them. */
+export const SOURCE_LAYERS = ["project", "stack", "baseline"] as const;
+
+/** A source id as shown: a bundled id loses its `tars:profiles/` prefix; the JSON keeps it whole. */
+export const shortSourceId = (id: string): string => id.replace(/^tars:profiles\//, "");

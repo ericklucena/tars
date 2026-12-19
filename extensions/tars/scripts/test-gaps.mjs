@@ -16652,6 +16652,8 @@ function targetRowText(t) {
   const text = targetText(t);
   return t.refs.headSha === null ? text : `${text} (${code2(`${sha(t.refs.baseSha)}..${sha(t.refs.headSha)}`)})`;
 }
+var SOURCE_LAYERS = ["project", "stack", "baseline"];
+var shortSourceId = (id) => id.replace(/^tars:profiles\//, "");
 
 // src/core/test-gaps/render/words.ts
 function countsText(counts) {
@@ -16718,16 +16720,16 @@ function sourcesSection(context) {
   const out = [
     "## Sources",
     "",
-    `Stacks: ${context.stacks.length > 0 ? context.stacks.join(", ") : "none"}`,
-    ""
+    `Stacks: ${context.stacks.length > 0 ? context.stacks.join(", ") : "none"}`
   ];
-  for (const layer of ["project", "stack", "baseline"]) {
+  for (const layer of SOURCE_LAYERS) {
     const sources = context.sources.filter((s) => s.layer === layer);
     if (sources.length === 0) continue;
-    const items = sources.map(
-      (s) => s.paths && s.paths.length > 0 ? `${code2(s.id)} (only ${s.paths.map(code2).join(", ")})` : code2(s.id)
-    );
-    out.push(`- ${layer}: ${items.join(", ")}`);
+    out.push("", `### ${layer[0]?.toUpperCase()}${layer.slice(1)}`, "");
+    for (const s of sources) {
+      const only = s.paths && s.paths.length > 0 ? ` \xB7 only ${s.paths.map(code2).join(", ")}` : "";
+      out.push(`- ${code2(shortSourceId(s.id))}${only}`);
+    }
   }
   return out;
 }

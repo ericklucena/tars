@@ -41,6 +41,14 @@ public User findByName(String name) {
 
 Stacks: java, java-spring
 
-- project: `AGENTS.md`
-- stack: `tars:profiles/java/security.md`
-- baseline: `tars:profiles/baseline/general.md`
+### Project
+
+- `AGENTS.md`
+
+### Stack
+
+- `java/security.md`
+
+### Baseline
+
+- `baseline/general.md`

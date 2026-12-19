@@ -16633,6 +16633,8 @@ function mismatchMeta(m) {
   if (m.location !== void 0) parts.push(`Location: ${locationText(m.location)}`);
   return parts;
 }
+var SOURCE_LAYERS = ["project", "stack", "baseline"];
+var shortSourceId = (id) => id.replace(/^tars:profiles\//, "");
 
 // src/core/review/render/chat.ts
 var CHAT_FINDINGS = 10;
@@ -16927,18 +16929,19 @@ function renderHtml(review2) {
   }
   out.push(
     "<h2>Sources</h2>",
-    `<p>Stacks: ${context.stacks.length > 0 ? escapeHtml(context.stacks.join(", ")) : "none"}</p>`,
-    "<ul>"
+    `<p>Stacks: ${context.stacks.length > 0 ? escapeHtml(context.stacks.join(", ")) : "none"}</p>`
   );
-  for (const layer of ["project", "stack", "baseline"]) {
+  for (const layer of SOURCE_LAYERS) {
     const sources = context.sources.filter((s) => s.layer === layer);
     if (sources.length === 0) continue;
-    const items = sources.map(
-      (s) => s.paths && s.paths.length > 0 ? `<code>${escapeHtml(s.id)}</code> (only ${s.paths.map((p) => `<code>${escapeHtml(p)}</code>`).join(", ")})` : `<code>${escapeHtml(s.id)}</code>`
-    );
-    out.push(`<li>${layer}: ${items.join(", ")}</li>`);
+    out.push(`<h3>${layer[0]?.toUpperCase()}${layer.slice(1)}</h3>`, "<ul>");
+    for (const s of sources) {
+      const only = s.paths && s.paths.length > 0 ? ` \xB7 only ${s.paths.map((p) => `<code>${escapeHtml(p)}</code>`).join(", ")}` : "";
+      out.push(`<li><code>${escapeHtml(shortSourceId(s.id))}</code>${only}</li>`);
+    }
+    out.push("</ul>");
   }
-  out.push("</ul>", "</body>", "</html>");
+  out.push("</body>", "</html>");
   return `${out.join("\n")}
 `;
 }
@@ -16957,16 +16960,16 @@ function sourcesSection(context) {
   const out = [
     "## Sources",
     "",
-    `Stacks: ${context.stacks.length > 0 ? context.stacks.join(", ") : "none"}`,
-    ""
+    `Stacks: ${context.stacks.length > 0 ? context.stacks.join(", ") : "none"}`
   ];
-  for (const layer of ["project", "stack", "baseline"]) {
+  for (const layer of SOURCE_LAYERS) {
     const sources = context.sources.filter((s) => s.layer === layer);
     if (sources.length === 0) continue;
-    const items = sources.map(
-      (s) => s.paths && s.paths.length > 0 ? `${code2(s.id)} (only ${s.paths.map(code2).join(", ")})` : code2(s.id)
-    );
-    out.push(`- ${layer}: ${items.join(", ")}`);
+    out.push("", `### ${layer[0]?.toUpperCase()}${layer.slice(1)}`, "");
+    for (const s of sources) {
+      const only = s.paths && s.paths.length > 0 ? ` \xB7 only ${s.paths.map(code2).join(", ")}` : "";
+      out.push(`- ${code2(shortSourceId(s.id))}${only}`);
+    }
   }
   return out;
 }

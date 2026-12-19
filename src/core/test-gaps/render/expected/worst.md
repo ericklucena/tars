@@ -399,6 +399,15 @@ Check.
 
 Stacks: java
 
-- project: `AGENTS.md`
-- stack: `tars:profiles/java/tests.md`, `tars:profiles/react-vite/tests.md`
-- baseline: `tars:profiles/baseline/tests.md`
+### Project
+
+- `AGENTS.md`
+
+### Stack
+
+- `java/tests.md`
+- `react-vite/tests.md`
+
+### Baseline
+
+- `baseline/tests.md`

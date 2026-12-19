@@ -100,6 +100,15 @@ The ticket does not ask for it. It changes totals for orders with no code.
 
 Stacks: react-vite
 
-- project: `.claude/rules/api.md` (only `src/api/**`), `AGENTS.md`
-- stack: `tars:profiles/react-vite/hooks.md`
-- baseline: `tars:profiles/baseline/security.md`
+### Project
+
+- `.claude/rules/api.md` · only `src/api/**`
+- `AGENTS.md`
+
+### Stack
+
+- `react-vite/hooks.md`
+
+### Baseline
+
+- `baseline/security.md`

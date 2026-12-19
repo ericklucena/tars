@@ -10,6 +10,8 @@ import {
   locationText,
   plural,
   relatedText,
+  SOURCE_LAYERS,
+  shortSourceId,
   statsText,
   targetRowText,
   verdict,
@@ -228,18 +230,20 @@ export function renderHtml(review: Review): string {
   out.push(
     "<h2>Sources</h2>",
     `<p>Stacks: ${context.stacks.length > 0 ? escapeHtml(context.stacks.join(", ")) : "none"}</p>`,
-    "<ul>",
   );
-  for (const layer of ["project", "stack", "baseline"] as const) {
+  for (const layer of SOURCE_LAYERS) {
     const sources = context.sources.filter((s) => s.layer === layer);
     if (sources.length === 0) continue;
-    const items = sources.map((s) =>
-      s.paths && s.paths.length > 0
-        ? `<code>${escapeHtml(s.id)}</code> (only ${s.paths.map((p) => `<code>${escapeHtml(p)}</code>`).join(", ")})`
-        : `<code>${escapeHtml(s.id)}</code>`,
-    );
-    out.push(`<li>${layer}: ${items.join(", ")}</li>`);
+    out.push(`<h3>${layer[0]?.toUpperCase()}${layer.slice(1)}</h3>`, "<ul>");
+    for (const s of sources) {
+      const only =
+        s.paths && s.paths.length > 0
+          ? ` · only ${s.paths.map((p) => `<code>${escapeHtml(p)}</code>`).join(", ")}`
+          : "";
+      out.push(`<li><code>${escapeHtml(shortSourceId(s.id))}</code>${only}</li>`);
+    }
+    out.push("</ul>");
   }
-  out.push("</ul>", "</body>", "</html>");
+  out.push("</body>", "</html>");
   return `${out.join("\n")}\n`;
 }

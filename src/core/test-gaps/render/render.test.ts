@@ -79,7 +79,7 @@ test("full: Markdown sections, fences and the existing-tests lines", () => {
   assert.deepEqual(headings(md), ["Gaps", "Not examined", "Warnings", "Sources"]);
   assert.deepEqual(
     headings(md, "### ").map((h) => h.split(" · ")[0]),
-    ["G1", "G2", "G3"],
+    ["G1", "G2", "G3", "Project", "Stack", "Baseline"],
   );
   assert.equal(md.split("not changed by this target").length - 1, 1);
   assert.equal(md.split("**Existing tests:** none found that reach this code.").length - 1, 1);

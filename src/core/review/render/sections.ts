@@ -1,5 +1,6 @@
 import { cell, code } from "../../markdown.ts";
 import type { NotReviewed, Review } from "../types.ts";
+import { SOURCE_LAYERS, shortSourceId } from "./words.ts";
 
 /** The table of files a report left out; `heading` is `Not reviewed` or `Not examined`. */
 export function notReviewedSection(list: NotReviewed[], heading: string): string[] {
@@ -13,23 +14,21 @@ export function notReviewedSection(list: NotReviewed[], heading: string): string
   return out;
 }
 
-/** The stacks and the guideline sources, layer by layer; the last section of a file. */
+/** The stacks, then the guideline sources one per line under their layer; the last section of a file. */
 export function sourcesSection(context: Review["context"]): string[] {
   const out = [
     "## Sources",
     "",
     `Stacks: ${context.stacks.length > 0 ? context.stacks.join(", ") : "none"}`,
-    "",
   ];
-  for (const layer of ["project", "stack", "baseline"] as const) {
+  for (const layer of SOURCE_LAYERS) {
     const sources = context.sources.filter((s) => s.layer === layer);
     if (sources.length === 0) continue;
-    const items = sources.map((s) =>
-      s.paths && s.paths.length > 0
-        ? `${code(s.id)} (only ${s.paths.map(code).join(", ")})`
-        : code(s.id),
-    );
-    out.push(`- ${layer}: ${items.join(", ")}`);
+    out.push("", `### ${layer[0]?.toUpperCase()}${layer.slice(1)}`, "");
+    for (const s of sources) {
+      const only = s.paths && s.paths.length > 0 ? ` · only ${s.paths.map(code).join(", ")}` : "";
+      out.push(`- ${code(shortSourceId(s.id))}${only}`);
+    }
   }
   return out;
 }

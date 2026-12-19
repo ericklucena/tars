@@ -1221,7 +1221,11 @@ Detail, evidence, suggestions, related places and sources are only in the file.
    found.` with none. Ticket text is escaped as text.
 5. `## Not reviewed` (a table of path, reason, detail; an `ignored` file's detail, the glob, in
    a code span) and `## Warnings`, when any.
-6. `## Sources`: the stacks, then each layer's source ids (with a rule file's `paths`).
+6. `## Sources`: the `Stacks:` line, then per layer with sources (`### Project`, `### Stack`,
+   `### Baseline`) one source per line, in the script's order: the id in a code span, then
+   ` · only <paths>` for a rule file's `paths`. A bundled id is shown without its
+   `tars:profiles/` prefix (`react-vite/hooks.md`, `baseline/security.md`); the JSON keeps the
+   full id, and so do messages and a finding's `rule`. Test gaps use the same section.
 
 **HTML file.** The Markdown file's sections and wording as one page (`renderHtml`), plus a list
 of the findings under `Findings` that links to each one (`#F1`). Rules:

@@ -15,4 +15,6 @@
 
 Stacks: none
 
-- baseline: `tars:profiles/baseline/general.md`
+### Baseline
+
+- `baseline/general.md`
