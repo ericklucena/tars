@@ -215,7 +215,10 @@ test("the tickets line: a credentials path that is a folder is invalid, and the 
   assert.match(ticketsLine(r.stdout), /not read: the credentials file is not valid/);
 });
 
-test("the tickets line: a credentials file nobody can read is invalid, and the script still exits 0", (t) => {
+// Root reads a mode 000 file, so the file is not unreadable there (as in project.test.ts).
+test("the tickets line: a credentials file nobody can read is invalid, and the script still exits 0", {
+  skip: process.getuid?.() === 0,
+}, (t) => {
   const home = temp();
   const xdg = join(home, "cfg");
   mkdirSync(join(xdg, "tars"), { recursive: true });
