@@ -413,6 +413,10 @@ embed them.
   > Fixture ticket records (`ticket.json`) in two review cases and two MR cases; `eval-score` adds alignment scores (checked, recall, false mismatches) with no target yet; `eval-mr-check` adds `ticketTitle` and `reason`.
   > The `ticket` script has no address override, so the runner places the record and tells the task to use it: the runs do not cover the `tars-ticket` call or Jira. No baseline run was made.
   > The real-site check is item 4 of the manual release checks in testing.md; it has not been run. The review case is `customer-filter-ticket`, on new clean code.
+- [x] **5.10 Read the acceptance criteria field and merge it with the description (M).** Writers keep acceptance criteria in the description or in a separate Jira field, often split; the review compared the change with the description only, and a ticket with no criteria showed its title twice.
+  > `tracker.acceptanceField` (config 1.2, a custom field id) adds that field to the one request; the ticket record is 1.1 with `acceptance`. One real ticket (E62) had one summary sentence in the field and a list of 15 tests in the description, so the field adds to the description and never replaces it.
+  > `compared` merges the field, the description's criteria and its requirements; over 10, related ones are grouped, never dropped, and the cap stays 10. A title-only `compared` renders as `Compared with the ticket's title only.` (Markdown, HTML), `against the ticket's title only` (chat) and `title only` (table row).
+  > Not run end to end: a review of BASILISK-1103 with the field set. E51 found no criteria field on another site, so the id is per site and unset by default.
 
 ## Housekeeping
 

@@ -16,11 +16,20 @@ export interface JiraReaderOptions {
   /** The T2 link of a key, or null without `tracker.baseUrl`. */
   url: (key: string) => string | null;
   version: string;
+  /** `tracker.acceptanceField`: a custom field id whose text goes in the record's `acceptance`. */
+  acceptanceField?: string;
   now?: () => Date;
   /** Only tests change these three; the script uses the defaults. */
   apiBase?: string;
   timeoutMs?: number;
   fetch?: typeof fetch;
+}
+
+/** A configured field's text: rich text (ADF) or a plain string; anything else is no text. */
+function acceptanceOf(fields: Obj, id: string | undefined): string {
+  if (id === undefined) return "";
+  const value = fields[id];
+  return typeof value === "string" ? value : adfToText(value);
 }
 
 const unreachable = (reason: string): TicketOutcome => ({ state: "unreachable", reason });
@@ -33,7 +42,7 @@ export function createJiraReader(opts: JiraReaderOptions): TicketReader {
   );
   return {
     async read(key: string): Promise<TicketOutcome> {
-      const address = `${opts.apiBase ?? API_BASE}/ex/jira/${encodeURIComponent(opts.credentials.cloudId)}/rest/api/3/issue/${encodeURIComponent(key)}?fields=${FIELDS}`;
+      const address = `${opts.apiBase ?? API_BASE}/ex/jira/${encodeURIComponent(opts.credentials.cloudId)}/rest/api/3/issue/${encodeURIComponent(key)}?fields=${opts.acceptanceField === undefined ? FIELDS : `${FIELDS},${encodeURIComponent(opts.acceptanceField)}`}`;
       let res: Response;
       try {
         res = await doFetch(address, {
@@ -67,6 +76,7 @@ export function createJiraReader(opts: JiraReaderOptions): TicketReader {
           status: nameOf(fields.status),
           labels,
           descriptionText: adfToText(fields.description),
+          acceptanceText: acceptanceOf(fields, opts.acceptanceField),
         },
         { now: (opts.now ?? (() => new Date()))(), version: opts.version },
       );

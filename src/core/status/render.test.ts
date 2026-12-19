@@ -51,7 +51,7 @@ test("settings table: every key, origins, unset keys, escaping", () => {
     opts,
   );
   const rows = out.split("\n").filter((l) => l.startsWith("| ") && !l.startsWith("| Setting"));
-  assert.equal(rows.length, 13);
+  assert.equal(rows.length, 14);
   assert.ok(rows.includes("| voice.humor | 90 | project |"));
   assert.ok(rows.includes("| review.defaultLevel | deep | personal |"));
   assert.ok(rows.includes("| review.renderers | chat, md | default |"));

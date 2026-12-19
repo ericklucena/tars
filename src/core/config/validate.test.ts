@@ -99,6 +99,11 @@ test("guidelines, vcs, tracker, mr", () => {
   );
   assert.equal(one("tracker:\n  keyPattern: ''\n"), "2|tracker.keyPattern|must not be empty");
   assert.equal(
+    one("tracker:\n  acceptanceField: Acceptance Criteria\n"),
+    '2|tracker.acceptanceField|must be a custom field id such as customfield_10122 (got "Acceptance Criteria")',
+  );
+  assert.deepEqual(run("tracker:\n  acceptanceField: customfield_10122\n"), []);
+  assert.equal(
     one("mr:\n  titleFormat: '{ticket} {type}'\n"),
     "2|mr.titleFormat|unknown placeholder {ticket} (allowed: {key}, {type}, {summary})",
   );

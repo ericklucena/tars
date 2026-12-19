@@ -14915,7 +14915,7 @@ var config_v1_default = {
   $id: "https://tars.invalid/schemas/config.v1.json",
   title: "TARS config",
   description: "A TARS config file: ~/.config/tars/config.yml or <project>/.tars/config.yml.",
-  "x-schemaVersion": "1.1",
+  "x-schemaVersion": "1.2",
   type: "object",
   additionalProperties: false,
   properties: {
@@ -15027,6 +15027,11 @@ var config_v1_default = {
           type: "string",
           minLength: 1,
           default: "[A-Z][A-Z0-9]+-\\d+"
+        },
+        acceptanceField: {
+          description: "Id of the Jira custom field that holds the acceptance criteria, such as customfield_10122. Unset: the criteria are looked for in the description only.",
+          type: "string",
+          pattern: "^customfield_[0-9]+$"
         }
       }
     },
@@ -15102,8 +15107,16 @@ function describe(err, path) {
     case "minItems":
     case "minLength":
       return "must not be empty";
-    case "pattern":
-      return String(err.params.pattern).startsWith("^https?") ? `must start with http:// or https:// (got ${shown(data)})` : `must be lowercase words joined by - (got ${shown(data)})`;
+    case "pattern": {
+      const pattern = String(err.params.pattern);
+      if (pattern.startsWith("^https?")) {
+        return `must start with http:// or https:// (got ${shown(data)})`;
+      }
+      if (pattern.startsWith("^customfield_")) {
+        return `must be a custom field id such as customfield_10122 (got ${shown(data)})`;
+      }
+      return `must be lowercase words joined by - (got ${shown(data)})`;
+    }
     default:
       return err.message ?? "is invalid";
   }

@@ -36,6 +36,11 @@ export function buildTicketRecord(
     TICKET_LIMITS.description,
     DESCRIPTION_MARKER,
   );
+  const acceptance = clip(
+    cleanText(input.acceptanceText ?? ""),
+    TICKET_LIMITS.acceptance,
+    DESCRIPTION_MARKER,
+  );
   const record: TicketRecord = {
     schemaVersion: TICKET_SCHEMA_VERSION,
     tool: { name: "tars", version: ctx.version },
@@ -47,7 +52,8 @@ export function buildTicketRecord(
     status: name(input.status),
     labels: labels(input.labels),
     description: description.text,
-    truncated: description.clipped,
+    acceptance: acceptance.text,
+    truncated: description.clipped || acceptance.clipped,
   };
   const problems = validateTicketRecord(record);
   if (problems.length > 0) {

@@ -70,7 +70,7 @@ TARS is named after the robot in *Interstellar*, and talks like it.
 |---|---|
 | T1 | Extract the ticket key using `tracker.keyPattern`: from the start of the branch name or of one of its `/`-separated parts, then from commit subjects. |
 | T2 | Build the ticket link from `tracker.baseUrl`. |
-| T3 | Read the ticket's summary, description, status, type and labels from Jira Cloud's REST API through the `ticket` script, with a read-only scoped API token (`read:jira-work`) that the user stores in a credentials file. Optional: every command works without it. Design in [architecture.md](architecture.md#ticket-reading); built in slice 5. |
+| T3 | Read the ticket's summary, description, status, type and labels, and the acceptance criteria from the field named by `tracker.acceptanceField` when set, from Jira Cloud's REST API through the `ticket` script, with a read-only scoped API token (`read:jira-work`) that the user stores in a credentials file. Optional: every command works without it. Design in [architecture.md](architecture.md#ticket-reading); built in slice 5. |
 | T4 | The model never receives the token. The user creates the credentials file themselves, following the documented setup; no skill reads, writes or prints it, and the `ticket` script never prints it. |
 
 ### Review (R)

@@ -4,6 +4,8 @@ import { notReviewedSection, sourcesSection } from "./sections.ts";
 import {
   alignmentRowText,
   type CheckedAlignment,
+  COMPARED_TITLE_ONLY,
+  comparedTitleOnly,
   countsText,
   locationText,
   mismatchMeta,
@@ -63,10 +65,9 @@ function alignmentSection(a: CheckedAlignment): string[] {
     "",
     `${name} ${escapeText(summary)}`.trimEnd(),
     "",
-    "Compared with:",
-    "",
-    ...a.compared.map((c) => `- ${escapeText(c)}`),
-    "",
+    ...(comparedTitleOnly(a)
+      ? [COMPARED_TITLE_ONLY, ""]
+      : ["Compared with:", "", ...a.compared.map((c) => `- ${escapeText(c)}`), ""]),
   ];
   if (a.mismatches.length === 0) return [...out, "No mismatches found.", ""];
   for (const m of a.mismatches) {

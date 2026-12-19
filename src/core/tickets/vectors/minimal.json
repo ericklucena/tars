@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "1.1",
   "tool": {
     "name": "tars",
     "version": "0.2.0"
@@ -12,5 +12,6 @@
   "status": "unknown",
   "labels": [],
   "description": "",
+  "acceptance": "",
   "truncated": false
 }

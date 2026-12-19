@@ -43,7 +43,8 @@ A state other than `read` is not a failure to repair: say it and stop.
 - Nothing else: no humor, no advice, no second attempt.
 
 The `record` stays in the conversation, as the script printed it, for the command that called
-you: it is the description to compare the change with (`record.description`), cut at 6000
-characters when `record.truncated` is true. The script's line also has `file`, the
+you: it is the text to compare the change with (`record.description`, and `record.acceptance`
+when `tracker.acceptanceField` is set), each cut at 6000 characters when `record.truncated` is
+true. The script's line also has `file`, the
 project-relative path of the saved record, for a command that needs to hand the record to a
 script.

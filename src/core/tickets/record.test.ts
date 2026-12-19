@@ -94,3 +94,18 @@ test("whatever the input, the record validates", () => {
     assert.deepEqual(validateTicketRecord(build(over)), []);
   }
 });
+
+test("the acceptance field is cleaned, kept apart from the description, and empty without one", () => {
+  assert.equal(build().acceptance, "");
+  const out = build({ acceptanceText: "  All tests moved\u200b  \n" });
+  assert.equal(out.acceptance, "All tests moved");
+  assert.equal(out.description, build().description);
+  assert.deepEqual(validateTicketRecord(out), []);
+});
+
+test("acceptance criteria of 6001 are cut with the marker inside the bound and set truncated", () => {
+  const out = build({ acceptanceText: "a".repeat(6001) });
+  assert.equal(out.acceptance?.length, 6000);
+  assert.ok(out.acceptance?.endsWith(" […]"));
+  assert.equal(out.truncated, true);
+});

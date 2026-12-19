@@ -61,7 +61,7 @@ const issue = (over: Record<string, unknown> = {}) =>
 async function readWith(
   f: Fake,
   key = "ABC-123",
-  extra: { timeoutMs?: number } = {},
+  extra: { timeoutMs?: number; acceptanceField?: string } = {},
 ): ReturnType<ReturnType<typeof createJiraReader>["read"]> {
   return createJiraReader({
     credentials: { email: EMAIL, token: TOKEN, cloudId: CLOUD },
@@ -246,4 +246,43 @@ test("the token and the email are in no outcome", async () => {
       assert.ok(!text.includes(TOKEN) && !text.includes(EMAIL) && !text.includes(CLOUD), text);
     });
   }
+});
+
+test("a configured acceptance field is requested and its text lands in acceptance", async () => {
+  const adf = {
+    type: "doc",
+    version: 1,
+    content: [{ type: "paragraph", content: [{ type: "text", text: "Tests moved" }] }],
+  };
+  await withFake(reply(200, issue({ customfield_10122: adf })), async (f) => {
+    const out = await readWith(f, "ABC-123", { acceptanceField: "customfield_10122" });
+    assert.equal(out.state, "read");
+    if (out.state !== "read") return;
+    assert.equal(out.record.acceptance, "Tests moved");
+    assert.deepEqual(validateTicketRecord(out.record), []);
+    assert.ok((f.seen[0] as IncomingMessage).url?.endsWith("status,labels,customfield_10122"));
+  });
+});
+
+test("a blank, plain-string or missing acceptance field is handled", async () => {
+  for (const [value, want] of [
+    [null, ""],
+    ["Plain text", "Plain text"],
+    [undefined, ""],
+    [7, ""],
+  ] as const) {
+    await withFake(reply(200, issue({ customfield_10122: value })), async (f) => {
+      const out = await readWith(f, "ABC-123", { acceptanceField: "customfield_10122" });
+      if (out.state !== "read") throw new Error(out.state);
+      assert.equal(out.record.acceptance, want);
+    });
+  }
+});
+
+test("without an acceptance field the request and the record are as before", async () => {
+  await withFake(reply(200, issue({ customfield_10122: "ignored" })), async (f) => {
+    const out = await readWith(f);
+    if (out.state !== "read") throw new Error(out.state);
+    assert.equal(out.record.acceptance, "");
+  });
 });

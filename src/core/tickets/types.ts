@@ -1,4 +1,4 @@
-export const TICKET_SCHEMA_VERSION = "1.0";
+export const TICKET_SCHEMA_VERSION = "1.1";
 
 /** The bounds of a ticket record, in Unicode code points. `schemas/ticket.v1.json` repeats them. */
 export const TICKET_LIMITS = {
@@ -8,6 +8,7 @@ export const TICKET_LIMITS = {
   label: 60,
   labels: 20,
   description: 6000,
+  acceptance: 6000,
 } as const;
 
 /** The marker a cut description ends with, spaces included in its length. */
@@ -25,6 +26,8 @@ export interface TicketRecord {
   status: string;
   labels: string[];
   description: string;
+  /** The acceptance-criteria field as plain text; empty when none is configured or it is blank. Absent in a 1.0 record. */
+  acceptance?: string;
   truncated: boolean;
 }
 
@@ -37,4 +40,6 @@ export interface TicketInput {
   status: string;
   labels: string[];
   descriptionText: string;
+  /** The configured acceptance-criteria field as text; empty or absent when there is none. */
+  acceptanceText?: string;
 }

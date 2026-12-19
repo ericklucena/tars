@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "1.1",
   "tool": {
     "name": "tars",
     "version": "0.2.0"
@@ -12,5 +12,6 @@
   "status": "In Progress",
   "labels": ["checkout", "pricing"],
   "description": "Users can enter a discount code at checkout.\n\n- Code is validated\n- Invalid code shows an error",
+  "acceptance": "",
   "truncated": false
 }

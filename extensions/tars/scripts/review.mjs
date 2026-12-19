@@ -14916,7 +14916,7 @@ var config_v1_default = {
   $id: "https://tars.invalid/schemas/config.v1.json",
   title: "TARS config",
   description: "A TARS config file: ~/.config/tars/config.yml or <project>/.tars/config.yml.",
-  "x-schemaVersion": "1.1",
+  "x-schemaVersion": "1.2",
   type: "object",
   additionalProperties: false,
   properties: {
@@ -15028,6 +15028,11 @@ var config_v1_default = {
           type: "string",
           minLength: 1,
           default: "[A-Z][A-Z0-9]+-\\d+"
+        },
+        acceptanceField: {
+          description: "Id of the Jira custom field that holds the acceptance criteria, such as customfield_10122. Unset: the criteria are looked for in the description only.",
+          type: "string",
+          pattern: "^customfield_[0-9]+$"
         }
       }
     },
@@ -15103,8 +15108,16 @@ function describe(err, path) {
     case "minItems":
     case "minLength":
       return "must not be empty";
-    case "pattern":
-      return String(err.params.pattern).startsWith("^https?") ? `must start with http:// or https:// (got ${shown(data)})` : `must be lowercase words joined by - (got ${shown(data)})`;
+    case "pattern": {
+      const pattern = String(err.params.pattern);
+      if (pattern.startsWith("^https?")) {
+        return `must start with http:// or https:// (got ${shown(data)})`;
+      }
+      if (pattern.startsWith("^customfield_")) {
+        return `must be a custom field id such as customfield_10122 (got ${shown(data)})`;
+      }
+      return `must be lowercase words joined by - (got ${shown(data)})`;
+    }
     default:
       return err.message ?? "is invalid";
   }
@@ -16601,15 +16614,18 @@ function relatedText(r) {
   if (r.startLine === void 0 || r.endLine === void 0) return r.file;
   return `${r.file}:${r.startLine === r.endLine ? r.startLine : `${r.startLine}-${r.endLine}`}`;
 }
+var comparedTitleOnly = (a) => a.compared.length === 1 && a.compared[0] === a.ticket.summary;
+var COMPARED_TITLE_ONLY = "Compared with the ticket's title only.";
 var criteria = (n) => plural(n, "criterion", "criteria");
+var comparedWords = (a) => comparedTitleOnly(a) ? "the ticket's title only" : criteria(a.compared.length);
 var mismatchCount = (n) => n === 0 ? "no mismatches" : plural(n, "mismatch", "mismatches");
 function alignmentChatText(a) {
   const n = a.mismatches.length;
   const listed = n > 0 ? ", listed in the full review" : "";
-  return `Ticket ${escapeText(a.ticket.key)}: ${mismatchCount(n)} against ${criteria(a.compared.length)}${listed}.`;
+  return `Ticket ${escapeText(a.ticket.key)}: ${mismatchCount(n)} against ${comparedWords(a)}${listed}.`;
 }
 function alignmentRowText(a) {
-  return `checked against ${a.ticket.key}: ${mismatchCount(a.mismatches.length)}, ${criteria(a.compared.length)}`;
+  return `checked against ${a.ticket.key}: ${mismatchCount(a.mismatches.length)}, ${comparedTitleOnly(a) ? "title only" : criteria(a.compared.length)}`;
 }
 function mismatchMeta(m) {
   const parts = [];
@@ -16782,10 +16798,12 @@ function alignmentSection(a) {
   const out = [
     "<h2>Ticket alignment</h2>",
     `<p><strong>${escapeHtml(key)}</strong> ${escapeHtml(summary)}${where}</p>`,
-    "<p>Compared with:</p>",
-    "<ul>",
-    ...a.compared.map((c) => `<li>${escapeHtml(c)}</li>`),
-    "</ul>"
+    ...comparedTitleOnly(a) ? [`<p>${escapeHtml(COMPARED_TITLE_ONLY)}</p>`] : [
+      "<p>Compared with:</p>",
+      "<ul>",
+      ...a.compared.map((c) => `<li>${escapeHtml(c)}</li>`),
+      "</ul>"
+    ]
   ];
   if (a.mismatches.length === 0) return [...out, "<p>No mismatches found.</p>"];
   for (const m of a.mismatches) {
@@ -16997,10 +17015,7 @@ function alignmentSection2(a) {
     "",
     `${name} ${escapeText(summary)}`.trimEnd(),
     "",
-    "Compared with:",
-    "",
-    ...a.compared.map((c) => `- ${escapeText(c)}`),
-    ""
+    ...comparedTitleOnly(a) ? [COMPARED_TITLE_ONLY, ""] : ["Compared with:", "", ...a.compared.map((c) => `- ${escapeText(c)}`), ""]
   ];
   if (a.mismatches.length === 0) return [...out, "No mismatches found.", ""];
   for (const m of a.mismatches) {
@@ -18612,7 +18627,7 @@ var ticket_v1_default = {
   $id: "https://tars.invalid/schemas/ticket.v1.json",
   title: "TARS ticket record",
   description: "A ticket as the ticket script read it: .tars/tickets/<timestamp>-<key>.json, and the record the script prints.",
-  "x-schemaVersion": "1.0",
+  "x-schemaVersion": "1.1",
   type: "object",
   additionalProperties: false,
   required: [
@@ -18700,8 +18715,13 @@ var ticket_v1_default = {
       type: "string",
       maxLength: 6e3
     },
+    acceptance: {
+      description: "The acceptance criteria from the field named by tracker.acceptanceField, as plain text, at most 6000 characters; a cut one ends with a bracketed ellipsis. Empty when no field is configured or it is blank. Absent in a 1.0 record.",
+      type: "string",
+      maxLength: 6e3
+    },
     truncated: {
-      description: "True when the description was cut to fit.",
+      description: "True when the description or the acceptance criteria were cut to fit.",
       type: "boolean"
     }
   }

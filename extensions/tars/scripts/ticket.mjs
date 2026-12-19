@@ -14913,7 +14913,7 @@ var config_v1_default = {
   $id: "https://tars.invalid/schemas/config.v1.json",
   title: "TARS config",
   description: "A TARS config file: ~/.config/tars/config.yml or <project>/.tars/config.yml.",
-  "x-schemaVersion": "1.1",
+  "x-schemaVersion": "1.2",
   type: "object",
   additionalProperties: false,
   properties: {
@@ -15025,6 +15025,11 @@ var config_v1_default = {
           type: "string",
           minLength: 1,
           default: "[A-Z][A-Z0-9]+-\\d+"
+        },
+        acceptanceField: {
+          description: "Id of the Jira custom field that holds the acceptance criteria, such as customfield_10122. Unset: the criteria are looked for in the description only.",
+          type: "string",
+          pattern: "^customfield_[0-9]+$"
         }
       }
     },
@@ -15100,8 +15105,16 @@ function describe(err, path) {
     case "minItems":
     case "minLength":
       return "must not be empty";
-    case "pattern":
-      return String(err.params.pattern).startsWith("^https?") ? `must start with http:// or https:// (got ${shown(data)})` : `must be lowercase words joined by - (got ${shown(data)})`;
+    case "pattern": {
+      const pattern = String(err.params.pattern);
+      if (pattern.startsWith("^https?")) {
+        return `must start with http:// or https:// (got ${shown(data)})`;
+      }
+      if (pattern.startsWith("^customfield_")) {
+        return `must be a custom field id such as customfield_10122 (got ${shown(data)})`;
+      }
+      return `must be lowercase words joined by - (got ${shown(data)})`;
+    }
     default:
       return err.message ?? "is invalid";
   }
@@ -15611,14 +15624,15 @@ function clip(text2, max, marker) {
 }
 
 // src/core/tickets/types.ts
-var TICKET_SCHEMA_VERSION = "1.0";
+var TICKET_SCHEMA_VERSION = "1.1";
 var TICKET_LIMITS = {
   key: 50,
   summary: 300,
   name: 100,
   label: 60,
   labels: 20,
-  description: 6e3
+  description: 6e3,
+  acceptance: 6e3
 };
 var DESCRIPTION_MARKER = " [\u2026]";
 
@@ -15631,7 +15645,7 @@ var ticket_v1_default = {
   $id: "https://tars.invalid/schemas/ticket.v1.json",
   title: "TARS ticket record",
   description: "A ticket as the ticket script read it: .tars/tickets/<timestamp>-<key>.json, and the record the script prints.",
-  "x-schemaVersion": "1.0",
+  "x-schemaVersion": "1.1",
   type: "object",
   additionalProperties: false,
   required: [
@@ -15719,8 +15733,13 @@ var ticket_v1_default = {
       type: "string",
       maxLength: 6e3
     },
+    acceptance: {
+      description: "The acceptance criteria from the field named by tracker.acceptanceField, as plain text, at most 6000 characters; a cut one ends with a bracketed ellipsis. Empty when no field is configured or it is blank. Absent in a 1.0 record.",
+      type: "string",
+      maxLength: 6e3
+    },
     truncated: {
-      description: "True when the description was cut to fit.",
+      description: "True when the description or the acceptance criteria were cut to fit.",
       type: "boolean"
     }
   }
@@ -15816,6 +15835,11 @@ function buildTicketRecord(input, ctx) {
     TICKET_LIMITS.description,
     DESCRIPTION_MARKER
   );
+  const acceptance = clip(
+    cleanText(input.acceptanceText ?? ""),
+    TICKET_LIMITS.acceptance,
+    DESCRIPTION_MARKER
+  );
   const record2 = {
     schemaVersion: TICKET_SCHEMA_VERSION,
     tool: { name: "tars", version: ctx.version },
@@ -15827,7 +15851,8 @@ function buildTicketRecord(input, ctx) {
     status: name(input.status),
     labels: labels(input.labels),
     description: description.text,
-    truncated: description.clipped
+    acceptance: acceptance.text,
+    truncated: description.clipped || acceptance.clipped
   };
   const problems = validateTicketRecord(record2);
   if (problems.length > 0) {
@@ -16004,6 +16029,11 @@ var FIELDS = "summary,description,issuetype,status,labels";
 var isObj2 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 var text = (v) => typeof v === "string" ? v : "";
 var nameOf = (v) => isObj2(v) ? text(v.name) : "";
+function acceptanceOf(fields, id) {
+  if (id === void 0) return "";
+  const value = fields[id];
+  return typeof value === "string" ? value : adfToText(value);
+}
 var unreachable = (reason2) => ({ state: "unreachable", reason: reason2 });
 function createJiraReader(opts) {
   const doFetch = opts.fetch ?? fetch;
@@ -16012,7 +16042,7 @@ function createJiraReader(opts) {
   );
   return {
     async read(key) {
-      const address = `${opts.apiBase ?? API_BASE}/ex/jira/${encodeURIComponent(opts.credentials.cloudId)}/rest/api/3/issue/${encodeURIComponent(key)}?fields=${FIELDS}`;
+      const address = `${opts.apiBase ?? API_BASE}/ex/jira/${encodeURIComponent(opts.credentials.cloudId)}/rest/api/3/issue/${encodeURIComponent(key)}?fields=${opts.acceptanceField === void 0 ? FIELDS : `${FIELDS},${encodeURIComponent(opts.acceptanceField)}`}`;
       let res;
       try {
         res = await doFetch(address, {
@@ -16043,7 +16073,8 @@ function createJiraReader(opts) {
           issueType: nameOf(fields.issuetype),
           status: nameOf(fields.status),
           labels: labels2,
-          descriptionText: adfToText(fields.description)
+          descriptionText: adfToText(fields.description),
+          acceptanceText: acceptanceOf(fields, opts.acceptanceField)
         },
         { now: (opts.now ?? (() => /* @__PURE__ */ new Date()))(), version: opts.version }
       );
@@ -16135,7 +16166,8 @@ async function main() {
     const reader = createJiraReader({
       credentials: creds.credentials,
       url: (k) => ticketUrl(tracker, k),
-      version: "0.2.0"
+      version: "0.2.0",
+      acceptanceField: tracker.acceptanceField
     });
     return say(await readAndSave({ root, key, reader }));
   } catch (e) {

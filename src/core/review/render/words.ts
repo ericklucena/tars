@@ -78,7 +78,17 @@ export function relatedText(r: Related): string {
 
 export type CheckedAlignment = Extract<TicketAlignment, { status: "checked" }>;
 
+/** The ticket stated nothing to compare with beyond its title, so `compared` is the title alone. */
+export const comparedTitleOnly = (a: CheckedAlignment): boolean =>
+  a.compared.length === 1 && a.compared[0] === a.ticket.summary;
+
+/** The words before the list of what was compared, or in its place for a title only. */
+export const COMPARED_TITLE_ONLY = "Compared with the ticket's title only.";
+
 const criteria = (n: number): string => plural(n, "criterion", "criteria");
+/** What the change was compared against, in a count: the title alone is not a criterion. */
+const comparedWords = (a: CheckedAlignment): string =>
+  comparedTitleOnly(a) ? "the ticket's title only" : criteria(a.compared.length);
 const mismatchCount = (n: number): string =>
   n === 0 ? "no mismatches" : plural(n, "mismatch", "mismatches");
 
@@ -86,12 +96,12 @@ const mismatchCount = (n: number): string =>
 export function alignmentChatText(a: CheckedAlignment): string {
   const n = a.mismatches.length;
   const listed = n > 0 ? ", listed in the full review" : "";
-  return `Ticket ${escapeText(a.ticket.key)}: ${mismatchCount(n)} against ${criteria(a.compared.length)}${listed}.`;
+  return `Ticket ${escapeText(a.ticket.key)}: ${mismatchCount(n)} against ${comparedWords(a)}${listed}.`;
 }
 
 /** What the summary table says of a checked review, as plain text. */
 export function alignmentRowText(a: CheckedAlignment): string {
-  return `checked against ${a.ticket.key}: ${mismatchCount(a.mismatches.length)}, ${criteria(a.compared.length)}`;
+  return `checked against ${a.ticket.key}: ${mismatchCount(a.mismatches.length)}, ${comparedTitleOnly(a) ? "title only" : criteria(a.compared.length)}`;
 }
 
 /** A mismatch's criterion and place, plain text joined by a middle dot; empty when it has neither. */

@@ -57,6 +57,9 @@ tracker:
   # baseUrl: https://example.atlassian.net
   # Regular expression that matches a ticket key.
   keyPattern: "[A-Z][A-Z0-9]+-\\d+"
+  # Id of the Jira custom field with the acceptance criteria. The review reads it with the
+  # description. No default.
+  # acceptanceField: customfield_10122
 
 mr:
   # Merge request title. Placeholders: {key} {type} {summary}

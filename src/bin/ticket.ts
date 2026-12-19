@@ -65,6 +65,7 @@ async function main(): Promise<number> {
       credentials: creds.credentials,
       url: (k) => ticketUrl(tracker, k),
       version: TARS_VERSION,
+      acceptanceField: tracker.acceptanceField,
     });
     return say(await readAndSave({ root, key, reader }));
   } catch (e) {

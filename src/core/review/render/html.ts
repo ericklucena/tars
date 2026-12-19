@@ -5,6 +5,8 @@ import type { Counts, Finding, Review } from "../types.ts";
 import {
   alignmentRowText,
   type CheckedAlignment,
+  COMPARED_TITLE_ONLY,
+  comparedTitleOnly,
   locationText,
   plural,
   relatedText,
@@ -80,10 +82,14 @@ function alignmentSection(a: CheckedAlignment): string[] {
   const out = [
     "<h2>Ticket alignment</h2>",
     `<p><strong>${escapeHtml(key)}</strong> ${escapeHtml(summary)}${where}</p>`,
-    "<p>Compared with:</p>",
-    "<ul>",
-    ...a.compared.map((c) => `<li>${escapeHtml(c)}</li>`),
-    "</ul>",
+    ...(comparedTitleOnly(a)
+      ? [`<p>${escapeHtml(COMPARED_TITLE_ONLY)}</p>`]
+      : [
+          "<p>Compared with:</p>",
+          "<ul>",
+          ...a.compared.map((c) => `<li>${escapeHtml(c)}</li>`),
+          "</ul>",
+        ]),
   ];
   if (a.mismatches.length === 0) return [...out, "<p>No mismatches found.</p>"];
   for (const m of a.mismatches) {

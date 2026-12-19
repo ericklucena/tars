@@ -48,8 +48,8 @@ test("schema defaults equal DEFAULT_CONFIG, and the keys match", () => {
   leaves(schema, "", fromSchema);
   const fromCode = new Map<string, unknown>();
   flat(DEFAULT_CONFIG, "", fromCode);
-  // the two optional URLs have no default
-  for (const optional of ["vcs.url", "tracker.baseUrl"]) {
+  // the optional keys have no default
+  for (const optional of ["vcs.url", "tracker.baseUrl", "tracker.acceptanceField"]) {
     assert.equal(fromSchema.get(optional), undefined);
     fromSchema.delete(optional);
   }
@@ -58,5 +58,5 @@ test("schema defaults equal DEFAULT_CONFIG, and the keys match", () => {
 });
 
 test("the schema carries its version", () => {
-  assert.equal(schema["x-schemaVersion"], "1.1");
+  assert.equal(schema["x-schemaVersion"], "1.2");
 });

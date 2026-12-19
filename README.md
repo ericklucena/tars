@@ -288,8 +288,9 @@ with a recommended answer.
 
 ## Tickets from Jira
 
-TARS can read one Jira Cloud ticket: its summary, description, status, type and labels. It does
-not read comments or attachments. Reading is optional, and every command works without it. A
+TARS can read one Jira Cloud ticket: its summary, description, status, type and labels, and the
+field that holds its acceptance criteria when you name it (below). It does not read comments or
+attachments. Reading is optional, and every command works without it. A
 `standard` or `deep` review compares the change with the ticket and lists where it differs; a
 project with no Jira credentials, or a branch with no ticket key, sees nothing new at `standard`.
 Merge request descriptions use it too: the ticket's title in the ticket line, and its text as a source of the reason. `/tars status` tells you whether tickets can
@@ -318,6 +319,17 @@ gets the ticket, never the token. Set it up once, by hand:
 
 The ticket key comes from your branch name or your commits, as in
 [Merge request description](#merge-request-description), and `tracker.baseUrl` is only the link.
+
+**Acceptance criteria.** Writers keep them in the description or in a separate field, and often
+split them. The review reads the description whatever you set. If your Jira has an "Acceptance
+Criteria" field, name it in `.tars/config.yml` and the review compares the change with it as well:
+
+    tracker:
+      acceptanceField: customfield_10122
+
+Find the id in the JSON that `https://<your-site>.atlassian.net/rest/api/3/field` returns (the
+`id` of the entry whose `name` is your field's), signed in as yourself in a browser. Leave it
+unset when your tickets keep criteria in the description.
 
 **Keep the model away from the file.** TARS never reads the credentials file and no skill prints
 it. You can also tell your tool not to let the model read it. In Claude Code, add this to
@@ -402,6 +414,7 @@ edit them by hand or with `/tars`.
 | `guidelines.extra` | list of paths from the project root | none |
 | `tracker.baseUrl` | URL of your Jira, for ticket links | unset |
 | `tracker.keyPattern` | a regular expression | `[A-Z][A-Z0-9]+-\d+` |
+| `tracker.acceptanceField` | id of the Jira field with the acceptance criteria, such as `customfield_10122` | unset |
 | `mr.titleFormat` | text with `{key}`, `{type}`, `{summary}` | `{key} {type}: {summary}` |
 
 An invalid file stops a command with a message naming the file, the line and the key.

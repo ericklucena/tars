@@ -10,7 +10,7 @@ export interface TarsConfig {
   stacks: "auto" | string[];
   guidelines: { extra: string[] };
   vcs: { host: "gitlab"; url?: string };
-  tracker: { type: "jira"; baseUrl?: string; keyPattern: string };
+  tracker: { type: "jira"; baseUrl?: string; keyPattern: string; acceptanceField?: string };
   mr: { titleFormat: string };
 }
 

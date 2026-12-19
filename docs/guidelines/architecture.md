@@ -361,21 +361,31 @@ A token with a quote or backslash would break the JSON; Atlassian tokens have ne
 
 **Configuration.** None of its own. The site's cloud id, a UUID, is the `cloudId` of the credentials
 file, given by the user: a site's `/_edge/tenant_info` answers on some sites and not on others
-(E50). `tracker.baseUrl` keeps its job, the link ([Ticket key](#ticket-key), T2). There is no
-`tracker.acceptanceField`: acceptance criteria were in no named field on the one site checked
-(E51), so the record carries the description and the model finds the criteria in it.
+(E50). `tracker.baseUrl` keeps its job, the link ([Ticket key](#ticket-key), T2).
+`tracker.acceptanceField` (optional, a custom field id such as `customfield_10122`, validated as
+`^customfield_[0-9]+$`) names the field that holds the acceptance criteria. Writers put criteria in
+a field or in the description, and often split them: on one site the field held one summary
+sentence while the description held the list of 15 tests the work was about (E62), and on another
+no populated field held criteria at all (E51). So the field adds to the description and never
+replaces it; unset, nothing changes. A user finds the id with Jira's `GET /rest/api/3/field`
+(setup in the README).
 
 **What is read.** One request, `GET https://api.atlassian.com/ex/jira/<cloudId>/rest/api/3/issue/<key>?fields=summary,description,issuetype,status,labels`,
-with `Authorization: Basic <email:token>`; the reply is about 3 KB (E51).
+with `Authorization: Basic <email:token>`; the reply is about 3 KB (E51). With
+`tracker.acceptanceField` set its id is appended to `fields`, and the field's value is read as
+rich text (ADF) or, when Jira sends a plain string, as that string; any other value, and a blank
+one, is an empty `acceptance`.
 
 - The host and path prefix are constants. The key must match `tracker.keyPattern` and is
   URL-encoded, so ticket text or a branch name never builds the address.
 - Redirects are not followed, so the header goes nowhere else. Timeout 10 seconds, no retry.
-- Comments, attachments, links to other issues and custom fields are not read: comments alone were
+- Comments, attachments, links to other issues and custom fields other than the configured
+  acceptance field are not read: comments alone were
   7 KB (E51), and they are the likeliest place for text aimed at the model (E56).
 
-**The record.** [schemas/ticket.v1.json](../../schemas/ticket.v1.json) (1.0, 5.3), the same object in
-the saved file and in the script's `record`. All properties are required.
+**The record.** [schemas/ticket.v1.json](../../schemas/ticket.v1.json) (1.1; 1.0 in 5.3), the same
+object in the saved file and in the script's `record`. All properties are required except
+`acceptance`, which a 1.0 record lacks; the script always writes it.
 
 | Property | Value |
 |---|---|
@@ -387,11 +397,12 @@ the saved file and in the script's `record`. All properties are required.
 | `issueType`, `status` | names, 1 to 100 characters; `unknown` when empty |
 | `labels` | at most 20, each 1 to 60 characters, no repeats; a longer label ends with `…` |
 | `description` | plain text, at most 6000 characters; a cut one ends with ` […]` |
-| `truncated` | true when the description was cut |
+| `acceptance` | the acceptance-criteria field as plain text, at most 6000 characters, a cut one ending with ` […]`; empty when `tracker.acceptanceField` is unset or the field is blank (1.1) |
+| `truncated` | true when the description or the acceptance criteria were cut |
 
 **Bounds** (`src/core/tickets/text.ts`, `record.ts`). A character is a Unicode code point, which is
 also how the schema counts, and a cut never splits a character. The ` […]` marker counts inside
-the 6000. Every field passes `cleanText` first (the key is also one line and cut to 50): control characters go (a tab becomes a space),
+the 6000, and the same bound and marker apply to `acceptance`. Every field passes `cleanText` first (the key is also one line and cut to 50): control characters go (a tab becomes a space),
 and so do zero-width characters (U+200B to U+200D, U+2060, U+FEFF) and bidirectional controls
 (U+202A to U+202E, U+2066 to U+2069), which a reader cannot see and the model reads (E56); line
 ends become `\n`, trailing spaces go, three or more newlines become two, and the text is trimmed.
@@ -891,7 +902,7 @@ may have them:
 | Key | What it holds |
 |---|---|
 | `ticket` | `key`, `url` (a string, or `null` when the record has none) and `summary`: copied by the script from the ticket record, never written by the model |
-| `compared` | 1 to 10 unique one-line strings, at most 300 characters each: the acceptance criteria the review compared the change with, as the model read them from the ticket |
+| `compared` | 1 to 10 unique one-line strings, at most 300 characters each: what the review compared the change with, as the model read it from the ticket: the field's criteria, then the description's criteria, then its requirements, merged and with related items grouped to fit |
 | `mismatches` | 0 to 10, ordered `unmet`, then `partial`, then `beyond`, in draft order within a kind; numbered `M1`, `M2`, … in that order |
 
 A mismatch: `id`, `kind` (`unmet`: the ticket asks for it and the change does not do it;
@@ -1203,7 +1214,9 @@ Detail, evidence, suggestions, related places and sources are only in the file.
    `ruleText` as a quote (`project:` rules only), the evidence fenced, the suggestion text and
    code when present, and `**Related:**` with each place as a bullet and its evidence fenced.
 4. `## Ticket alignment`, when checked, after the findings: the ticket (key linked when it has a
-   `url`, then the summary), the `compared` criteria as a list, and per mismatch
+   `url`, then the summary), the `compared` criteria as a list under `Compared with:` (when
+   `compared` is only the ticket's summary, because the ticket stated nothing else, the line
+   `Compared with the ticket's title only.` and no list, so the title is not printed twice; the chat line says `against the ticket's title only` and the table row `title only` where they would count criteria), and per mismatch
    `### M1 · unmet · <title>`, the criterion and location, and the `detail`; `No mismatches
    found.` with none. Ticket text is escaped as text.
 5. `## Not reviewed` (a table of path, reason, detail; an `ignored` file's detail, the glob, in
@@ -1224,7 +1237,7 @@ of the findings under `Findings` that links to each one (`#F1`). Rules:
   Added line counts are green and removed ones red.
 - **Ticket alignment** is the same section and a `Ticket alignment` tile. The ticket address is
   shown as `<code>` text, not a link, because the page has no links to other sites; each mismatch
-  is a `<section id="M1">`.
+  is a `<section id="M1">`. A title-only `compared` is the same one sentence, with no list.
 - **No syntax highlighting.** A code block is `<pre><code>`; its `class="language-<tag>"` is the
   same tag as the Markdown fence (`fenceLang`), so a highlighter could be added later.
 - **The model's Markdown** (titles, headline, detail, suggestion text, rule text, warnings) is
@@ -1307,10 +1320,11 @@ A specialist runs only the `target` script; `scope` and `review` are run once, b
 Ticket alignment: a specialist never reads the ticket; the parent does, in § 3b of the skill
 (5.7): after the specialists at `deep`, after the chunks at `standard`. It follows `tars-ticket`,
 records `skipped` with the script's message for any state but `read` (at `standard` not for
-`no-key` and `no-credentials`), and at `read` writes `compared` (the acceptance criteria in the
-description, else its requirements, else the summary alone; a ticket with no summary and no
-description is `skipped` with `The ticket has no summary or description to compare the change
-with.`) and `mismatches` (`beyond` only for behaviour a user or caller could notice). The
+`no-key` and `no-credentials`), and at `read` writes `compared` (merged: `record.acceptance`, then
+the acceptance criteria in the description, then the description's requirements that no earlier
+statement already says; more than 10 are grouped, never dropped; the summary alone when the ticket
+states none; a ticket with no summary, description or acceptance is `skipped` with `The ticket
+has no summary or description to compare the change with.`) and `mismatches` (`beyond` only for behaviour a user or caller could notice). The
 verification pass reopens each mismatch's lines and criterion and removes ones the code does not
 show; those removals are not in `dropped`. Claude Code delegates to all five
 ([E26, E27](extension-format.md#spike-log)). **Headless Junie offers plugin subagents only in
@@ -2413,7 +2427,7 @@ match `DEFAULT_CONFIG`.
 
 | Schema | Version | Step |
 |---|---|---|
-| `config.v1.json` | 1.1 | 1.1, `review.open` |
+| `config.v1.json` | 1.2 | 1.1, `review.open`, 5.10 (`tracker.acceptanceField`) |
 | `profile.v1.json` | 1.0 | 1.2 |
 | `review.v1.json` | 1.4 | 2.1, 2.4, 2.13, 5.6 (`ticketAlignment` `checked`, mismatches), 5.7 (descriptions only: `standard` checks the ticket too) |
 | `review-draft.v1.json` | 1.3 | 2.2, 2.4, 5.6 (`ticketAlignment`), 5.7 (descriptions only; the absent-key reason) |
@@ -2427,4 +2441,4 @@ match `DEFAULT_CONFIG`.
 | `document.v1.json` | 1.2 | 3.10a, 3.11, 3.12 |
 | `document-draft.v1.json` | 1.2 | 3.10a, 3.11, 3.12 |
 | `document-file.v1.json` | 1.2 | 3.10a, 3.11, 3.12 |
-| `ticket.v1.json` | 1.0 | 5.3 |
+| `ticket.v1.json` | 1.1 | 5.3, 5.10 (`acceptance`) |

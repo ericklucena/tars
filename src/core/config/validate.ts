@@ -76,10 +76,16 @@ function describe(err: ErrorObject, path: YamlPath): string {
     case "minItems":
     case "minLength":
       return "must not be empty";
-    case "pattern":
-      return String(err.params.pattern).startsWith("^https?")
-        ? `must start with http:// or https:// (got ${shown(data)})`
-        : `must be lowercase words joined by - (got ${shown(data)})`;
+    case "pattern": {
+      const pattern = String(err.params.pattern);
+      if (pattern.startsWith("^https?")) {
+        return `must start with http:// or https:// (got ${shown(data)})`;
+      }
+      if (pattern.startsWith("^customfield_")) {
+        return `must be a custom field id such as customfield_10122 (got ${shown(data)})`;
+      }
+      return `must be lowercase words joined by - (got ${shown(data)})`;
+    }
     default:
       return err.message ?? "is invalid";
   }

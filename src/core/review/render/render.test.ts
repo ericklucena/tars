@@ -398,3 +398,38 @@ test("ticket alignment: a reason that ends with a full stop is not given a secon
     "Ticket alignment skipped: no ticket reader is available.",
   );
 });
+
+test("ticket alignment: a title-only comparison says so, without repeating the title as a list", () => {
+  const a = ticketChecked();
+  const review = withAlignment({ ...a, compared: [a.ticket.summary], mismatches: [] });
+  const md = renderMarkdown(review);
+  assert.ok(md.includes("Compared with the ticket's title only.\n"));
+  assert.ok(!md.includes("Compared with:"));
+  assert.equal(md.split(a.ticket.summary).length - 1, 1);
+  const html = renderHtml(review);
+  assert.ok(
+    html.includes("<p>Compared with the ticket&#39;s title only.</p>") ||
+      html.includes("<p>Compared with the ticket's title only.</p>"),
+  );
+  assert.ok(!html.includes("Compared with:"));
+});
+
+test("ticket alignment: one criterion that is not the title is still listed", () => {
+  const review = withAlignment(ticketChecked({ compared: ["Something else"], mismatches: [] }));
+  assert.ok(renderMarkdown(review).includes("Compared with:\n\n- Something else\n"));
+});
+
+test("ticket alignment: a title-only comparison is worded so in the chat line and the table row", () => {
+  const a = ticketChecked();
+  const review = withAlignment({ ...a, compared: [a.ticket.summary], mismatches: oneMismatch });
+  assert.ok(
+    renderChat(review, POINTER).includes(
+      "Ticket ABC-123: 1 mismatch against the ticket's title only, listed in the full review.",
+    ),
+  );
+  assert.ok(
+    renderMarkdown(review).includes(
+      "| Ticket alignment | checked against ABC-123: 1 mismatch, title only |",
+    ),
+  );
+});

@@ -51,6 +51,7 @@ test("the mixed fixture renders the whole block", () => {
       "| tracker.type | jira | default |",
       "| tracker.baseUrl | unset | default |",
       "| tracker.keyPattern | `[A-Z][A-Z0-9]+-\\d+` | default |",
+      "| tracker.acceptanceField | unset | default |",
       "| mr.titleFormat | `{key} {type}: {summary}` | default |",
       "",
       "Config files: personal `~/.config/tars/config.yml` (none), project `.tars/config.yml`",

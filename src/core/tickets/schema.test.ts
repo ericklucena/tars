@@ -36,9 +36,10 @@ test("the limits in the schema equal the code's", () => {
   assert.equal(p.labels.maxItems, TICKET_LIMITS.labels);
   assert.equal(p.labels.items.maxLength, TICKET_LIMITS.label);
   assert.equal(p.description.maxLength, TICKET_LIMITS.description);
+  assert.equal(p.acceptance.maxLength, TICKET_LIMITS.acceptance);
 });
 
-test("every property has a description and is required", () => {
+test("every property has a description and all but acceptance are required", () => {
   const walk = (node: Json, path: string): void => {
     for (const [key, value] of Object.entries<Json>(node.properties ?? {})) {
       assert.ok(value.description, `${path}${key} has no description`);
@@ -46,7 +47,19 @@ test("every property has a description and is required", () => {
     }
   };
   walk(schema, "");
-  assert.deepEqual([...schema.required].sort(), Object.keys(schema.properties).sort());
+  assert.deepEqual(
+    [...schema.required].sort(),
+    Object.keys(schema.properties)
+      .filter((k) => k !== "acceptance")
+      .sort(),
+  );
+});
+
+test("a 1.0 record, with no acceptance, still validates", () => {
+  const doc = vector("full");
+  doc.schemaVersion = "1.0";
+  delete doc.acceptance;
+  assert.deepEqual(problems(doc), []);
 });
 
 const bad = (change: (doc: Json) => void): string[] => {

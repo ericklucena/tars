@@ -3,7 +3,7 @@
   "$id": "https://tars.invalid/schemas/ticket.v1.json",
   "title": "TARS ticket record",
   "description": "A ticket as the ticket script read it: .tars/tickets/<timestamp>-<key>.json, and the record the script prints.",
-  "x-schemaVersion": "1.0",
+  "x-schemaVersion": "1.1",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -91,8 +91,13 @@
       "type": "string",
       "maxLength": 6000
     },
+    "acceptance": {
+      "description": "The acceptance criteria from the field named by tracker.acceptanceField, as plain text, at most 6000 characters; a cut one ends with a bracketed ellipsis. Empty when no field is configured or it is blank. Absent in a 1.0 record.",
+      "type": "string",
+      "maxLength": 6000
+    },
     "truncated": {
-      "description": "True when the description was cut to fit.",
+      "description": "True when the description or the acceptance criteria were cut to fit.",
       "type": "boolean"
     }
   }
