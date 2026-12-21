@@ -19287,7 +19287,7 @@ async function main() {
       review: await latestReview(root, target),
       titleFormat: ctx.config.mr.titleFormat,
       ignore: ctx.config.review.ignore,
-      version: "0.2.0",
+      version: "0.2.1",
       now: /* @__PURE__ */ new Date()
     });
     const bug = validateMr(mr2)[0];

@@ -16166,7 +16166,7 @@ async function main() {
     const reader = createJiraReader({
       credentials: creds.credentials,
       url: (k) => ticketUrl(tracker, k),
-      version: "0.2.0",
+      version: "0.2.1",
       acceptanceField: tracker.acceptanceField
     });
     return say(await readAndSave({ root, key, reader }));

@@ -1,6 +1,6 @@
 {
   "name": "tars",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Code reviews, merge request descriptions, codebase explanations and design work, the same way every time.",
   "author": { "name": "Erick Lucena" },
   "license": "MIT"

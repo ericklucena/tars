@@ -18832,7 +18832,7 @@ async function main() {
         layers: ctx.layers,
         warnings: ctx.warnings
       },
-      version: "0.2.0",
+      version: "0.2.1",
       now: /* @__PURE__ */ new Date(),
       ticket
     });
