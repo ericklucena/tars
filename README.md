@@ -22,8 +22,9 @@ You choose how dry ([Voice](#voice)).
 | [`/tars-fix`](#fix-a-finding) | A fix for one review finding, shown before anything is edited | your code, after a yes |
 | [`/tars-grill`](#brainstorm-with-an-interview) | An interview that sharpens an idea or a plan, ending in decisions, open questions and next steps | chat; `.tars/brainstorm/` when long |
 
-Everything works on a local repository. Nothing is sent to a merge request or a ticket tracker:
-GitLab and Jira features are planned, not available yet ([Limits](#limits)).
+Everything works on a local repository. Nothing is sent to a merge request or a ticket tracker.
+Jira is read only, and optional ([Tickets from Jira](#tickets-from-jira)); GitLab features are
+planned, not available yet ([Limits](#limits)).
 
 ## Requirements
 
@@ -67,6 +68,44 @@ In Junie you can also ask for a skill in words: `Use the tars-review skill: quic
 /tars-mr-describe          a merge request description for your branch
 /tars-onboard              a guide to the repository
 ```
+
+## Set it up
+
+TARS works with no configuration. Two settings are worth a minute, and the first one is the same for
+every project, so it goes in your personal file. Create `~/.config/tars/config.yml` (or
+`$XDG_CONFIG_HOME/tars/config.yml`); [Configuration](#configuration) has the rest.
+
+**1. How reviews run and show up.**
+
+```yaml
+review:
+  defaultLevel: standard   # quick | standard | deep: used when you type /tars-review alone
+  renderers: [chat, md, html]
+  open: html               # none | md | html: opened in your default app when a review is saved
+```
+
+- `defaultLevel` is the level of a bare `/tars-review`. `quick` is one cheap pass; `standard` adds
+  the full checklist and a verification pass; `deep` runs five specialists. A level you type
+  (`/tars-review deep`) always wins ([Review your changes](#review-your-changes)).
+  You can also set it by saying it: `/tars level deep`.
+- `open` opens the saved review file when the review ends. The file must be one of your
+  `renderers`, so `open: html` needs `html` in the list; otherwise nothing opens and the reply says
+  so. The default, `none`, opens nothing.
+
+**2. Jira, if your team uses it.** Reading a ticket lets a review check the change against it and
+lets a merge request description carry the ticket's title and reason. It needs a credentials file
+that only the ticket script reads, and, in the project's `.tars/config.yml`, three optional keys:
+
+```yaml
+tracker:
+  baseUrl: https://your-site.atlassian.net   # makes ticket keys links
+  keyPattern: "[A-Z][A-Z0-9]+-\\d+"             # only if your keys look different
+  acceptanceField: customfield_10122         # only if criteria live in their own field
+```
+
+The steps for the token, the cloud id and the credentials file are in
+[Tickets from Jira](#tickets-from-jira). Finish with `/tars status`: its `Tickets:` line says
+whether TARS can read tickets.
 
 ## `/tars`: the entry point, settings and status
 
@@ -141,8 +180,8 @@ A finding cites its rule as `baseline/security#injection` or `project:<id>` with
 relied on, and `baseline/general` when no rule applies.
 
 **Output.** A summary in chat, and files in `.tars/reviews/`: a validated `.json`, a `.md` and,
-if you add `html` to `review.renderers`, an `.html` page to open in a browser (TARS opens
-nothing). Files named `<timestamp>-<target>.<ext>`.
+if you add `html` to `review.renderers`, an `.html` page to open in a browser. TARS opens a file
+only when `review.open` names it. Files named `<timestamp>-<target>.<ext>`.
 
 Files matching `review.ignore` (by default generated code, lock files and `dist`) are left out.
 
@@ -409,6 +448,7 @@ edit them by hand or with `/tars`.
 | `voice.humor` | 0–100 | `30` |
 | `review.defaultLevel` | `quick`, `standard`, `deep` | `standard` |
 | `review.renderers` | list of `chat`, `md`, `html` | `[chat, md]` |
+| `review.open` | `none`, `md`, `html` | `none` |
 | `review.ignore` | list of globs | `**/generated/**`, `**/*.lock`, `**/dist/**` |
 | `stacks` | `auto`, or a list of profile names | `auto` |
 | `guidelines.extra` | list of paths from the project root | none |
@@ -427,6 +467,7 @@ voice:
   humor: 30
 review:
   defaultLevel: standard
+  open: none
   ignore: ["**/generated/**", "**/*.lock", "**/dist/**"]
 guidelines:
   extra: [docs/architecture.md]
